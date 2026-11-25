@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="t d">
+  <title id="t">The insert decision flow</title>
+  <desc id="d">A flowchart. Insert picks the lowest tombstone slot or a new one, computes how many bytes it needs, and compares with the contiguous free space. If it does not fit, it compacts and compares again. If it still does not fit it returns ERR capacity and leaves the page unchanged. Otherwise it writes the record and the slot entry.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Insert never fails while the record could fit after compaction</text>
+  <rect x="24" y="70" width="200" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="124.0" y="98.0" text-anchor="middle">pick the slot</text>
+  <text class="s" x="124.0" y="114.0" text-anchor="middle">lowest tombstone, else new</text>
+  <rect x="264" y="70" width="200" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="364.0" y="98.0" text-anchor="middle">need = length</text>
+  <text class="s" x="364.0" y="114.0" text-anchor="middle">+ 4 if new slot</text>
+  <rect x="504" y="70" width="160" height="64" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="584.0" y="106.0" text-anchor="middle">need &lt;= free?</text>
+  <path class="ar" d="M224,102 L264,102"/>
+  <path class="ar" d="M464,102 L504,102"/>
+  <rect x="704" y="70" width="172" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="790.0" y="98.0" text-anchor="middle">write record</text>
+  <text class="s" x="790.0" y="114.0" text-anchor="middle">write slot entry</text>
+  <path class="ar" d="M664,102 L704,102"/>
+  <text class="s" x="676" y="94" text-anchor="start">yes</text>
+  <rect x="504" y="190" width="160" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="584.0" y="222.0" text-anchor="middle">compact the page</text>
+  <path class="ar" d="M584,134 L584,190"/>
+  <text class="s" x="594" y="166" text-anchor="start">no</text>
+  <rect x="504" y="290" width="160" height="56" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="584.0" y="322.0" text-anchor="middle">need &lt;= free?</text>
+  <path class="ar" d="M584,246 L584,290"/>
+  <rect x="264" y="290" width="172" height="56" rx="6" fill="#EEF2F6" stroke="#52606D" stroke-width="2.5"/>
+  <text class="n" x="350.0" y="314.0" text-anchor="middle">ERR capacity</text>
+  <text class="s" x="350.0" y="330.0" text-anchor="middle">page unchanged</text>
+  <path class="ar" d="M504,318 L436,318"/>
+  <text class="s" x="494" y="310" text-anchor="end">no</text>
+  <path class="ar" d="M664,318 L790,318 L790,134"/>
+  <text class="s" x="676" y="310" text-anchor="start">yes</text>
+  <text class="s" x="24" y="196" text-anchor="start">A failed attempt compacts only an</text>
+  <text class="s" x="24" y="214" text-anchor="start">in-memory copy: if the call ends in</text>
+  <text class="s" x="24" y="232" text-anchor="start">ERR capacity, nothing is written.</text>
+</svg>

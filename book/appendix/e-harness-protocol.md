@@ -76,7 +76,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 1 | `.ping`, `.echo <text>`, `.exit` (`.ping` and `.exit` take no arguments; `.echo` text is everything after one space) |
 | 2 | `.encode <TYPE> <literal>`, `.decode <TYPE> <hex>`, `.encode_row <T1,T2,..> <lits..>`, `.decode_row <T1,T2,..> <hex>`, `.encode_key <T1,..> <lits..>` (`.encode` and `.decode` also accept the pseudo-type `VARINT`, an unsigned varint) |
 | 3 | `.page alloc\|free <id>\|write <id> <off> <hex>\|read <id> <off> <len>\|count`, `.stats`, `.stats reset` |
-| 4 | `.slot init\|insert\|get\|update\|delete\|free\|compact ...` |
+| 4 | `.slot init <page>`, `.slot insert <page> <hex>` (`OK <slot>`), `.slot get <page> <slot>`, `.slot update <page> <slot> <hex>`, `.slot delete <page> <slot>`, `.slot free <page>` (`OK <bytes>`), `.slot compact <page>` |
 | 5 | `.heap insert <hex>\|get <rid>\|update <rid> <hex>\|delete <rid>\|scan` |
 | 6 | `.pool pin <id>\|unpin <id> [dirty]\|flush\|clear` |
 | 7 | `.table create\|list\|describe\|drop ...`, `.insert <t> <lits..>`, `.scan <t>` |
@@ -96,6 +96,10 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 `.page alloc` answers `OK <id>` and `.page count` answers `OK <n>`; `.page read` answers one row
 line of lowercase hex. Requests are classified `ERR syntax` first, then `ERR io` (page or byte
 range outside the file, write or free of page 0). Chapter 3 gives the exact rules.
+
+`.slot` commands operate on one page and answer `OK <slot>` (insert), `OK <bytes>` (free), a row line of
+hex (get) or `OK`. Requests are classified `ERR syntax`, then `ERR io` (page missing or page 0), then
+`ERR name` (slot not live), then `ERR capacity` (record does not fit). Chapter 4 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.

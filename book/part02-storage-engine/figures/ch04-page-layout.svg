@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="t d">
+  <title id="t">Anatomy of a slotted page</title>
+  <desc id="d">A 4096-byte page drawn schematically, not to scale. A 16-byte header comes first, then the slot directory growing rightward with three 4-byte entries, then free space, then three records packed against the end of the page and growing leftward. Below, a zoom on the header fields and the three slot entries, each holding an offset and a length.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">A 4096-byte slotted page holding three records (not to scale)</text>
+  <rect x="24" y="84" width="90" height="60" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="69.0" y="110.0" text-anchor="middle">header</text>
+  <text class="s" x="69.0" y="126.0" text-anchor="middle">16 B</text>
+  <rect x="114" y="84" width="64" height="60" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="146.0" y="110.0" text-anchor="middle">slot 0</text>
+  <text class="s" x="146.0" y="126.0" text-anchor="middle">4 B</text>
+  <rect x="178" y="84" width="64" height="60" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="210.0" y="110.0" text-anchor="middle">slot 1</text>
+  <text class="s" x="210.0" y="126.0" text-anchor="middle">4 B</text>
+  <rect x="242" y="84" width="64" height="60" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="274.0" y="110.0" text-anchor="middle">slot 2</text>
+  <text class="s" x="274.0" y="126.0" text-anchor="middle">4 B</text>
+  <rect x="306" y="84" width="322" height="60" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="467.0" y="110.0" text-anchor="middle">free space</text>
+  <text class="s" x="467.0" y="126.0" text-anchor="middle">3,708 B, contiguous</text>
+  <rect x="628" y="84" width="100" height="60" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="678.0" y="110.0" text-anchor="middle">record 2</text>
+  <text class="s" x="678.0" y="126.0" text-anchor="middle">200 B</text>
+  <rect x="728" y="84" width="70" height="60" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="763.0" y="110.0" text-anchor="middle">record 1</text>
+  <text class="s" x="763.0" y="126.0" text-anchor="middle">60 B</text>
+  <rect x="798" y="84" width="78" height="60" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="837.0" y="110.0" text-anchor="middle">record 0</text>
+  <text class="s" x="837.0" y="126.0" text-anchor="middle">100 B</text>
+  <text class="ms" x="24" y="74" text-anchor="start">byte 0</text>
+  <text class="ms" x="306" y="74" text-anchor="start">byte 28</text>
+  <text class="ms" x="628" y="74" text-anchor="start">data_start = 3736</text>
+  <text class="ms" x="876" y="74" text-anchor="end">byte 4096</text>
+  <path class="ar" d="M120,170 L300,170"/>
+  <text class="s" x="24" y="196" text-anchor="start">the directory grows this way</text>
+  <path class="ar" d="M620,170 L440,170"/>
+  <text class="s" x="620" y="196" text-anchor="end">records grow this way</text>
+  <text class="n" x="24" y="246" text-anchor="start">Zoom: bytes 0 to 27 (the recommended layout; yours may differ)</text>
+  <rect x="24" y="262" width="40" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="44.0" y="282.0" text-anchor="middle">kind</text>
+  <text class="s" x="44.0" y="298.0" text-anchor="middle">1 B</text>
+  <rect x="64" y="262" width="40" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="84.0" y="282.0" text-anchor="middle">rsv</text>
+  <text class="s" x="84.0" y="298.0" text-anchor="middle">1 B</text>
+  <rect x="104" y="262" width="96" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="152.0" y="282.0" text-anchor="middle">slot_count</text>
+  <text class="s" x="152.0" y="298.0" text-anchor="middle">2 B</text>
+  <rect x="200" y="262" width="96" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="248.0" y="282.0" text-anchor="middle">live_count</text>
+  <text class="s" x="248.0" y="298.0" text-anchor="middle">2 B</text>
+  <rect x="296" y="262" width="40" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="316.0" y="282.0" text-anchor="middle">rsv</text>
+  <text class="s" x="316.0" y="298.0" text-anchor="middle">2 B</text>
+  <rect x="336" y="262" width="96" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="384.0" y="282.0" text-anchor="middle">data_start</text>
+  <text class="s" x="384.0" y="298.0" text-anchor="middle">4 B</text>
+  <rect x="432" y="262" width="40" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="452.0" y="282.0" text-anchor="middle">rsv</text>
+  <text class="s" x="452.0" y="298.0" text-anchor="middle">4 B</text>
+  <text class="s" x="24" y="330" text-anchor="start">header: bytes 0 to 15</text>
+  <rect x="488" y="262" width="120" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="548.0" y="282.0" text-anchor="middle">slot 0</text>
+  <text class="s" x="548.0" y="298.0" text-anchor="middle">off 3996, len 100</text>
+  <rect x="616" y="262" width="120" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="676.0" y="282.0" text-anchor="middle">slot 1</text>
+  <text class="s" x="676.0" y="298.0" text-anchor="middle">off 3936, len 60</text>
+  <rect x="744" y="262" width="120" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="804.0" y="282.0" text-anchor="middle">slot 2</text>
+  <text class="s" x="804.0" y="298.0" text-anchor="middle">off 3736, len 200</text>
+  <text class="s" x="488" y="330" text-anchor="start">directory: bytes 16 to 27</text>
+  <text class="s" x="24" y="372" text-anchor="start">free = data_start - (16 + 4 x slot_count) = 3736 - 28 = 3,708 bytes. A new record needs its length, plus 4 bytes for a new slot entry.</text>
+  <text class="s" x="24" y="394" text-anchor="start">Records sit at the far end so that the directory and the data compete only for the middle gap, and either may grow into it.</text>
+</svg>

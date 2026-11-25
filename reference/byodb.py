@@ -4,6 +4,7 @@
 Chapter 1: process skeleton, flag parsing, line protocol, .ping/.echo/.exit.
 Chapter 2: value, row and key codecs (.encode, .decode, .encode_row, .decode_row, .encode_key).
 Chapter 3: disk manager over DATA_DIR/db.byo (.page ..., .stats, .stats reset).
+Chapter 4: slotted pages (.slot init|insert|get|update|delete|free|compact).
 """
 import argparse
 import os
@@ -14,6 +15,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import codec  # noqa: E402
 import pager  # noqa: E402
+import slotted  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -69,6 +71,12 @@ class Server:
             try:
                 rows, status = (self.cmd_page if name == ".page" else self.cmd_stats)(rest if sep else "")
             except (pager.PagerError, codec.CodecError) as e:
+                return self.emit("ERR %s: %s" % (e.category, e.message))
+            return self.emit(*rows, status)
+        if name == ".slot":
+            try:
+                rows, status = self.cmd_slot(rest if sep else "")
+            except (pager.PagerError, slotted.SlotError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
         if name in self.CODEC_COMMANDS:
@@ -190,6 +198,56 @@ class Server:
                 raise codec.syntax("length must be at least 1")
             return ["| " + d.read(pid, off, n).hex()], "OK"
         raise codec.syntax("unknown .page subcommand: %s" % sub[:40])
+
+    # -- chapter 4 -------------------------------------------------------
+    def _slot_page(self, pid):
+        """Read page pid (one disk read) into a bytearray, after range checks."""
+        d = self.disk
+        if pid == 0:
+            raise pager.io_err("page 0 is the file header, not a slotted page")
+        if pid >= d.count:
+            raise pager.io_err("page %d is out of range (page count %d)" % (pid, d.count))
+        return bytearray(d.read(pid, 0, d.page_size))
+
+    def cmd_slot(self, rest):
+        toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
+        if not toks:
+            raise codec.syntax("usage: .slot init|insert|get|update|delete|free|compact")
+        sub, args = toks[0], toks[1:]
+        arities = {"init": 1, "insert": 2, "get": 2, "update": 3, "delete": 2, "free": 1, "compact": 1}
+        if sub not in arities:
+            raise codec.syntax("unknown .slot subcommand: %s" % sub[:40])
+        if len(args) != arities[sub]:
+            raise codec.syntax(".slot %s takes %d argument(s)" % (sub, arities[sub]))
+        pid = self._num(args[0], "page id")
+        slot = self._num(args[1], "slot number") if sub in ("get", "update", "delete") else None
+        data = None
+        if sub in ("insert", "update"):
+            data = codec.parse_hex(args[-1])
+            if not data:
+                raise codec.syntax("a record needs at least one byte")
+        d = self.disk
+        if sub == "init":
+            if pid == 0 or pid >= d.count:
+                self._slot_page(pid)             # raises the io error
+            d.write(pid, 0, bytes(slotted.init_page(d.page_size)))
+            return [], "OK"
+        page = self._slot_page(pid)
+        if sub == "get":
+            return ["| " + slotted.get(page, slot).hex()], "OK"
+        if sub == "free":
+            return [], "OK %d" % slotted.free_bytes(page)
+        if sub == "insert":
+            s = slotted.insert(page, data)
+        elif sub == "update":
+            slotted.update(page, slot, data)
+        elif sub == "delete":
+            slotted.delete(page, slot)
+        else:
+            slotted._check(page)
+            slotted.compact(page)
+        d.write(pid, 0, bytes(page))             # one whole-page write, only after success
+        return [], ("OK %d" % s) if sub == "insert" else "OK"
 
     def run(self, stdin):
         for raw in stdin:

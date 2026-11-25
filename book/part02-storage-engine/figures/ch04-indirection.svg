@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+  <title id="t">Why a slot directory: stable record addresses</title>
+  <desc id="d">Two panels. On the left, an address that names a byte offset breaks when compaction moves the record. On the right, an address that names a slot number survives, because only the slot entry's offset is rewritten when the record moves.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">An address must survive the record moving inside its page</text>
+  <text class="n" x="24" y="66" text-anchor="start">(a) Address = page + byte offset</text>
+  <rect x="24" y="80" width="400" height="56" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <rect x="40" y="92" width="90" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="85.0" y="112.0" text-anchor="middle">rec A</text>
+  <rect x="140" y="92" width="90" height="32" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="185.0" y="112.0" text-anchor="middle">freed</text>
+  <rect x="240" y="92" width="90" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="285.0" y="112.0" text-anchor="middle">rec B @ 240</text>
+  <text class="m" x="24" y="160" text-anchor="start">reference: page 7, byte 240</text>
+  <text class="s" x="24" y="190" text-anchor="start">After compaction rec B slides left to byte 140:</text>
+  <rect x="24" y="204" width="400" height="56" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <rect x="40" y="216" width="90" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="85.0" y="236.0" text-anchor="middle">rec A</text>
+  <rect x="140" y="216" width="90" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="185.0" y="236.0" text-anchor="middle">rec B @ 140</text>
+  <rect x="240" y="216" width="90" height="32" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="285.0" y="236.0" text-anchor="middle">free</text>
+  <text class="n" x="24" y="284" text-anchor="start">page 7, byte 240 now points at free space.</text>
+  <text class="s" x="24" y="304" text-anchor="start">Every index entry and reference to B is wrong.</text>
+  <text class="n" x="476" y="66" text-anchor="start">(b) Address = page + slot number (RID 7:1)</text>
+  <rect x="476" y="80" width="400" height="56" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <rect x="630" y="92" width="80" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="670.0" y="112.0" text-anchor="middle">rec A</text>
+  <rect x="716" y="92" width="70" height="32" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="751.0" y="112.0" text-anchor="middle">freed</text>
+  <rect x="792" y="92" width="76" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="830.0" y="112.0" text-anchor="middle">rec B</text>
+  <rect x="488" y="92" width="56" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="516.0" y="112.0" text-anchor="middle">slot 0</text>
+  <rect x="550" y="92" width="56" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="578.0" y="112.0" text-anchor="middle">slot 1</text>
+  <text class="m" x="476" y="160" text-anchor="start">reference: 7:1 -> slot 1 -> offset 792</text>
+  <text class="s" x="476" y="190" text-anchor="start">After compaction only slot 1's offset changes:</text>
+  <rect x="476" y="204" width="400" height="56" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <rect x="488" y="216" width="56" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="516.0" y="236.0" text-anchor="middle">slot 0</text>
+  <rect x="550" y="216" width="56" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="578.0" y="236.0" text-anchor="middle">slot 1</text>
+  <rect x="640" y="216" width="80" height="32" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="680.0" y="236.0" text-anchor="middle">free</text>
+  <rect x="726" y="216" width="70" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="761.0" y="236.0" text-anchor="middle">rec A</text>
+  <rect x="802" y="216" width="66" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="835.0" y="236.0" text-anchor="middle">rec B</text>
+  <text class="n" x="476" y="284" text-anchor="start">7:1 still names rec B. Nothing outside changes.</text>
+  <text class="s" x="476" y="304" text-anchor="start">The slot entry is the only thing that knows where B lives.</text>
+  <text class="s" x="24" y="360" text-anchor="start">The cost of the indirection is one slot entry per record (4 bytes here) and one extra memory hop per access.</text>
+</svg>

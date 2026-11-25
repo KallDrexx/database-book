@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+  <title id="t">Where a 4096-byte page goes, by record size</title>
+  <desc id="d">Five horizontal bars, one per record size n of 8, 32, 128, 512 and 2048 bytes. Each bar is divided into header, slot entries, record bytes, and leftover space. Small records spend a large fraction of the page on slot entries; large records waste a larger fraction as leftover.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Space use of a 4096-byte page (header 16 bytes, slot entry 4 bytes)</text>
+  <text class="m" x="24" y="88" text-anchor="start">n = 8 B</text>
+  <rect x="160" y="66" width="4" height="34" rx="2" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <rect x="164" y="66" width="179.296875" height="34" rx="2" fill="#5B9A3C" stroke="#5B9A3C" stroke-width="1.5"/>
+  <rect x="343.296875" y="66" width="358.59375" height="34" rx="2" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <rect x="701.890625" y="66" width="0.0" height="34" rx="2" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="714" y="80" text-anchor="start">340 records</text>
+  <text class="s" x="714" y="96" text-anchor="start">payload 66%, slots 33%</text>
+  <text class="m" x="24" y="142" text-anchor="start">n = 32 B</text>
+  <rect x="160" y="120" width="4" height="34" rx="2" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <rect x="164" y="120" width="59.58984375" height="34" rx="2" fill="#5B9A3C" stroke="#5B9A3C" stroke-width="1.5"/>
+  <rect x="223.58984375" y="120" width="476.71875" height="34" rx="2" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <rect x="700.30859375" y="120" width="1.58203125" height="34" rx="2" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="714" y="134" text-anchor="start">113 records</text>
+  <text class="s" x="714" y="150" text-anchor="start">payload 88%, slots 11%</text>
+  <text class="m" x="24" y="196" text-anchor="start">n = 128 B</text>
+  <rect x="160" y="174" width="4" height="34" rx="2" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <rect x="164" y="174" width="15.8203125" height="34" rx="2" fill="#5B9A3C" stroke="#5B9A3C" stroke-width="1.5"/>
+  <rect x="179.8203125" y="174" width="506.25" height="34" rx="2" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <rect x="686.0703125" y="174" width="15.8203125" height="34" rx="2" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="714" y="188" text-anchor="start">30 records</text>
+  <text class="s" x="714" y="204" text-anchor="start">payload 94%, slots 3%</text>
+  <text class="m" x="24" y="250" text-anchor="start">n = 512 B</text>
+  <rect x="160" y="228" width="4" height="34" rx="2" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <rect x="164" y="228" width="3.69140625" height="34" rx="2" fill="#5B9A3C" stroke="#5B9A3C" stroke-width="1.5"/>
+  <rect x="167.69140625" y="228" width="472.5" height="34" rx="2" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <rect x="640.19140625" y="228" width="61.69921875" height="34" rx="2" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="714" y="242" text-anchor="start">7 records</text>
+  <text class="s" x="714" y="258" text-anchor="start">payload 88%, slots 1%</text>
+  <text class="m" x="24" y="304" text-anchor="start">n = 2048 B</text>
+  <rect x="160" y="282" width="4" height="34" rx="2" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <rect x="164" y="282" width="0.52734375" height="34" rx="2" fill="#5B9A3C" stroke="#5B9A3C" stroke-width="1.5"/>
+  <rect x="164.52734375" y="282" width="270.0" height="34" rx="2" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <rect x="434.52734375" y="282" width="267.36328125" height="34" rx="2" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="714" y="296" text-anchor="start">1 record</text>
+  <text class="s" x="714" y="312" text-anchor="start">payload 50%, slots 0%</text>
+  <rect x="160" y="342" width="20" height="16" rx="2" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="188" y="355" text-anchor="start">header</text>
+  <rect x="300" y="342" width="20" height="16" rx="2" fill="#5B9A3C" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="s" x="328" y="355" text-anchor="start">slot entries</text>
+  <rect x="440" y="342" width="20" height="16" rx="2" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="s" x="468" y="355" text-anchor="start">record bytes</text>
+  <rect x="580" y="342" width="20" height="16" rx="2" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="s" x="608" y="355" text-anchor="start">leftover</text>
+  <text class="s" x="24" y="388" text-anchor="start">Records per page = floor((P - 16) / (n + 4)). The chapter's budget is looser: at least floor((P - 64) / (n + 8)).</text>
+</svg>

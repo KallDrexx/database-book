@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" role="img" aria-labelledby="t d">
+  <title id="t">Four outcomes of an update</title>
+  <desc id="d">Four page strips showing record B being updated. A shorter value is written in place and leaves a small hole. A longer value that fits the contiguous free space is written there and the old bytes become a hole; the slot offset changes. A longer value that fits only after compaction triggers compaction first. A value that cannot fit even then returns ERR capacity and nothing changes.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="560" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Updating a record inside its page</text>
+  <text class="n" x="24" y="70" text-anchor="start">(a) shorter or equal: rewrite in place</text>
+  <rect x="24" y="80" width="60" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="54.0" y="108.0" text-anchor="middle">slots</text>
+  <rect x="84" y="80" width="300" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="234.0" y="108.0" text-anchor="middle">free space</text>
+  <rect x="384" y="80" width="140" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="454.0" y="108.0" text-anchor="middle">A</text>
+  <rect x="524" y="80" width="100" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="574.0" y="108.0" text-anchor="middle">B'</text>
+  <rect x="624" y="80" width="40" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="644.0" y="108.0" text-anchor="middle">hole</text>
+  <rect x="664" y="80" width="212" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="770.0" y="108.0" text-anchor="middle">C</text>
+  <text class="s" x="24" y="150" text-anchor="start">The slot offset is unchanged. The few leftover bytes are fragmentation until the next compaction.</text>
+  <text class="n" x="24" y="190" text-anchor="start">(b) longer, fits the free gap: write the new copy there</text>
+  <rect x="24" y="200" width="60" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="54.0" y="228.0" text-anchor="middle">slots</text>
+  <rect x="84" y="200" width="160" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="164.0" y="228.0" text-anchor="middle">free space</text>
+  <rect x="244" y="200" width="140" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="314.0" y="228.0" text-anchor="middle">B''</text>
+  <rect x="384" y="200" width="140" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="454.0" y="228.0" text-anchor="middle">A</text>
+  <rect x="524" y="200" width="100" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="574.0" y="228.0" text-anchor="middle">hole</text>
+  <rect x="624" y="200" width="252" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="750.0" y="228.0" text-anchor="middle">C</text>
+  <text class="s" x="24" y="270" text-anchor="start">The slot offset now points at B''. The old B becomes a hole, so growth costs fragmentation.</text>
+  <text class="n" x="24" y="310" text-anchor="start">(c) longer, free gap too small but total free is enough: compact, then write</text>
+  <rect x="24" y="320" width="60" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="54.0" y="348.0" text-anchor="middle">slots</text>
+  <rect x="84" y="320" width="60" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="114.0" y="348.0" text-anchor="middle">gap</text>
+  <rect x="144" y="320" width="140" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="214.0" y="348.0" text-anchor="middle">A</text>
+  <rect x="284" y="320" width="100" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="334.0" y="348.0" text-anchor="middle">hole</text>
+  <rect x="384" y="320" width="160" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="464.0" y="348.0" text-anchor="middle">C</text>
+  <rect x="544" y="320" width="80" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="584.0" y="348.0" text-anchor="middle">small hole</text>
+  <rect x="624" y="320" width="252" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="750.0" y="348.0" text-anchor="middle">D</text>
+  <text class="s" x="24" y="390" text-anchor="start">Compaction merges all holes (including B's old bytes, which are reclaimed first), then B'' is placed.</text>
+  <text class="n" x="24" y="430" text-anchor="start">(d) longer than everything free after compaction: ERR capacity</text>
+  <rect x="24" y="440" width="60" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="54.0" y="468.0" text-anchor="middle">slots</text>
+  <rect x="84" y="440" width="220" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="194.0" y="468.0" text-anchor="middle">A</text>
+  <rect x="304" y="440" width="160" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="384.0" y="468.0" text-anchor="middle">B</text>
+  <rect x="464" y="440" width="220" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="574.0" y="468.0" text-anchor="middle">C</text>
+  <rect x="684" y="440" width="40" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="704.0" y="468.0" text-anchor="middle">free</text>
+  <rect x="724" y="440" width="152" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="800.0" y="468.0" text-anchor="middle">D</text>
+  <text class="s" x="24" y="510" text-anchor="start">Success needs  new length - old length &lt;= free bytes after compaction. Otherwise nothing is written.</text>
+</svg>

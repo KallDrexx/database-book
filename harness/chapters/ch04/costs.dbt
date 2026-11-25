@@ -1,0 +1,45 @@
+# Ch 4: a slotted-page command touches its page at most once (Performance 3, P.6).
+> .page alloc
+OK 1
+> .slot init 1
+OK
+> .slot insert 1 aabbcc
+OK 0
+> .slot insert 1 ddeeff
+OK 1
+> .stats reset
+OK
+> .slot get 1 0
+| aabbcc
+OK
+@stats disk_reads <= 1
+@stats disk_writes == 0
+> .stats reset
+OK
+> .slot insert 1 010203
+OK 2
+@stats disk_reads <= 1
+@stats disk_writes <= 1
+> .stats reset
+OK
+> .slot update 1 0 aabbccdd
+OK
+@stats disk_reads <= 1
+@stats disk_writes <= 1
+> .stats reset
+OK
+> .slot delete 1 1
+OK
+@stats disk_reads <= 1
+@stats disk_writes <= 1
+> .stats reset
+OK
+> .slot compact 1
+OK
+@stats disk_reads <= 1
+@stats disk_writes <= 1
+> .stats reset
+OK
+> .slot get 1 1
+@error name
+@stats disk_writes == 0

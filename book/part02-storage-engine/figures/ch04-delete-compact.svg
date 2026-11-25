@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-labelledby="t d">
+  <title id="t">Delete leaves a hole; compaction closes it</title>
+  <desc id="d">Three states of one page with four records A to D in slots 0 to 3. After deleting slot 1 its entry becomes a tombstone and its bytes become a hole between the neighbours. After compaction the remaining records slide to the end of the page, slot numbers and tombstone unchanged, and the free space becomes one contiguous region.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="520" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Delete, then compact: slot numbers never move</text>
+  <text class="n" x="24" y="60" text-anchor="start">(a) Four records</text>
+  <rect x="24" y="70" width="56" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="52.0" y="102.0" text-anchor="middle">header</text>
+  <rect x="80" y="70" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="110.0" y="94.0" text-anchor="middle">slot 0</text>
+  <text class="s" x="110.0" y="110.0" text-anchor="middle">off 3996</text>
+  <rect x="140" y="70" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="170.0" y="94.0" text-anchor="middle">slot 1</text>
+  <text class="s" x="170.0" y="110.0" text-anchor="middle">off 3896</text>
+  <rect x="200" y="70" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="230.0" y="94.0" text-anchor="middle">slot 2</text>
+  <text class="s" x="230.0" y="110.0" text-anchor="middle">off 3796</text>
+  <rect x="260" y="70" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="290.0" y="94.0" text-anchor="middle">slot 3</text>
+  <text class="s" x="290.0" y="110.0" text-anchor="middle">off 3696</text>
+  <rect x="320" y="70" width="190" height="56" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="415.0" y="102.0" text-anchor="middle">free space</text>
+  <rect x="510" y="70" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="555.75" y="102.0" text-anchor="middle">rec D</text>
+  <rect x="601.5" y="70" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="647.25" y="102.0" text-anchor="middle">rec C</text>
+  <rect x="693.0" y="70" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="738.75" y="102.0" text-anchor="middle">rec B</text>
+  <rect x="784.5" y="70" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="830.25" y="102.0" text-anchor="middle">rec A</text>
+  <text class="n" x="24" y="200" text-anchor="start">(b) After delete of slot 1: entry cleared, B's bytes are a hole</text>
+  <rect x="24" y="210" width="56" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="52.0" y="242.0" text-anchor="middle">header</text>
+  <rect x="80" y="210" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="110.0" y="234.0" text-anchor="middle">slot 0</text>
+  <text class="s" x="110.0" y="250.0" text-anchor="middle">off 3996</text>
+  <rect x="140" y="210" width="60" height="56" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="170.0" y="234.0" text-anchor="middle">slot 1</text>
+  <text class="s" x="170.0" y="250.0" text-anchor="middle">dead</text>
+  <rect x="200" y="210" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="230.0" y="234.0" text-anchor="middle">slot 2</text>
+  <text class="s" x="230.0" y="250.0" text-anchor="middle">off 3796</text>
+  <rect x="260" y="210" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="290.0" y="234.0" text-anchor="middle">slot 3</text>
+  <text class="s" x="290.0" y="250.0" text-anchor="middle">off 3696</text>
+  <rect x="320" y="210" width="190" height="56" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="415.0" y="242.0" text-anchor="middle">free space</text>
+  <rect x="510" y="210" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="555.75" y="242.0" text-anchor="middle">rec D</text>
+  <rect x="601.5" y="210" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="647.25" y="242.0" text-anchor="middle">rec C</text>
+  <rect x="693.0" y="210" width="91.5" height="56" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="738.75" y="234.0" text-anchor="middle">hole</text>
+  <text class="s" x="738.75" y="250.0" text-anchor="middle">reclaimable</text>
+  <rect x="784.5" y="210" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="830.25" y="242.0" text-anchor="middle">rec A</text>
+  <text class="n" x="24" y="340" text-anchor="start">(c) After compact: records slide to the end; slot numbers and offsets-by-slot preserved</text>
+  <rect x="24" y="350" width="56" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="52.0" y="382.0" text-anchor="middle">header</text>
+  <rect x="80" y="350" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="110.0" y="374.0" text-anchor="middle">slot 0</text>
+  <text class="s" x="110.0" y="390.0" text-anchor="middle">off 3996</text>
+  <rect x="140" y="350" width="60" height="56" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="170.0" y="374.0" text-anchor="middle">slot 1</text>
+  <text class="s" x="170.0" y="390.0" text-anchor="middle">dead</text>
+  <rect x="200" y="350" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="230.0" y="374.0" text-anchor="middle">slot 2</text>
+  <text class="s" x="230.0" y="390.0" text-anchor="middle">off 3896</text>
+  <rect x="260" y="350" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="290.0" y="374.0" text-anchor="middle">slot 3</text>
+  <text class="s" x="290.0" y="390.0" text-anchor="middle">off 3796</text>
+  <rect x="320" y="350" width="281.5" height="56" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="460.75" y="382.0" text-anchor="middle">free space (larger)</text>
+  <rect x="601.5" y="350" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="647.25" y="382.0" text-anchor="middle">rec D</text>
+  <rect x="693.0" y="350" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="738.75" y="382.0" text-anchor="middle">rec C</text>
+  <rect x="784.5" y="350" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="830.25" y="382.0" text-anchor="middle">rec A</text>
+  <text class="s" x="24" y="450" text-anchor="start">Compaction rewrites slot offsets (slot 2 and slot 3 changed) but never slot numbers: 7:0, 7:2 and 7:3 still name A, C and D.</text>
+  <text class="s" x="24" y="472" text-anchor="start">Slot 1 stays a tombstone so that no live RID changes. The next insert reuses it. Free space grew by exactly the size of B.</text>
+</svg>

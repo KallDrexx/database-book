@@ -84,3 +84,11 @@ encoding, which is the varint of the zigzag value (C.1). The harness checks the 
 encodings (`REAL`, `BOOLEAN`, `TEXT`, rows) by round trips and size budgets, and the key encoding
 only by order and equality. The layouts recommended in chapter 2 meet all of those checks, but you
 may choose others.
+
+## C.5 Slotted pages (chapter 4)
+
+Nothing about the layout of a slotted page is byte-exact. The harness checks it only through
+behavior and an **overhead budget**: at most **64 bytes per page** and **8 bytes per slot-directory
+entry** (so a page of `P` bytes holds at least `floor((P - 64) / (n + 8))` records of `n` bytes).
+Chapter 4 recommends a 16-byte header and 4-byte slot entries, and chapter 21 adds the 12-byte prefix
+of C.3, so leave room for it inside the 64 bytes.

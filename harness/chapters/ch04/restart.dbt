@@ -1,0 +1,58 @@
+# Ch 4: slotted pages and tombstones survive graceful restarts (P.2).
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .slot init 1
+OK
+> .slot init 2
+OK
+> .slot insert 1 0001
+OK 0
+> .slot insert 1 0203
+OK 1
+> .slot insert 1 0405
+OK 2
+> .slot insert 2 ff
+OK 0
+> .slot delete 1 1
+OK
+@restart
+> .slot get 1 0
+| 0001
+OK
+> .slot get 1 1
+@error name
+> .slot get 1 2
+| 0405
+OK
+> .slot get 2 0
+| ff
+OK
+# The tombstone is still a tombstone: the next insert reuses slot 1.
+> .slot insert 1 0607
+OK 1
+> .slot update 1 2 040506070809
+OK
+> .slot compact 1
+OK
+@restart
+@restart
+> .slot get 1 1
+| 0607
+OK
+> .slot get 1 2
+| 040506070809
+OK
+> .slot delete 1 0
+OK
+> .slot compact 1
+OK
+@restart
+> .slot get 1 0
+@error name
+> .slot get 1 1
+| 0607
+OK
+> .slot insert 1 aa
+OK 0
