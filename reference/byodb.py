@@ -11,6 +11,7 @@ Chapter 7: system catalog and typed tables (.table create|list|describe|drop, .i
 Chapter 8: B+trees (.btree create|insert|get|stats|check).
 Chapter 9: B+tree delete, range scans, bulk loading (.btree delete|range|bulkload).
 Chapter 10: table indexes (:pk columns, .index create|drop|stats, .lookup, .delete, .update, heap_reads).
+Chapter 11: extendible hashing (.hash create|insert|get|delete|stats, .index create ... hash).
 """
 import argparse
 import os
@@ -27,6 +28,7 @@ import pool as poolmod  # noqa: E402
 import catalog as catmod  # noqa: E402
 import btree as btmod  # noqa: E402
 import index as ixmod  # noqa: E402
+import hashidx as hashmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -108,9 +110,9 @@ class Server:
             except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
-        if name == ".btree":
+        if name in (".btree", ".hash"):
             try:
-                rows, status = self.cmd_btree(rest if sep else "")
+                rows, status = getattr(self, "cmd_" + name[1:])(rest if sep else "")
             except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
@@ -439,16 +441,16 @@ class Server:
         sub, args = toks[0], toks[1:]
         ims = self.indexes
         if sub == "create":
-            if len(args) not in (3, 4):
-                raise codec.syntax(".index create <name> <table> <col,...> [unique]")
-            if len(args) == 4 and args[3] != "unique":
-                raise codec.syntax("the optional last argument is the word unique")
+            words = args[3:]
+            if len(args) < 3 or len(words) > 2 or len(set(words)) != len(words) \
+                    or any(w not in ("unique", "hash") for w in words):
+                raise codec.syntax(".index create <name> <table> <col,...> [unique] [hash]")
             cols = args[2].split(",")
             if not all(cols) or len(set(cols)) != len(cols):
                 raise codec.syntax("a column list is col,col,... without repeats")
             self.catalog.check_ident(args[0], "an index name")
             t = self.catalog.get(args[1])
-            ims.create(args[0], t, cols, ixmod.UNIQUE if len(args) == 4 else 0)
+            ims.create(args[0], t, cols, (ixmod.UNIQUE if "unique" in words else 0) | (ixmod.HASH if "hash" in words else 0))
             return [], "OK"
         if sub in ("drop", "stats"):
             if len(args) != 1:
@@ -456,7 +458,12 @@ class Server:
             if sub == "drop":
                 ims.drop(args[0])
                 return [], "OK"
-            h, n, l, k = ims.stats(ims.get(args[0]))
+            ix = ims.get(args[0])
+            if ix.hash:
+                g, b, sp, en, ov = ims.stats(ix)
+                return ["| global_depth=%d" % g, "| buckets=%d" % b, "| splits=%d" % sp, "| entries=%d" % en,
+                        "| overflow_pages=%d" % ov], "OK"
+            h, n, l, k = ims.stats(ix)
             return ["| height=%d" % h, "| nodes=%d" % n, "| leaves=%d" % l, "| entries=%d" % k], "OK"
         raise codec.syntax("unknown .index subcommand: %s" % sub[:40])
 
@@ -584,6 +591,53 @@ class Server:
         t.insert(key, val)
         return [], "OK"
 
+    # -- chapter 11 ------------------------------------------------------
+    def cmd_hash(self, rest):
+        toks = codec.tokenize(rest)
+        if not toks:
+            raise codec.syntax("usage: .hash create|insert|get|delete|stats")
+        sub, args = toks[0], toks[1:]
+        arities = {"create": 2, "insert": 3, "get": 2, "delete": 2, "stats": 1}
+        if sub not in arities:
+            raise codec.syntax("unknown .hash subcommand: %s" % sub[:40])
+        if len(args) != arities[sub]:
+            raise codec.syntax(".hash %s takes %d argument(s)" % (sub, arities[sub]))
+        hs = self.hashes
+        if sub == "create":
+            self.catalog.check_ident(args[0], "a hash index name")
+            typ = args[1].upper()
+            codec.parse_types(typ)
+            if "," in typ:
+                raise codec.type_err("one type expected")
+            if hs.find(hashmod.STANDALONE, args[0]):
+                raise codec.CodecError("name", "hash index %s already exists" % args[0])
+            hs.create(hashmod.STANDALONE, args[0], typ)
+            return [], "OK"
+        lits, bad = self._literals(args[1:])
+        t = hs.get(args[0])
+        if bad:
+            raise bad
+        if sub == "stats":
+            g, b, sp, en, ov = t.stats()
+            return ["| global_depth=%d" % g, "| buckets=%d" % b, "| splits=%d" % sp, "| entries=%d" % en,
+                    "| overflow_pages=%d" % ov], "OK"
+        key = codec.enc_key([t.typ], [codec.coerce(t.typ, lits[0], False)])
+        value = None
+        if sub == "insert":
+            kind, value = lits[1]
+            if kind != "int" or not codec.INT64_MIN <= value <= codec.INT64_MAX:
+                raise codec.type_err("a value is an INTEGER literal")
+            if len(key) > self.pool.page_size // 4:
+                raise codec.CodecError("capacity", "key is too large for %d-byte pages" % self.pool.page_size)
+            if t.get(key):
+                raise codec.CodecError("constraint", "duplicate key")
+            t.insert(key, value)
+            return [], "OK"
+        if sub == "delete":
+            return [], "OK %d" % (1 if t.delete(key) else 0)
+        got = t.get(key)
+        return (["| %d" % got[0]], "OK 1 rows") if got else ([], "OK 0 rows")
+
     def run(self, stdin):
         for raw in stdin:
             if raw.endswith(b"\n"):
@@ -628,7 +682,8 @@ def main():
     srv.heap = heap.Heap(pool)
     srv.catalog = catmod.Catalog(pool)
     srv.btrees = btmod.Registry(pool)
-    srv.indexes = ixmod.IndexManager(pool, srv.catalog)
+    srv.hashes = hashmod.HashStore(pool)
+    srv.indexes = ixmod.IndexManager(pool, srv.catalog, srv.hashes)
     try:
         srv.run(sys.stdin.buffer)
     finally:

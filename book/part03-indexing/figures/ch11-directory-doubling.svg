@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" role="img" aria-labelledby="t d">
+  <title id="t">Splitting a bucket whose local depth equals the global depth</title>
+  <desc id="d">Before: global depth 1, two directory slots (0 and 1) each pointing at one bucket, A and B; B is full with local depth 1. First the directory doubles to global depth 2: each old slot becomes two adjacent slots with the same pointer. Then B splits into B and a new bucket C by the second hash bit, and only the slots of the new bucket change.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ar2 { stroke: #7B5EA7; stroke-width: 1.5; fill: none; marker-end: url(#arrowp); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+    <marker id="arrowp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7B5EA7"/></marker>
+  </defs>
+  <rect width="900" height="460" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Split with local depth = global depth: double the directory first</text>
+  <text class="n" x="140" y="66" text-anchor="middle">1. before: depth 1</text>
+  <rect x="40" y="84" width="200" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="90" y="109" text-anchor="middle">0</text>
+  <text class="m" x="180" y="109" text-anchor="middle">A</text>
+  <rect x="40" y="130" width="200" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="90" y="155" text-anchor="middle">1</text>
+  <text class="m" x="180" y="155" text-anchor="middle">B</text>
+  <text class="n" x="430" y="66" text-anchor="middle">2. double: depth 2</text>
+  <rect x="330" y="84" width="200" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="380" y="109" text-anchor="middle">00</text>
+  <text class="m" x="470" y="109" text-anchor="middle">A</text>
+  <rect x="330" y="130" width="200" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="380" y="155" text-anchor="middle">01</text>
+  <text class="m" x="470" y="155" text-anchor="middle">A</text>
+  <rect x="330" y="176" width="200" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="380" y="201" text-anchor="middle">10</text>
+  <text class="m" x="470" y="201" text-anchor="middle">B</text>
+  <rect x="330" y="222" width="200" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="380" y="247" text-anchor="middle">11</text>
+  <text class="m" x="470" y="247" text-anchor="middle">B</text>
+  <text class="n" x="720" y="66" text-anchor="middle">3. split B into B, C</text>
+  <rect x="620" y="84" width="200" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="670" y="109" text-anchor="middle">00</text>
+  <text class="m" x="760" y="109" text-anchor="middle">A</text>
+  <rect x="620" y="130" width="200" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="670" y="155" text-anchor="middle">01</text>
+  <text class="m" x="760" y="155" text-anchor="middle">A</text>
+  <rect x="620" y="176" width="200" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="670" y="201" text-anchor="middle">10</text>
+  <text class="m" x="760" y="201" text-anchor="middle">B</text>
+  <rect x="620" y="222" width="200" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="3"/>
+  <text class="s" x="612" y="247" text-anchor="end">rewritten</text>
+  <text class="m" x="670" y="247" text-anchor="middle">11</text>
+  <text class="m" x="760" y="247" text-anchor="middle">C</text>
+  <path class="ar" d="M246,150 L326,150"/>
+  <path class="ar" d="M536,150 L616,150"/>
+  <text class="s" x="286" y="134" text-anchor="middle">copy</text>
+  <text class="s" x="576" y="134" text-anchor="middle">split</text>
+  <text class="s" x="24" y="296" text-anchor="start">Doubling touches no bucket: old slot i becomes slots 2i and 2i+1 with the same page ID.</text>
+  <text class="s" x="24" y="316" text-anchor="start">Then splitting B is the ordinary split of Figure 11.3.</text>
+  <text class="s" x="24" y="336" text-anchor="start">Slots that share a bucket are adjacent: a bucket of local depth d owns 2^(g-d) consecutive slots,</text>
+  <text class="s" x="24" y="356" text-anchor="start">and a split gives the upper half of them to the new bucket.</text>
+  <rect x="40" y="380" width="820" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="450" y="404" text-anchor="middle">Cost of a doubling: read and rewrite the whole directory, 2^g x 4 bytes. It happens once per doubling of the table,</text>
+  <text class="s" x="450" y="424" text-anchor="middle">so it adds a few page writes to one insert out of thousands, never to a lookup.</text>
+</svg>

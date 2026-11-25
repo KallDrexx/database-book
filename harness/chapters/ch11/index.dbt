@@ -1,0 +1,192 @@
+# Ch 11: table-attached hash indexes (Project P.2). `<rid>` stands for the RID the database chose.
+> .table create people id:INTEGER:pk name:TEXT age:INTEGER city:TEXT
+OK
+> .insert people 1 'ann' 30 'oslo'
+OK <rid>
+> .insert people 2 'bob' 25 'rome'
+OK <rid>
+> .insert people 3 'cy' 30 'oslo'
+OK <rid>
+> .insert people 4 'dee' NULL 'rome'
+OK <rid>
+> .insert people 5 'bob' 41 'oslo'
+OK <rid>
+> .index create h_name people name hash
+OK
+> .index create h_city_age people city,age hash
+OK
+> .index create h_age people age hash
+OK
+> .index create h_u people name,age unique hash
+OK
+
+# the words after the columns may come in either order
+> .index create h_u2 people name,city hash unique
+OK
+
+# equality on every column of a hash index; several rows may match
+@rowsort
+> .lookup people h_name 'bob'
+| <rid>|2|bob|25|rome
+| <rid>|5|bob|41|oslo
+OK 2 rows
+> .lookup people h_name 'cy'
+| <rid>|3|cy|30|oslo
+OK 1 rows
+> .lookup people h_name 'nobody'
+OK 0 rows
+@rowsort
+> .lookup people h_age 30
+| <rid>|1|ann|30|oslo
+| <rid>|3|cy|30|oslo
+OK 2 rows
+> .lookup people h_city_age 'rome' 25
+| <rid>|2|bob|25|rome
+OK 1 rows
+> .lookup people h_city_age 'rome' 26
+OK 0 rows
+
+# NULL never equals anything, though the row has an entry
+> .lookup people h_age NULL
+OK 0 rows
+> .lookup people h_city_age 'rome' NULL
+OK 0 rows
+
+# a hash index cannot answer a leftmost prefix: every column is needed
+> .lookup people h_city_age 'oslo'
+@error type
+> .lookup people h_u 'ann'
+@error type
+> .lookup people h_name 'a' 'b'
+@error type
+> .lookup people h_name 5
+@error type
+# the count of values is checked before NULL matches nothing (P.2.6)
+> .lookup people h_city_age NULL
+@error type
+
+# one entry per live row, with the five numbers of a hash structure
+> .index stats h_name
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=5
+| overflow_pages=0
+OK
+> .index stats h_age
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=5
+| overflow_pages=0
+OK
+
+# uniqueness: refused, nothing changes; NULL never conflicts
+> .insert people 6 'ann' 30 'x'
+@error constraint
+> .insert people 6 'ann' NULL 'x'
+OK <rid>
+> .insert people 7 'ann' NULL 'y'
+OK <rid>
+> .insert people 8 'zed' 1 'oslo'
+OK <rid>
+> .insert people 9 'zed' 1 'rome'
+@error constraint
+> .insert people 9 'ann' 99 'oslo'
+@error constraint
+> .scan people
+@rowsort
+| 1|ann|30|oslo
+| 2|bob|25|rome
+| 3|cy|30|oslo
+| 4|dee|\N|rome
+| 5|bob|41|oslo
+| 6|ann|\N|x
+| 7|ann|\N|y
+| 8|zed|1|oslo
+OK 8 rows
+> .index stats h_name
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=8
+| overflow_pages=0
+OK
+
+# words after the columns: each of unique and hash at most once, nothing else, lower case
+> .index create h_bad people name unique hash hash
+@error syntax
+> .index create h_bad people name hash hash
+@error syntax
+> .index create h_bad people name unique unique
+@error syntax
+> .index create h_bad people name btree
+@error syntax
+> .index create h_bad people name hash unique extra
+@error syntax
+> .index create h_bad people name HASH
+@error syntax
+
+# a unique hash index cannot be built over rows that already break it
+> .index create h_bad people city unique hash
+@error constraint
+> .lookup people h_bad 'oslo'
+@error name
+
+# a covering hash index answers from the index alone
+> .table create pairs a:INTEGER b:TEXT
+OK
+> .insert pairs 1 'x'
+OK <rid>
+> .insert pairs 1 'y'
+OK <rid>
+> .insert pairs 2 'x'
+OK <rid>
+> .index create pairs_ab pairs a,b hash
+OK
+> .stats reset
+OK
+> .lookup pairs pairs_ab 1 'y'
+| <rid>|1|y
+OK 1 rows
+@stats heap_reads == 0
+> .lookup pairs pairs_ab 3 'y'
+OK 0 rows
+@stats heap_reads == 0
+# a lookup that fetches rows from the heap counts one fetch per match
+> .stats reset
+OK
+> .lookup people h_name 'ann'
+| <rid>|1|ann|30|oslo
+| <rid>|6|ann|\N|x
+| <rid>|7|ann|\N|y
+OK 3 rows
+@stats heap_reads == 3
+
+# dropping a hash index; its name can be used again, by a different kind
+> .index drop h_age
+OK
+> .lookup people h_age 30
+@error name
+> .index create h_age people age
+OK
+> .index stats h_age
+| height=1
+| nodes=1
+| leaves=1
+| entries=8
+OK
+> .index drop h_age
+OK
+> .index drop h_age
+@error name
+> .index drop people_pk
+@error constraint
+
+# the primary key index is a B+tree: .index stats shows four rows
+> .index stats people_pk
+| height=1
+| nodes=1
+| leaves=1
+| entries=8
+OK

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="t d">
+  <title id="t">An overflow chain</title>
+  <desc id="d">A directory slot points at a bucket page that is full. The bucket holds entries whose hashes cannot be separated, either because they are equal or because the directory has reached its depth limit. Its next pointer leads to an overflow page, which leads to a second overflow page. A lookup reads the directory page and then every page of the chain.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ar2 { stroke: #7B5EA7; stroke-width: 1.5; fill: none; marker-end: url(#arrowp); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+    <marker id="arrowp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7B5EA7"/></marker>
+  </defs>
+  <rect width="900" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">When splitting cannot help: overflow pages</text>
+  <rect x="40" y="100" width="170" height="56" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="n" x="125" y="124" text-anchor="middle">directory slot</text>
+  <text class="ms" x="125" y="144" text-anchor="middle">top bits 0110...</text>
+  <rect x="300" y="70" width="130" height="116" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="2.5"/>
+  <text class="n" x="365" y="92" text-anchor="middle">bucket (page 21)</text>
+  <text class="ms" x="365" y="108" text-anchor="middle">local depth 12</text>
+  <rect x="312" y="118" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="318" y="130" text-anchor="start">k=... v=...</text>
+  <rect x="312" y="138" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="318" y="150" text-anchor="start">k=... v=...</text>
+  <rect x="312" y="158" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="318" y="170" text-anchor="start">k=... v=...</text>
+  <rect x="530" y="70" width="130" height="116" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="595" y="92" text-anchor="middle">overflow</text>
+  <text class="ms" x="595" y="108" text-anchor="middle">(page 88)</text>
+  <rect x="542" y="118" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="548" y="130" text-anchor="start">k=... v=...</text>
+  <rect x="542" y="138" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="548" y="150" text-anchor="start">k=... v=...</text>
+  <rect x="542" y="158" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="548" y="170" text-anchor="start">k=... v=...</text>
+  <rect x="760" y="70" width="130" height="116" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="825" y="92" text-anchor="middle">overflow</text>
+  <text class="ms" x="825" y="108" text-anchor="middle">(page 91)</text>
+  <rect x="772" y="118" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="778" y="130" text-anchor="start">k=... v=...</text>
+  <rect x="772" y="138" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="778" y="150" text-anchor="start">(free)</text>
+  <rect x="772" y="158" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="778" y="170" text-anchor="start">(free)</text>
+  <path class="ar" d="M210,128 L298,128"/>
+  <path class="ar" d="M430,150 L528,150"/>
+  <path class="ar" d="M660,150 L758,150"/>
+  <text class="s" x="480" y="142" text-anchor="middle">next</text>
+  <text class="s" x="710" y="142" text-anchor="middle">next</text>
+  <rect x="24" y="222" width="852" height="132" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="44" y="252" text-anchor="start">A bucket is chained instead of split in exactly two cases:</text>
+  <text class="s" x="44" y="276" text-anchor="start">1. every entry in it, and the new one, has the same 64-bit hash (equal keys of a non-unique index):</text>
+  <text class="s" x="44" y="294" text-anchor="start">    no number of splits can separate them;</text>
+  <text class="s" x="44" y="314" text-anchor="start">2. its local depth already equals 12, the directory's limit.</text>
+  <text class="s" x="44" y="336" text-anchor="start">A lookup reads the directory page plus every page of the chain. Delete frees an overflow page once it is empty.</text>
+</svg>

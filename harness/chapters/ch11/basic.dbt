@@ -1,0 +1,176 @@
+# Ch 11: the .hash commands on small structures (Project P.2). Few entries never fill a bucket,
+# so nothing splits: global_depth=0, buckets=1, splits=0, overflow_pages=0.
+> .hash create h INTEGER
+OK
+> .hash stats h
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=0
+| overflow_pages=0
+OK
+> .hash get h 1
+OK 0 rows
+> .hash delete h 1
+OK 0
+> .hash insert h 10 100
+OK
+> .hash insert h 5 -50
+OK
+> .hash insert h 20 9223372036854775807
+OK
+> .hash insert h -3 -9223372036854775808
+OK
+> .hash insert h 0 0
+OK
+> .hash get h 10
+| 100
+OK 1 rows
+> .hash get h 5
+| -50
+OK 1 rows
+> .hash get h 20
+| 9223372036854775807
+OK 1 rows
+> .hash get h -3
+| -9223372036854775808
+OK 1 rows
+> .hash get h 0
+| 0
+OK 1 rows
+> .hash get h 11
+OK 0 rows
+> .hash stats h
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=5
+| overflow_pages=0
+OK
+
+# a duplicate key is refused and the stored value is unchanged
+> .hash insert h 10 999
+@error constraint
+> .hash get h 10
+| 100
+OK 1 rows
+
+# delete answers OK 1 when it removed the key and OK 0 when there was none
+> .hash delete h 10
+OK 1
+> .hash get h 10
+OK 0 rows
+> .hash delete h 10
+OK 0
+> .hash insert h 10 7
+OK
+> .hash get h 10
+| 7
+OK 1 rows
+> .hash stats h
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=5
+| overflow_pages=0
+OK
+
+# TEXT keys: UTF-8 bytes decide equality; the empty string is a key; NUL and quotes work
+> .hash create t TEXT
+OK
+> .hash insert t '' 1
+OK
+> .hash insert t 'a' 2
+OK
+> .hash insert t 'ab' 3
+OK
+> .hash insert t 'it''s' 4
+OK
+> .hash insert t 'é' 5
+OK
+> .hash insert t x'6100' 6
+OK
+> .hash insert t 'A' 7
+OK
+> .hash get t ''
+| 1
+OK 1 rows
+> .hash get t 'a'
+| 2
+OK 1 rows
+> .hash get t 'it''s'
+| 4
+OK 1 rows
+> .hash get t 'é'
+| 5
+OK 1 rows
+> .hash get t x'6100'
+| 6
+OK 1 rows
+> .hash get t 'A'
+| 7
+OK 1 rows
+> .hash get t 'b'
+OK 0 rows
+> .hash insert t 'ab' 0
+@error constraint
+> .hash stats t
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=7
+| overflow_pages=0
+OK
+
+# REAL keys: -0.0 and 0.0 are one key, and an INTEGER literal is accepted
+> .hash create r REAL
+OK
+> .hash insert r 0.0 1
+OK
+> .hash insert r -0.0 2
+@error constraint
+> .hash get r -0.0
+| 1
+OK 1 rows
+> .hash insert r 2 3
+OK
+> .hash get r 2.0
+| 3
+OK 1 rows
+> .hash get r 2
+| 3
+OK 1 rows
+> .hash insert r 1e300 4
+OK
+> .hash get r 1e300
+| 4
+OK 1 rows
+
+# BOOLEAN keys
+> .hash create b BOOLEAN
+OK
+> .hash insert b true 1
+OK
+> .hash insert b false 2
+OK
+> .hash insert b true 3
+@error constraint
+> .hash get b false
+| 2
+OK 1 rows
+> .hash stats b
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=2
+| overflow_pages=0
+OK
+
+# hash tables are independent, and their names are not B+tree names
+> .btree create h INTEGER
+OK
+> .btree get h 10
+OK 0 rows
+> .hash get h 10
+| 7
+OK 1 rows

@@ -1,11 +1,14 @@
-"""Chapter 10: table-attached secondary, composite and primary-key indexes.
+"""Chapter 10/11: table-attached secondary, composite, primary-key and hash indexes.
 
 Catalog: a heap whose root pointer lives at page 0 offset 48; one row per index
   (name TEXT, table_id INTEGER, cols TEXT "a,b", flags INTEGER (1 = unique, 2 = primary key), root INTEGER).
 Each index is a chapter 8/9 B+tree. An entry is
   key = enc_key(column types, column values) + page (u32, big-endian) + slot (u16, big-endian)
   value = the same RID packed as page * 65536 + slot
-so equal column values order by RID and no two entries are ever equal. Equality and leftmost-prefix lookups scan
+so equal column values order by RID and no two entries are ever equal.
+Chapter 11: flag 4 marks a hash index. Its structure lives in the hash registry (hashidx.py, kind ATTACHED); the catalog
+row keeps root = 0. Its entries are (column key bytes, RID as an integer) with no RID in the key, and equal keys are
+allowed (they share a bucket chain). Equality and leftmost-prefix lookups scan
 the key range [P, P + ff*8]. A unique index refuses a second entry whose columns are equal and contain no NULL.
 """
 import struct
@@ -13,10 +16,11 @@ import struct
 import btree as btmod
 import codec
 import heap as heapmod
+import hashidx as hashmod
 
 INDEX_OFF = 44 + 4
 I_TYPES = ["TEXT", "INTEGER", "TEXT", "INTEGER", "INTEGER"]
-UNIQUE, PRIMARY = 1, 2
+UNIQUE, PRIMARY, HASH = 1, 2, 4
 RID_BYTES = 6
 HI_PAD = b"\xff" * 8
 
@@ -62,12 +66,17 @@ def split_key(types, key):
 
 
 class Index:
-    def __init__(self, tree, table_id, cols, flags):
-        self.tree, self.name, self.table_id, self.cols, self.flags = tree, tree.name, table_id, cols, flags
+    def __init__(self, tree, table_id, cols, flags, name=None):
+        self.tree, self.table_id, self.cols, self.flags = tree, table_id, cols, flags
+        self.name = name or tree.name
 
     @property
     def unique(self):
         return bool(self.flags & (UNIQUE | PRIMARY))
+
+    @property
+    def hash(self):
+        return bool(self.flags & HASH)
 
     @property
     def primary(self):
@@ -75,8 +84,8 @@ class Index:
 
 
 class IndexManager:
-    def __init__(self, pool, catalog):
-        self.pool, self.catalog = pool, catalog
+    def __init__(self, pool, catalog, hashes):
+        self.pool, self.catalog, self.hashes = pool, catalog, hashes
         self.heap = heapmod.Heap(pool, root_off=INDEX_OFF)
         self.cache = {}
         self.indexes = None
@@ -104,8 +113,13 @@ class IndexManager:
         self.indexes = {}
         for rid, data in self.heap.scan():
             name, tid, cols, flags, root = codec.dec_row(I_TYPES, data)
-            tree = btmod.Tree(self, name, "BYTES", root, rid)
-            self.indexes[name] = Index(tree, tid, cols.split(","), flags)
+            if flags & HASH:
+                ix = Index(None, tid, cols.split(","), flags, name)
+                ix.table = self.hashes.get(name, hashmod.ATTACHED)
+                ix.rid = rid
+            else:
+                ix = Index(btmod.Tree(self, name, "BYTES", root, rid), tid, cols.split(","), flags)
+            self.indexes[name] = ix
 
     def of_table(self, t):
         self.load()
@@ -137,7 +151,9 @@ class IndexManager:
         return k + pack_rid(rid), cols, k
 
     def matches(self, ix, prefix):
-        """Entries whose column bytes start with `prefix`: [(key, rid)] in key order."""
+        """Entries whose column bytes start with `prefix`: [(key, rid)] in key order (a hash index: equal keys, by RID)."""
+        if ix.hash:
+            return [(prefix, (v >> 16, v & 0xFFFF)) for v in sorted(ix.table.get(prefix))]
         out = []
         for k, v in ix.tree.range(prefix, prefix + HI_PAD):
             if k.startswith(prefix):
@@ -149,7 +165,7 @@ class IndexManager:
         k, cols = self.key_of(t, ix, vals)
         if ix.primary and any(c is None for c in cols):
             raise err("constraint", "primary key column of %s may not be NULL" % t.name)
-        if len(k) + RID_BYTES > self.pool.page_size // 4:
+        if len(k) + (0 if ix.hash else RID_BYTES) > self.pool.page_size // 4:
             raise err("capacity", "key of index %s is too large for %d-byte pages" % (ix.name, self.pool.page_size))
         if ix.unique and all(c is not None for c in cols):
             for _k, rid in self.matches(ix, k):
@@ -163,6 +179,9 @@ class IndexManager:
 
     def add_row(self, t, vals, rid):
         for ix in self.of_table(t):
+            if ix.hash:
+                ix.table.insert(self.entry(t, ix, vals, rid)[2], rid_int(rid))
+                continue
             key = self.entry(t, ix, vals, rid)[0]
             ix.tree.insert(key, rid_int(rid))
 
@@ -170,23 +189,31 @@ class IndexManager:
         for ix in self.of_table(t):
             if self.key_of(t, ix, old)[0] != self.key_of(t, ix, new)[0]:
                 self._check_row(t, ix, new, own=rid)
-            elif len(self.key_of(t, ix, new)[0]) + RID_BYTES > self.pool.page_size // 4:
+            elif len(self.key_of(t, ix, new)[0]) + (0 if ix.hash else RID_BYTES) > self.pool.page_size // 4:
                 self._check_row(t, ix, new, own=rid)
 
     def change_row(self, t, old, new, rid):
         for ix in self.of_table(t):
-            ok = self.entry(t, ix, old, rid)[0]
-            nk = self.entry(t, ix, new, rid)[0]
-            if ok != nk:
-                ix.tree.delete(ok)
-                ix.tree.insert(nk, rid_int(rid))
+            ok = self.entry(t, ix, old, rid)
+            nk = self.entry(t, ix, new, rid)
+            if ok[0] != nk[0]:
+                if ix.hash:
+                    ix.table.delete(ok[2], rid_int(rid))
+                    ix.table.insert(nk[2], rid_int(rid))
+                else:
+                    ix.tree.delete(ok[0])
+                    ix.tree.insert(nk[0], rid_int(rid))
 
     def remove_row(self, t, vals, rid):
         for ix in self.of_table(t):
-            ix.tree.delete(self.entry(t, ix, vals, rid)[0])
+            if ix.hash:
+                ix.table.delete(self.entry(t, ix, vals, rid)[2], rid_int(rid))
+            else:
+                ix.tree.delete(self.entry(t, ix, vals, rid)[0])
 
     # -- DDL ------------------------------------------------------------------------------------
     def create(self, name, t, cols, flags):
+        is_hash = bool(flags & HASH)
         self.load()
         self.catalog.check_ident(name, "an index name")
         if name in self.indexes:
@@ -197,12 +224,12 @@ class IndexManager:
                 raise err("name", "table %s has no column %s" % (t.name, c))
         if len(set(cols)) != len(cols):
             raise codec.syntax("a column appears twice in the index")
-        probe = Index(btmod.Tree(self, name, "BYTES", 0, None), t.id, cols, flags)
+        probe = Index(None if is_hash else btmod.Tree(self, name, "BYTES", 0, None), t.id, cols, flags, name)
         entries, seen = [], set()
         for rid, data in t.heap.scan():
             vals = codec.dec_row(t.types, data)
             e, colvals, k = self.entry(t, probe, vals, rid)
-            if len(e) > self.pool.page_size // 4:
+            if len(k if is_hash else e) > self.pool.page_size // 4:
                 raise err("capacity", "key of index %s is too large for %d-byte pages" % (name, self.pool.page_size))
             if probe.primary and any(c is None for c in colvals):
                 raise err("constraint", "primary key column of %s holds NULL" % t.name)
@@ -210,7 +237,16 @@ class IndexManager:
                 if k in seen:
                     raise err("constraint", "existing rows already violate unique index %s" % name)
                 seen.add(k)
-            entries.append((e, rid_int(rid)))
+            entries.append((k if is_hash else e, rid_int(rid)))
+        if is_hash:
+            ht = self.hashes.create(hashmod.ATTACHED, name, "BYTES")
+            row = codec.enc_row(I_TYPES, [name, t.id, ",".join(cols), flags, 0])
+            rid = self.heap.insert(row)
+            self.indexes[name] = ix = Index(None, t.id, cols, flags, name)
+            ix.table, ix.rid = ht, rid
+            for e, v in entries:
+                ht.insert(e, v)
+            return ix
         root = btmod.Node(self.pool.alloc(), btmod.LEAF)
         self.pool.write(root.pid, 0, root.pack(self.pool.page_size))
         self.cache.pop(root.pid, None)
@@ -223,6 +259,11 @@ class IndexManager:
         return ix
 
     def _destroy(self, ix):
+        if ix.hash:
+            self.hashes.drop(ix.table)
+            self.heap.delete(ix.rid)
+            del self.indexes[ix.name]
+            return
         stack = [ix.tree.root]
         while stack:
             pid = stack.pop()
@@ -251,6 +292,8 @@ class IndexManager:
         pos = self.col_positions(t, ix.cols)
         if len(lits) > len(pos):
             raise codec.type_err("index %s has %d columns, got %d values" % (ix.name, len(pos), len(lits)))
+        if ix.hash and len(lits) < len(pos):
+            raise codec.type_err("hash index %s needs a value for each of its %d columns" % (ix.name, len(pos)))
         vals, has_null = [], False
         for p, lit in zip(pos, lits):
             typ = t.cols[p][1]
@@ -278,4 +321,4 @@ class IndexManager:
         return out
 
     def stats(self, ix):
-        return ix.tree.stats()
+        return ix.table.stats() if ix.hash else ix.tree.stats()

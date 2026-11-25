@@ -211,7 +211,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 11 — Hash Indexes
 - **Concept:** Static hashing and its limits; extendible hashing (global/local depth, directory doubling, bucket splits); overflow; why hash indexes can't do ranges or ordered scans.
-- **Reader builds:** An extendible hash index. Meta-commands: `.hash create`, `.hash insert`, `.hash get`, `.hash delete`, `.hash stats` (global depth, bucket count, splits). `.index create ... hash` makes a table-attached hash index.
+- **Reader builds:** An extendible hash index. Meta-commands: `.hash create`, `.hash insert`, `.hash get`, `.hash delete`, `.hash stats` (`global_depth`, `buckets`, `splits`, `entries`, `overflow_pages`). `.index create ... hash` makes a table-attached hash index. The hash function is fixed (FNV-1a 64 plus a finalizer, top bits pick the slot) so the harness can build colliding keys.
 - **Performance focus:** O(1) point lookups (≤ 2 page reads: directory page and bucket) versus B+tree O(log N); split cost; skewed keys and the hash function; when to choose which index.
 - **Validation:** `--chapter 11`. Checks: randomized workloads match the model; on a cold cache `.hash get` costs ≤ 2 `disk_reads` at 100k keys; the global depth grows logarithmically with N; adversarial same-bucket keys still work (overflow handling); persistence across restart.
 
@@ -396,8 +396,8 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 6 | `.pool pin <id>\|unpin <id> [dirty]\|flush\|clear` |
 | 7 | `.table create\|list\|describe\|drop ...`, `.insert <t> <lits..>`, `.scan <t>` |
 | 8–9 | `.btree create\|insert\|get\|delete\|range\|bulkload\|stats\|check ...` |
-| 10 | `.index create <name> <t> <cols> [unique\|hash]\|drop <name>\|stats <name>`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>`; `.table create` accepts `<col>:<TYPE>:pk` |
-| 11 | `.hash create\|insert\|get\|delete\|stats ...` |
+| 10 | `.index create <name> <t> <cols> [unique] [hash]\|drop <name>\|stats <name>`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>`; `.table create` accepts `<col>:<TYPE>:pk` |
+| 11 | `.hash create <name> <TYPE>\|insert <name> <key> <value>\|get <name> <key>\|delete <name> <key>\|stats <name>`; `.index create ... [unique] [hash]` (words in either order); `.lookup` on a hash index needs every column |
 | 12 | `.tokens <sql>` |
 | 13 | `.ast <sql>` |
 | 14 | `.bind <sql>` |

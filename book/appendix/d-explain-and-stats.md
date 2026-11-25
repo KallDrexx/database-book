@@ -159,6 +159,26 @@ Space: `.index stats` prints `height=`, `nodes=`, `leaves=`, `entries=`; `entrie
 and `leaves <= ceil(N / floor(c/2))` for an index built by inserts. Pages of dropped indexes and tables are reused: page counts stop growing
 across create/drop cycles.
 
+### Counting rules for hash tables and hash indexes (ch 11)
+
+No new `.stats` keys. Measured after `.pool clear` and `.stats reset`, with the registry warm. `c = floor((P - 32) / (k + 16))`, `m` the number
+of matches, a chain is a bucket page plus its overflow pages.
+
+| Command | `disk_reads` | `disk_writes` | `heap_reads` |
+|---|---|---|---|
+| `.hash get`, 100,000 `INTEGER` keys, `P = 4096`, no overflow | at most 2 (fewer than a B+tree's `height`) | 0 | |
+| `.hash get`, a chain of `p` pages | at most `1 + p` | 0 | |
+| `.hash insert`, cold, average over 300 into 30,000 keys | at most 2.5 | after `.pool flush`: average at most 2 | |
+| `.hash insert` refused with `ERR constraint` | at most 2 | 0 | |
+| `.hash` refused with `ERR syntax`, `name`, `type` or `capacity` | 0 | 0 | |
+| `.lookup`, unique hash index, average over 300 | at most 3 | 0 | 1 |
+| `.lookup` of an absent key, or covering hash index | at most 2 | 0 | 0 |
+| `.lookup`, `m` matches, no overflow pages | at most `2 + m` | 0 | `m` |
+
+Space: `.hash stats` and `.index stats` of a hash index print `global_depth=`, `buckets=`, `splits=`, `entries=`, `overflow_pages=`. Always
+`buckets = splits + 1` and `buckets <= 2^global_depth <= 4096`. Without overflow pages: `ceil(N (k + 8) / P) <= buckets <= floor(2N / c) + 1` and
+`ceil(log2(buckets)) <= global_depth <= min(12, ceil(log2(N / c)) + 3)`. Deletes change none of `buckets`, `splits`, `global_depth`.
+
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)
 ### Operator names

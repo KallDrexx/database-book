@@ -81,8 +81,8 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 6 | `.pool pin <id>\|unpin <id> [dirty]\|flush\|clear` |
 | 7 | `.table create\|list\|describe\|drop ...`, `.insert <t> <lits..>`, `.scan <t>` |
 | 8-9 | `.btree create\|insert\|get\|delete\|range\|bulkload\|stats\|check ...` |
-| 10 | `.index create <name> <t> <col,..> [unique\|hash]`, `.index drop <name>`, `.index stats <name>`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>`; `.table create` accepts `<col>:<TYPE>:pk` (`hash` arrives in chapter 11) |
-| 11 | `.hash create\|insert\|get\|delete\|stats ...` |
+| 10-11 | `.index create <name> <t> <col,..> [unique] [hash]` (`hash` from chapter 11; the two words in either order), `.index drop <name>`, `.index stats <name>`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>`; `.table create` accepts `<col>:<TYPE>:pk` |
+| 11 | `.hash create <name> <TYPE>`, `.hash insert <name> <key> <value>`, `.hash get <name> <key>`, `.hash delete <name> <key>`, `.hash stats <name>` |
 | 12 | `.tokens <sql>` |
 | 13 | `.ast <sql>` |
 | 14 | `.bind <sql>` |
@@ -136,6 +136,11 @@ index named `<table>_pk`. Requests are classified `ERR syntax`, then `ERR name` 
 another table, a RID that is not a live row of the table), then `ERR type`, then `ERR constraint` (unique or primary key violated, `NULL` in a
 primary key, a unique build over duplicates, dropping a primary key's index), then `ERR capacity` (an index key over a quarter page). A refused
 command changes nothing. Chapter 10 gives the exact rules.
+
+`.hash` (chapter 11) is classified like `.btree`: `ERR syntax`, `ERR name`, `ERR type`, `ERR capacity`, `ERR constraint`. `insert` answers `OK`, `get`
+answers `| <value>` then `OK 1 rows` or `OK 0 rows`, `delete` answers `OK 1` or `OK 0`, and `stats` answers five rows `global_depth=`, `buckets=`,
+`splits=`, `entries=`, `overflow_pages=` then `OK` (so does `.index stats` of a hash index). A hash index answers `.lookup` only when given one value for
+every column (otherwise `ERR type`), with matching rows in RID order. The hash function is normative (chapter 11, P.3.1). Chapter 11 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.

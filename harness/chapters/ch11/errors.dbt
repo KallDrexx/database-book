@@ -1,0 +1,169 @@
+# Ch 11: request classification (Project P.4). Syntax first, then name, then type, then capacity,
+# then constraint (for create, the type is checked before the name). A failing command changes nothing.
+@flags --page-size 1024
+# In a database where no hash table was ever created, a failing .hash command allocates no page (P.3.6).
+> .hash get nope 1
+@error name
+> .hash stats nope
+@error name
+> .hash delete nope 1
+@error name
+> .page count
+OK 1
+> .hash create t INTEGER
+OK
+> .hash insert t 1 10
+OK
+
+# --- syntax -------------------------------------------------------------------------------
+> .hash
+@error syntax
+> .hash bogus
+@error syntax
+> .hash CREATE x INTEGER
+@error syntax
+> .hash drop t
+@error syntax
+> .hash create
+@error syntax
+> .hash create x
+@error syntax
+> .hash create x INTEGER extra
+@error syntax
+> .hash create 1x INTEGER
+@error syntax
+> .hash create a-b INTEGER
+@error syntax
+> .hash create aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa INTEGER
+@error syntax
+> .hash insert t
+@error syntax
+> .hash insert t 1
+@error syntax
+> .hash insert t 1 2 3
+@error syntax
+> .hash insert t foo 1
+@error syntax
+> .hash insert t 1 foo
+@error syntax
+> .hash insert t 'unterminated 1
+@error syntax
+> .hash insert nope notaliteral 1
+@error syntax
+> .hash get
+@error syntax
+> .hash get t
+@error syntax
+> .hash get t 1 2
+@error syntax
+> .hash get t notaliteral
+@error syntax
+> .hash delete
+@error syntax
+> .hash delete t
+@error syntax
+> .hash delete t 1 2
+@error syntax
+> .hash delete nope notaliteral
+@error syntax
+> .hash stats
+@error syntax
+> .hash stats t extra
+@error syntax
+
+# --- name ---------------------------------------------------------------------------------
+> .hash create t TEXT
+@error name
+# For create, the type is checked before the name.
+> .hash create t BLOB
+@error type
+> .hash insert nope 1 1
+@error name
+> .hash get nope 1
+@error name
+> .hash delete nope 1
+@error name
+> .hash stats nope
+@error name
+# The name is looked up before the literal's type is checked.
+> .hash insert nope x'ff' 1
+@error name
+> .hash get nope x'ff'
+@error name
+> .hash delete nope x'ff'
+@error name
+# A B+tree of that name is not a hash table.
+> .btree create bt INTEGER
+OK
+> .hash get bt 1
+@error name
+> .hash insert bt 1 1
+@error name
+
+# --- type ---------------------------------------------------------------------------------
+> .hash create u BLOB
+@error type
+> .hash create u INTEGER,TEXT
+@error type
+> .hash insert t NULL 1
+@error type
+> .hash insert t 'text' 1
+@error type
+> .hash insert t 1.5 1
+@error type
+> .hash insert t true 1
+@error type
+> .hash insert t 9223372036854775808 1
+@error type
+> .hash insert t x'ff' 1
+@error type
+> .hash insert t 2 NULL
+@error type
+> .hash insert t 2 2.5
+@error type
+> .hash insert t 2 'x'
+@error type
+> .hash get t NULL
+@error type
+> .hash get t 'text'
+@error type
+> .hash get t 1.5
+@error type
+> .hash delete t NULL
+@error type
+> .hash delete t 'text'
+@error type
+
+# --- capacity ------------------------------------------------------------------------------
+# A key over floor(P / 4) encoded bytes (256 at this page size) is refused. The check comes before
+# the duplicate check, and nothing is stored.
+> .hash create tx TEXT
+OK
+> .hash insert tx 'short' 1
+OK
+> .hash insert tx 'ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc' 1
+@error capacity
+> .hash get tx 'short'
+| 1
+OK 1 rows
+> .hash stats tx
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=1
+| overflow_pages=0
+OK
+
+# --- constraint ----------------------------------------------------------------------------
+> .hash insert t 1 11
+@error constraint
+> .hash get t 1
+| 10
+OK 1 rows
+> .hash stats t
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=1
+| overflow_pages=0
+OK

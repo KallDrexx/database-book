@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 430" role="img" aria-labelledby="t d">
+  <title id="t">Directory page and bucket page layouts</title>
+  <desc id="d">A directory page is an array of 4-byte bucket page IDs filling the first half of the page. A bucket page has an 8-byte header holding entry count, local depth and the next overflow page, followed by entries, each a 2-byte key length, the key bytes and an 8-byte value, then free space.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ar2 { stroke: #7B5EA7; stroke-width: 1.5; fill: none; marker-end: url(#arrowp); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+    <marker id="arrowp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7B5EA7"/></marker>
+  </defs>
+  <rect width="940" height="430" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Two page layouts used by this chapter's reference design (yours may differ)</text>
+  <text class="n" x="24" y="64" text-anchor="start">Directory page (P bytes): P/8 slots</text>
+  <rect x="24" y="76" width="892" height="48" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <rect x="32" y="84" width="64" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="64" y="105" text-anchor="middle">slot 0</text>
+  <rect x="104" y="84" width="64" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="136" y="105" text-anchor="middle">slot 1</text>
+  <rect x="176" y="84" width="64" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="208" y="105" text-anchor="middle">slot 2</text>
+  <rect x="248" y="84" width="64" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="280" y="105" text-anchor="middle">slot 3</text>
+  <rect x="320" y="84" width="64" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="352" y="105" text-anchor="middle">slot 4</text>
+  <rect x="392" y="84" width="64" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="424" y="105" text-anchor="middle">slot 5</text>
+  <rect x="464" y="84" width="64" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="496" y="105" text-anchor="middle">slot 6</text>
+  <rect x="536" y="84" width="64" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="568" y="105" text-anchor="middle">...</text>
+  <rect x="620" y="84" width="288" height="32" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <text class="s" x="764" y="105" text-anchor="middle">unused: room for later headers</text>
+  <text class="n" x="24" y="146" text-anchor="start">Bucket page (P bytes)</text>
+  <rect x="24" y="158" width="892" height="72" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <rect x="32" y="168" width="160" height="52" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="112" y="188" text-anchor="middle">header, 8 bytes</text>
+  <text class="ms" x="112" y="208" text-anchor="middle">count | local depth | next</text>
+  <rect x="202" y="168" width="150" height="52" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="277" y="188" text-anchor="middle">len | key | value</text>
+  <text class="ms" x="277" y="208" text-anchor="middle">2 + k + 8 bytes</text>
+  <rect x="362" y="168" width="150" height="52" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="437" y="188" text-anchor="middle">len | key | value</text>
+  <text class="ms" x="437" y="208" text-anchor="middle">2 + k + 8 bytes</text>
+  <rect x="522" y="168" width="150" height="52" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="ms" x="597" y="188" text-anchor="middle">len | key | value</text>
+  <text class="ms" x="597" y="208" text-anchor="middle">2 + k + 8 bytes</text>
+  <rect x="682" y="168" width="226" height="52" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <text class="s" x="795.0" y="198" text-anchor="middle">free space</text>
+  <rect x="24" y="256" width="892" height="150" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="44" y="282" text-anchor="start">count (u16)</text>
+  <text class="s" x="260" y="282" text-anchor="start">entries in this page</text>
+  <text class="m" x="44" y="310" text-anchor="start">local depth (u16)</text>
+  <text class="s" x="260" y="310" text-anchor="start">how many hash bits name this bucket; meaningful in the first page of a chain</text>
+  <text class="m" x="44" y="338" text-anchor="start">next (u32)</text>
+  <text class="s" x="260" y="338" text-anchor="start">page ID of the next overflow page, 0 if none</text>
+  <text class="m" x="44" y="366" text-anchor="start">entry</text>
+  <text class="s" x="260" y="366" text-anchor="start">u16 key length, key bytes, i64 value (a table index stores the RID packed into the value)</text>
+  <text class="s" x="44" y="392" text-anchor="start">Entries are unordered inside a bucket (a bucket holds tens or hundreds, so a scan of one page is cheap and needs no slot directory).</text>
+</svg>

@@ -16,6 +16,7 @@ from .tablemodel import Tables, ref_cell, lit
 
 RID = re.compile(r"^[0-9]+:[0-9]+$")
 STATS_KEYS = ["height", "nodes", "leaves", "entries"]
+HASH_STATS_KEYS = ["global_depth", "buckets", "splits", "entries", "overflow_pages"]   # chapter 11
 RID_BUDGET = 8          # chapter 10, Performance 1: a RID costs at most 8 bytes in an index key
 
 
@@ -53,10 +54,11 @@ class Ix:
         self.db = db
         self.tables = Tables(db)
 
-    def create(self, name, table, cols, unique=False, timeout=None):
-        """`timeout` is for builds over big tables, which legitimately take longer than one ordinary command."""
-        r = self.db.send(".index create %s %s %s%s" % (name, table, ",".join(cols), " unique" if unique else ""),
-                         timeout=timeout)
+    def create(self, name, table, cols, unique=False, timeout=None, hash=False):
+        """`timeout` is for builds over big tables, which legitimately take longer than one ordinary command.
+        `hash` (chapter 11) adds the word `hash` after `unique`."""
+        r = self.db.send(".index create %s %s %s%s%s" % (name, table, ",".join(cols), " unique" if unique else "",
+                                                         " hash" if hash else ""), timeout=timeout)
         expect(r.status == "OK" and not r.rows, ".index create %s should answer OK" % name, "OK", trunc(r.text()))
 
     def drop(self, name):
@@ -65,8 +67,10 @@ class Ix:
 
     def stats(self, name):
         r = self.db.send(".index stats " + name)
-        expect(r.status == "OK" and [x.split("=")[0] for x in (l[2:] for l in r.rows)] == STATS_KEYS,
-               ".index stats %s: four rows height=, nodes=, leaves=, entries= then OK" % name,
+        got = [x.split("=")[0] for x in (l[2:] for l in r.rows)]
+        expect(r.status == "OK" and got in (STATS_KEYS, HASH_STATS_KEYS),
+               ".index stats %s: four rows height=, nodes=, leaves=, entries= (a B+tree index) or five rows "
+               "global_depth=, buckets=, splits=, entries=, overflow_pages= (a hash index), then OK" % name,
                "| height=<n> | nodes=<n> | leaves=<n> | entries=<n> / OK", trunc(r.text()))
         out = {}
         for line in r.rows:
@@ -116,6 +120,7 @@ class IndexedTable:
         self.types = [t for _n, t in self.cols]
         self.rows = {}                               # rid string -> tuple of Python values
         self.indexes = {}                            # name -> (column names, unique)
+        self.hashes = set()                          # names of the hash indexes (chapter 11)
         self.pk = list(pk)
         if self.pk:
             self.indexes[name + "_pk"] = (self.pk, True)
@@ -126,13 +131,16 @@ class IndexedTable:
         expect(r.status == "OK", ".table create %s" % self.name, "OK", trunc(r.text()))
         return self
 
-    def add_index(self, name, cols, unique=False):
-        self.ix.create(name, self.name, cols, unique)
+    def add_index(self, name, cols, unique=False, hash=False):
+        self.ix.create(name, self.name, cols, unique, hash=hash)
         self.indexes[name] = (list(cols), unique)
+        if hash:
+            self.hashes.add(name)
 
     def drop_index(self, name):
         self.ix.drop(name)
         del self.indexes[name]
+        self.hashes.discard(name)
 
     # -- model rules ------------------------------------------------------------------------
     def colvals(self, row, cols):
@@ -156,7 +164,10 @@ class IndexedTable:
         if any(v is None for v in values):
             return []
         hits = [(rid, row) for rid, row in self.rows.items() if self.colvals(row, cols[:len(values)]) == list(values)]
-        hits.sort(key=lambda h: ([vkey(v) for v in self.colvals(h[1], cols)], parse_rid(h[0])))
+        if index in self.hashes:     # chapter 11: equal on every column, so the order is the RID
+            hits.sort(key=lambda h: parse_rid(h[0]))
+        else:
+            hits.sort(key=lambda h: ([vkey(v) for v in self.colvals(h[1], cols)], parse_rid(h[0])))
         return [(rid, [ref_cell(t, v) for t, v in zip(self.types, row)]) for rid, row in hits]
 
     # -- operations ----------------------------------------------------------------------------
@@ -212,10 +223,11 @@ class IndexedTable:
         for _ in range(n):
             if rows and rng.random() < 0.8:
                 row = rng.choice(rows)
-                j = rng.randint(1, len(cols))
+                j = len(cols) if index in self.hashes else rng.randint(1, len(cols))
                 out.append(self.colvals(row, cols[:j]))
             else:
-                out.append([self.random_value(rng, self.types[self.pos[c]]) for c in cols[:rng.randint(1, len(cols))]])
+                j = len(cols) if index in self.hashes else rng.randint(1, len(cols))
+                out.append([self.random_value(rng, self.types[self.pos[c]]) for c in cols[:j]])
         return out
 
     @staticmethod
@@ -236,6 +248,10 @@ class IndexedTable:
             st = self.ix.stats(index)
             expect(st["entries"] == len(self.rows), "%s: .index stats %s: one entry per live row" % (what, index),
                    "entries=%d" % len(self.rows), "entries=%d" % st["entries"])
+            if index in self.hashes:
+                expect(st["buckets"] == st["splits"] + 1 and 2 ** st["global_depth"] >= st["buckets"],
+                       "%s: .index stats %s: buckets = splits + 1 and 2^global_depth >= buckets" % (what, index),
+                       "buckets=%d" % (st["splits"] + 1), st)
             for values in self.probes(rng, index, probes):
                 self.check_lookup(index, values, what)
 

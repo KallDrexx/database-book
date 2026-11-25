@@ -1,0 +1,94 @@
+# Ch 11: hash tables, hash indexes and their constraints survive graceful restarts (Project P.3).
+> .hash create h INTEGER
+OK
+> .hash insert h 1 10
+OK
+> .hash insert h 2 20
+OK
+> .table create t id:INTEGER:pk g:TEXT
+OK
+> .insert t 1 'a'
+OK <rid>
+> .insert t 2 'b'
+OK <rid>
+> .insert t 3 'a'
+OK <rid>
+> .index create hg t g hash
+OK
+> .index create hu t g,id unique hash
+OK
+@restart
+> .hash get h 1
+| 10
+OK 1 rows
+> .hash insert h 2 99
+@error constraint
+> .hash delete h 2
+OK 1
+> .hash stats h
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=1
+| overflow_pages=0
+OK
+@rowsort
+> .lookup t hg 'a'
+| <rid>|1|a
+| <rid>|3|a
+OK 2 rows
+> .lookup t hu 'b' 2
+| <rid>|2|b
+OK 1 rows
+> .insert t 4 'a'
+OK <rid>
+> .insert t 4 'c'
+@error constraint
+> .index stats hg
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=4
+| overflow_pages=0
+OK
+@restart
+> .hash get h 2
+OK 0 rows
+> .hash get h 1
+| 10
+OK 1 rows
+> .index stats hg
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=4
+| overflow_pages=0
+OK
+
+# a dropped hash index stays dropped; a dropped table takes its hash indexes with it
+> .index drop hg
+OK
+@restart
+> .lookup t hg 'a'
+@error name
+> .lookup t hu 'a' 1
+| <rid>|1|a
+OK 1 rows
+> .table drop t
+OK
+@restart
+> .lookup t hu 'a' 1
+@error name
+> .index create hu_again hu_missing_table x hash
+@error name
+> .table create t id:INTEGER g:TEXT
+OK
+> .index create hu t g hash
+OK
+> .index stats hu
+| global_depth=0
+| buckets=1
+| splits=0
+| entries=0
+| overflow_pages=0
+OK
