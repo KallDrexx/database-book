@@ -1,0 +1,5 @@
+# Ch 1: .ping answers "OK pong" and can be repeated; no rows.
+> .ping
+OK pong
+> .ping
+OK pong

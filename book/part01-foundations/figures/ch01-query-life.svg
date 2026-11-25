@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" role="img" aria-labelledby="t d">
+  <title id="t">The life of a query</title>
+  <desc id="d">A SELECT statement travels down seven stages, from a line of text at the front door to a 4096-byte read from the data file. Each stage shows the form the query takes. Result rows travel back up along the right edge and reach the client as row lines followed by a status line.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="920" height="640" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">One query, from text to bytes and back</text>
+  <text class="m" x="24" y="58">SELECT name FROM users WHERE id = 7</text>
+
+  <rect x="24" y="76" width="280" height="52" rx="6" fill="#FFD54A" stroke="#B8860B" stroke-width="3"/>
+  <text class="n" x="40" y="98">1. Front door</text><text class="s" x="40" y="116">read one line, frame the reply</text>
+  <text class="s" x="330" y="106">a line of UTF-8 text ending in a newline</text>
+
+  <rect x="24" y="152" width="280" height="52" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="40" y="174">2. Tokenizer</text><text class="s" x="40" y="192">characters to tokens</text>
+  <text class="m" x="330" y="182">KEYWORD SELECT, IDENT name, KEYWORD FROM, ...</text>
+
+  <rect x="24" y="228" width="280" height="52" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="40" y="250">3. Parser and binder</text><text class="s" x="40" y="268">tokens to a checked tree</text>
+  <text class="s" x="330" y="258">tree whose names are resolved against the catalog</text>
+
+  <rect x="24" y="304" width="280" height="52" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="40" y="326">4. Planner</text><text class="s" x="40" y="344">choose how to fetch the rows</text>
+  <text class="m" x="330" y="334">Project(name) / IndexScan(users.pk, id = 7)</text>
+
+  <rect x="24" y="380" width="280" height="52" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="40" y="402">5. Executor</text><text class="s" x="40" y="420">pull rows through the operators</text>
+  <text class="s" x="330" y="410">the root asks for a row; each operator asks its child</text>
+
+  <rect x="24" y="456" width="280" height="52" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="40" y="478">6. Access methods, buffer pool</text><text class="s" x="40" y="496">find the page, cache it</text>
+  <text class="s" x="330" y="486">"page 412, please": a hit costs nothing, a miss goes down</text>
+
+  <rect x="24" y="532" width="280" height="52" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="40" y="554">7. Disk manager</text><text class="s" x="40" y="572">fixed-size page I/O</text>
+  <text class="m" x="330" y="562">read 4096 bytes at file offset 412 x 4096</text>
+
+  <path class="ar" d="M164 128 V152"/><path class="ar" d="M164 204 V228"/><path class="ar" d="M164 280 V304"/>
+  <path class="ar" d="M164 356 V380"/><path class="ar" d="M164 432 V456"/><path class="ar" d="M164 508 V532"/>
+
+  <path class="ar" d="M890 558 V102 H870" stroke-dasharray="6 4"/>
+  <rect x="640" y="598" width="250" height="30" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-dasharray="4 3"/>
+  <text class="m" x="652" y="617">| ann   then   OK 1 rows</text>
+  <text class="s" x="560" y="617" text-anchor="end">dashed: the answer returns</text>
+  <text class="s" x="890" y="590" text-anchor="end">rows retrace the path; the front door writes the reply</text>
+</svg>

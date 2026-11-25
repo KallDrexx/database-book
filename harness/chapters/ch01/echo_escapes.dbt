@@ -1,0 +1,40 @@
+# Ch 1: .echo returns its argument as one row; the row escapes are \\ \| \n.
+> .echo hello
+| hello
+OK
+> .echo hello world
+| hello world
+OK
+# A pipe in the text is escaped, so this is ONE column containing a pipe.
+> .echo a|b
+| a\|b
+OK
+# A backslash in the request is literal text; it is doubled in the response.
+> .echo a\b
+| a\\b
+OK
+# The text \N is not NULL; it comes back as \\N.
+> .echo \N
+| \\N
+OK
+> .echo \n
+| \\n
+OK
+> .echo \\|\\
+| \\\\\|\\\\
+OK
+# Multi-byte UTF-8 is passed through unchanged.
+> .echo héllo 日本語 🙂
+| héllo 日本語 🙂
+OK
+# Text that looks like another command is still just text.
+> .echo .ping
+| .ping
+OK
+> .echo OK pong
+| OK pong
+OK
+# No argument: one row with empty text.
+> .echo
+|
+OK

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+  <title id="t">Anatomy of a response</title>
+  <desc id="d">A request line, then the response: two row lines that start with a pipe and a space, then exactly one status line. Callouts mark the row line prefix and column separator, an escaped pipe inside a text cell, and the status line. A small table lists the three text escapes and the NULL marker.</desc>
+    <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">One request, one framed response</text>
+
+  <rect x="24" y="52" width="520" height="190" rx="6" fill="#FFFFFF" stroke="#9AA5B1"/>
+  <text class="s" x="40" y="76">harness to database</text>
+  <text class="m" x="40" y="98">&gt; SELECT id, name FROM users</text>
+  <text class="s" x="40" y="126">database to harness</text>
+  <rect x="32" y="136" width="504" height="26" rx="4" fill="#E1F0D6" stroke="#5B9A3C"/>
+  <text class="m" x="40" y="154">| 1|ann</text>
+  <rect x="32" y="166" width="504" height="26" rx="4" fill="#E1F0D6" stroke="#5B9A3C"/>
+  <text class="m" x="40" y="184">| 2|a\|b</text>
+  <rect x="32" y="196" width="504" height="26" rx="4" fill="#EEF2F6" stroke="#7A8794"/>
+  <text class="m" x="40" y="214">OK 2 rows</text>
+  <text class="s" x="300" y="154">row line: "| " + columns joined by |</text>
+  <text class="s" x="300" y="184">the text a|b, pipe escaped</text>
+  <text class="s" x="300" y="214">status line: exactly one, always last</text>
+  
+  <rect x="570" y="52" width="306" height="190" rx="6" fill="#FFFFFF" stroke="#9AA5B1"/>
+  <text class="n" x="586" y="76">Escapes inside TEXT cells</text>
+  <text class="m" x="586" y="102">\   written as   \\</text>
+  <text class="m" x="586" y="126">|   written as   \|</text>
+  <text class="m" x="586" y="150">newline   written as   \n</text>
+  <text class="m" x="586" y="182">NULL cell   \N</text>
+  <text class="s" x="586" y="204">the text \N is written \\N</text>
+
+  <rect x="24" y="260" width="852" height="124" rx="6" fill="#FFFFFF" stroke="#9AA5B1"/>
+  <text class="n" x="40" y="286">Status line forms</text>
+  <text class="m" x="40" y="310">OK            success, no detail</text>
+  <text class="m" x="40" y="330">OK pong       success with a detail (3 rows affected is OK 3)</text>
+  <text class="m" x="40" y="350">ERR syntax: unknown command .nope</text>
+  <text class="s" x="40" y="372">The harness reads the category (the word before the colon) and ignores the message.</text>
+</svg>

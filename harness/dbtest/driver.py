@@ -234,6 +234,45 @@ class DB:
                 "\n[s%d] %s" % a for a in resp.async_lines)))
         return resp
 
+    def send_bytes(self, data, timeout=None):
+        """Send raw bytes (not necessarily valid UTF-8) as one request line; read one response."""
+        timeout = timeout or self.timeout
+        resp = Response()
+        try:
+            self.proc.stdin.write(data + b"\n")
+            self.proc.stdin.flush()
+        except (BrokenPipeError, OSError):
+            raise DBExited("database closed its stdin")
+        try:
+            self._read_response(resp, timeout)
+        finally:
+            self.transcript.append((repr(data[:200]), resp.text()))
+        return resp
+
+    def send_pipelined(self, lines, timeout=None):
+        """Write every command at once, then read one response per command, in order."""
+        timeout = timeout or self.timeout
+        try:
+            self.proc.stdin.write("".join(l + "\n" for l in lines).encode("utf-8"))
+            self.proc.stdin.flush()
+        except (BrokenPipeError, OSError):
+            raise DBExited("database closed its stdin")
+        out = []
+        for line in lines:
+            resp = Response()
+            try:
+                self._read_response(resp, timeout)
+            finally:
+                self.transcript.append((line, resp.text()))
+            out.append(resp)
+        return out
+
+    def read_response(self, timeout=None):
+        """Read one response without sending anything (for output that is not a reply)."""
+        resp = Response()
+        self._read_response(resp, timeout or self.timeout)
+        return resp
+
     def _read_response(self, resp, timeout):
         deadline = time.monotonic() + timeout
         while True:

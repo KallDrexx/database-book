@@ -1,0 +1,25 @@
+# Ch 1: anything that is not a known meta-command is ERR syntax, and the process keeps running.
+> .nope
+@error syntax
+> .
+@error syntax
+> .PING
+@error syntax
+> .pingg
+@error syntax
+> .echoed hello
+@error syntax
+> SELECT 1
+@error syntax
+> hello world
+@error syntax
+> ;
+@error syntax
+> ).(
+@error syntax
+> .ping extra
+@error syntax
+> .exit now
+@error syntax
+> .ping
+OK pong

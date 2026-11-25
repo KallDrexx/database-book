@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" role="img" aria-labelledby="t d">
+  <title id="t">The cost hierarchy</title>
+  <desc id="d">A horizontal bar chart on a logarithmic time axis from 1 nanosecond to 100 milliseconds. Bars: CPU cache about 1 ns, RAM about 100 ns, SSD page read about 100 microseconds, network round trip in a data center about 500 microseconds, SSD fsync about 1 millisecond, spinning-disk seek about 10 milliseconds, cross-continent round trip about 100 milliseconds. The bars span eight orders of magnitude.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .g { stroke: #D0D5DA; stroke-width: 1; }
+  </style>
+  <rect width="900" height="460" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">What one operation costs (log scale, order of magnitude)</text>
+  <!-- axis: x = 250 + 70*log10(ns); decades 0..8 -->
+  <line class="g" x1="250" y1="56" x2="250" y2="388"/><line class="g" x1="320" y1="56" x2="320" y2="388"/>
+  <line class="g" x1="390" y1="56" x2="390" y2="388"/><line class="g" x1="460" y1="56" x2="460" y2="388"/>
+  <line class="g" x1="530" y1="56" x2="530" y2="388"/><line class="g" x1="600" y1="56" x2="600" y2="388"/>
+  <line class="g" x1="670" y1="56" x2="670" y2="388"/><line class="g" x1="740" y1="56" x2="740" y2="388"/>
+  <line class="g" x1="810" y1="56" x2="810" y2="388"/>
+  <g class="s" text-anchor="middle">
+    <text x="250" y="408">1 ns</text><text x="320" y="408">10 ns</text><text x="390" y="408">100 ns</text>
+    <text x="460" y="408">1 us</text><text x="530" y="408">10 us</text><text x="600" y="408">100 us</text>
+    <text x="670" y="408">1 ms</text><text x="740" y="408">10 ms</text><text x="810" y="408">100 ms</text>
+  </g>
+  <g>
+    <text x="24" y="82">CPU cache hit</text>
+    <rect x="250" y="64" width="12" height="28" rx="4" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+    <text class="s" x="272" y="83">about 1 ns</text>
+
+    <text x="24" y="130">RAM access (buffer pool hit)</text>
+    <rect x="250" y="112" width="140" height="28" rx="4" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+    <text class="s" x="400" y="131">about 100 ns</text>
+
+    <text x="24" y="178">SSD read of one page</text>
+    <rect x="250" y="160" width="350" height="28" rx="4" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+    <text class="s" x="610" y="179">about 100 us</text>
+
+    <text x="24" y="226">Network RTT, same data center</text>
+    <rect x="250" y="208" width="403" height="28" rx="4" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+    <text class="s" x="663" y="227">about 500 us</text>
+
+    <text x="24" y="274">fsync on an SSD</text>
+    <rect x="250" y="256" width="420" height="28" rx="4" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+    <text class="s" x="680" y="275">about 1 ms</text>
+
+    <text x="24" y="322">Spinning-disk seek</text>
+    <rect x="250" y="304" width="490" height="28" rx="4" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text class="s" x="750" y="323">about 10 ms</text>
+
+    <text x="24" y="370">Cross-continent round trip</text>
+    <rect x="250" y="352" width="560" height="28" rx="4" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text class="s" x="740" y="371" text-anchor="end" style="fill:#1F2933">about 100 ms</text>
+  </g>
+  <text class="s" x="24" y="438">Dashed outline: shown for scale, not used by ByoDB's tests. From top to bottom the bars span eight orders of magnitude.</text>
+</svg>

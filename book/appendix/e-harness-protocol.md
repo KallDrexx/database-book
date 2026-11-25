@@ -23,7 +23,11 @@ harness appends flags:
 ## E.2 Request and response framing
 
 **Requests**: one command per line, UTF-8, terminated by `\n`. SQL statements are always on a single
-line; a trailing `;` is optional. Meta-commands start with `.`. Blank lines are ignored (no output).
+line; a trailing `;` is optional. Meta-commands start with `.`. Blank lines (empty, or only spaces and
+tabs) are ignored (no output). A `\r` just before the `\n` is part of the terminator. A final request
+without `\n` before EOF is still executed. Lines of at least 1 MiB must be accepted. A line that is not
+valid UTF-8 gets `ERR syntax`. Meta-command names are matched exactly (case-sensitive); until chapter 15 a
+line that does not start with `.` gets `ERR syntax`.
 
 **Responses**: zero or more **row lines**, each starting with `| `, then exactly one **status line**:
 
@@ -55,7 +59,8 @@ never the message text.
 **Streams**: stdout carries only protocol output. Anything else (logs, debug) goes to stderr, which
 the harness captures and shows when a test fails. Flush stdout after every response.
 
-**Shutdown**: EOF on stdin or `.exit` means flush and exit with code 0.
+**Shutdown**: `.exit` replies `OK`, then flushes and exits with code 0. EOF on stdin means flush and exit
+with code 0 (no reply).
 
 ## E.3 Meta-command catalogue
 
@@ -63,7 +68,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 
 | Chapter | Meta-commands |
 |---|---|
-| 1 | `.ping`, `.echo <text>`, `.exit` |
+| 1 | `.ping`, `.echo <text>`, `.exit` (`.ping` and `.exit` take no arguments; `.echo` text is everything after one space) |
 | 2 | `.encode <TYPE> <literal>`, `.decode <TYPE> <hex>`, `.encode_row <T1,T2,..> <lits..>`, `.decode_row <T1,T2,..> <hex>`, `.encode_key <T1,..> <lits..>` |
 | 3 | `.page alloc\|free <id>\|write <id> <off> <hex>\|read <id> <off> <len>\|count`, `.stats`, `.stats reset` |
 | 4 | `.slot init\|insert\|get\|update\|delete\|free\|compact ...` |

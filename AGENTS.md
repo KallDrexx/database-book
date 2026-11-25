@@ -380,7 +380,7 @@ The database must accept and may ignore flags belonging to chapters it hasn't re
 - **Row encoding:** columns separated by `|`; `NULL` is `\N`; within TEXT, `\` → `\\`, `|` → `\|`, newline → `\n`; INTEGER in decimal; REAL in shortest round-trip form (the harness compares REALs with a relative tolerance of 1e-9); BOOLEAN as `true`/`false`; binary output (hex) in lowercase.
 - **Error categories** (fixed set): `syntax`, `name`, `type`, `constraint`, `capacity`, `io`, `readonly`, `txn`, `deadlock`, `conflict`, `replication`. The harness matches the category, never the message.
 - **Streams:** stdout carries only protocol output; stderr is free for logs (the harness captures it and shows it when a test fails).
-- **Shutdown:** EOF on stdin or `.exit` means flush and exit 0.
+- **Shutdown:** `.exit` replies `OK`, then flushes and exits 0; EOF on stdin means flush and exit 0 (no reply).
 
 ### 4.3 Meta-command catalogue
 

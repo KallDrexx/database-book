@@ -1,0 +1,14 @@
+# Ch 1: a graceful restart (EOF on stdin, exit code 0) and relaunch on the same data directory.
+> .ping
+OK pong
+@restart
+> .echo after restart
+| after restart
+OK
+@crash
+> .ping
+OK pong
+# Pool and eviction flags may change between launches; the page size may not (chapter 3).
+@restart --pool-size 16 --eviction lru
+> .ping
+OK pong

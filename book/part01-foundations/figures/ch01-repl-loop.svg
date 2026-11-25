@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-labelledby="t d">
+  <title id="t">The REPL loop</title>
+  <desc id="d">A flowchart of the front door. Read a line; on end of input flush and exit with code 0. A blank line loops back silently. A line starting with a dot is dispatched to a meta-command handler; any other line, and any unknown command, produces an ERR syntax response. Every response is written and flushed before the next read. The exit command writes OK and then leaves the loop.</desc>
+    <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="520" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">The front door as a loop</text>
+
+  <rect x="60" y="64" width="200" height="48" rx="6" fill="#FFD54A" stroke="#B8860B" stroke-width="3"/>
+  <text class="n" x="76" y="93">read one line</text>
+  <path class="ar" d="M260 88 H340"/>
+  <rect x="340" y="64" width="200" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="356" y="93">end of input?</text>
+  <path class="ar" d="M540 88 H640"/><text class="s" x="560" y="80">yes</text>
+  <rect x="640" y="64" width="220" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="656" y="93">flush, exit code 0</text>
+
+  <path class="ar" d="M440 112 V152"/><text class="s" x="450" y="138">no</text>
+  <rect x="340" y="152" width="200" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="356" y="181">blank line?</text>
+  <path class="ar" d="M340 176 H210 V112" stroke-dasharray="6 4"/><text class="s" x="236" y="168">yes: ignore</text>
+
+  <path class="ar" d="M440 200 V240"/><text class="s" x="450" y="226">no</text>
+  <rect x="340" y="240" width="200" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="356" y="269">starts with "."?</text>
+  <path class="ar" d="M540 264 H640"/><text class="s" x="560" y="256">no</text>
+  <rect x="640" y="240" width="220" height="48" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="n" x="656" y="269">ERR syntax: ...</text>
+
+  <path class="ar" d="M440 288 V328"/><text class="s" x="450" y="314">yes</text>
+  <rect x="340" y="328" width="200" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="356" y="357">look up command name</text>
+  <path class="ar" d="M540 352 H640"/><text class="s" x="552" y="344">unknown</text>
+  <rect x="640" y="328" width="220" height="48" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="n" x="656" y="357">ERR syntax: ...</text>
+
+  <path class="ar" d="M440 376 V416"/><text class="s" x="450" y="402">known</text>
+  <rect x="340" y="416" width="200" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="356" y="445">run handler</text>
+  <path class="ar" d="M340 440 H200"/>
+  <rect x="24" y="416" width="176" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="40" y="441">write the frame</text><text class="s" x="40" y="461">rows, one status, flush</text>
+  <path class="ar" d="M112 416 V112 H112" stroke-dasharray="6 4"/>
+  <text class="s" x="560" y="445">.exit: after its OK, leave the loop</text>
+</svg>
