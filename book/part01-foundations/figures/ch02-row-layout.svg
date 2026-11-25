@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+  <title id="t">Layout of one encoded row</title>
+  <desc id="d">A row with four columns (INTEGER id = 300, TEXT name = 'ann', REAL score = NULL, BOOLEAN active = true) is eight bytes. The first byte is the null bitmap, 04, with bit 2 set because score is NULL. Then come the values of the non-NULL columns in order: the INTEGER as d8 04, the TEXT as a length byte 03 followed by 61 6e 6e, and the BOOLEAN as 01. The NULL column takes no bytes.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">One row: (id INTEGER, name TEXT, score REAL, active BOOLEAN) = (300, 'ann', NULL, true)</text>
+  <text class="n" x="24" y="70">bytes</text>
+  <rect x="110" y="52" width="56" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="138.0" y="77.0" text-anchor="middle">04</text>
+  <rect x="170" y="52" width="56" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="198.0" y="77.0" text-anchor="middle">d8</text>
+  <rect x="230" y="52" width="56" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="258.0" y="77.0" text-anchor="middle">04</text>
+  <rect x="290" y="52" width="56" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="318.0" y="77.0" text-anchor="middle">03</text>
+  <rect x="350" y="52" width="56" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="378.0" y="77.0" text-anchor="middle">61</text>
+  <rect x="410" y="52" width="56" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="438.0" y="77.0" text-anchor="middle">6e</text>
+  <rect x="470" y="52" width="56" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="498.0" y="77.0" text-anchor="middle">6e</text>
+  <rect x="530" y="52" width="56" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="558.0" y="77.0" text-anchor="middle">01</text>
+  <text class="s" x="138" y="112" text-anchor="middle">0</text>
+  <text class="s" x="198" y="112" text-anchor="middle">1</text>
+  <text class="s" x="258" y="112" text-anchor="middle">2</text>
+  <text class="s" x="318" y="112" text-anchor="middle">3</text>
+  <text class="s" x="378" y="112" text-anchor="middle">4</text>
+  <text class="s" x="438" y="112" text-anchor="middle">5</text>
+  <text class="s" x="498" y="112" text-anchor="middle">6</text>
+  <text class="s" x="558" y="112" text-anchor="middle">7</text>
+  <text class="s" x="24" y="112">offset</text>
+  <path d="M110,134 L166,134" stroke="#7A8794" stroke-width="1.5" fill="none"/>
+  <path d="M110,128 L110,134" stroke="#7A8794" stroke-width="1.5" fill="none"/>
+  <path d="M166,128 L166,134" stroke="#7A8794" stroke-width="1.5" fill="none"/>
+  <text class="s" x="138.0" y="154" text-anchor="middle">bitmap</text>
+  <path d="M170,134 L286,134" stroke="#5B9A3C" stroke-width="1.5" fill="none"/>
+  <path d="M170,128 L170,134" stroke="#5B9A3C" stroke-width="1.5" fill="none"/>
+  <path d="M286,128 L286,134" stroke="#5B9A3C" stroke-width="1.5" fill="none"/>
+  <text class="s" x="228.0" y="154" text-anchor="middle">id = 300</text>
+  <path d="M290,134 L526,134" stroke="#5B9A3C" stroke-width="1.5" fill="none"/>
+  <path d="M290,128 L290,134" stroke="#5B9A3C" stroke-width="1.5" fill="none"/>
+  <path d="M526,128 L526,134" stroke="#5B9A3C" stroke-width="1.5" fill="none"/>
+  <text class="s" x="408.0" y="154" text-anchor="middle">name = 'ann'</text>
+  <path d="M530,134 L586,134" stroke="#5B9A3C" stroke-width="1.5" fill="none"/>
+  <path d="M530,128 L530,134" stroke="#5B9A3C" stroke-width="1.5" fill="none"/>
+  <path d="M586,128 L586,134" stroke="#5B9A3C" stroke-width="1.5" fill="none"/>
+  <text class="s" x="558.0" y="154" text-anchor="middle">active</text>
+  <text class="s" x="228" y="172" text-anchor="middle">zigzag 600, varint</text>
+  <text class="s" x="410" y="172" text-anchor="middle">length 3, then UTF-8</text>
+  <text class="s" x="558" y="172" text-anchor="middle">true</text>
+  <text class="n" x="24" y="224">The null bitmap, 04 = 0b00000100</text>
+  <rect x="110" y="240" width="52" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="136.0" y="262.0" text-anchor="middle">0</text>
+  <text class="s" x="136" y="292" text-anchor="middle">unused</text>
+  <rect x="166" y="240" width="52" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="192.0" y="262.0" text-anchor="middle">0</text>
+  <text class="s" x="192" y="292" text-anchor="middle">unused</text>
+  <rect x="222" y="240" width="52" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="248.0" y="262.0" text-anchor="middle">0</text>
+  <text class="s" x="248" y="292" text-anchor="middle">unused</text>
+  <rect x="278" y="240" width="52" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="304.0" y="262.0" text-anchor="middle">0</text>
+  <text class="s" x="304" y="292" text-anchor="middle">unused</text>
+  <rect x="334" y="240" width="52" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="360.0" y="262.0" text-anchor="middle">0</text>
+  <text class="s" x="360" y="292" text-anchor="middle">col 3</text>
+  <rect x="390" y="240" width="52" height="34" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="m" x="416.0" y="262.0" text-anchor="middle">1</text>
+  <text class="s" x="416" y="292" text-anchor="middle">col 2</text>
+  <rect x="446" y="240" width="52" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="472.0" y="262.0" text-anchor="middle">0</text>
+  <text class="s" x="472" y="292" text-anchor="middle">col 1</text>
+  <rect x="502" y="240" width="52" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="528.0" y="262.0" text-anchor="middle">0</text>
+  <text class="s" x="528" y="292" text-anchor="middle">col 0</text>
+  <text class="s" x="570" y="262">bit i = 1: column i is NULL</text>
+  <text class="s" x="24" y="330">score is NULL, so it takes no bytes of its own: only its bit.</text>
+  <text class="s" x="24" y="352">Decoding walks the columns in schema order. For each column whose bit is 0 it reads one</text>
+  <text class="s" x="24" y="372">self-delimiting value; the next value starts exactly where the previous one ended.</text>
+</svg>

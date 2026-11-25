@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-labelledby="t d">
+  <title id="t">Zigzag mapping of signed integers</title>
+  <desc id="d">A number line from -3 to 3. Zigzag maps 0 to 0, -1 to 1, 1 to 2, -2 to 3, 2 to 4, -3 to 5 and 3 to 6, alternating sides so that numbers close to zero get small unsigned values and therefore short varints. A note says that -1 as a raw 64-bit two's complement value would need ten varint bytes.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="330" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">Zigzag: small magnitudes, either sign, become small unsigned numbers</text>
+  <text class="m" x="24" y="62">z = (n &lt;&lt; 1) XOR (n &gt;&gt; 63)   with an arithmetic right shift</text>
+  <text class="n" x="24" y="106">signed n</text>
+  <text class="n" x="24" y="200">unsigned z</text>
+  <text class="n" x="24" y="256">varint (hex)</text>
+  <rect x="160" y="82" width="60" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="190.0" y="107.0" text-anchor="middle">-3</text>
+  <rect x="160" y="176" width="60" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="190.0" y="201.0" text-anchor="middle">5</text>
+  <rect x="160" y="232" width="60" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="190.0" y="257.0" text-anchor="middle">05</text>
+  <path class="ar" d="M190,124 L190,172"/>
+  <rect x="260" y="82" width="60" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="290.0" y="107.0" text-anchor="middle">-2</text>
+  <rect x="260" y="176" width="60" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="290.0" y="201.0" text-anchor="middle">3</text>
+  <rect x="260" y="232" width="60" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="290.0" y="257.0" text-anchor="middle">03</text>
+  <path class="ar" d="M290,124 L290,172"/>
+  <rect x="360" y="82" width="60" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="390.0" y="107.0" text-anchor="middle">-1</text>
+  <rect x="360" y="176" width="60" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="390.0" y="201.0" text-anchor="middle">1</text>
+  <rect x="360" y="232" width="60" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="390.0" y="257.0" text-anchor="middle">01</text>
+  <path class="ar" d="M390,124 L390,172"/>
+  <rect x="460" y="82" width="60" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="490.0" y="107.0" text-anchor="middle">0</text>
+  <rect x="460" y="176" width="60" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="490.0" y="201.0" text-anchor="middle">0</text>
+  <rect x="460" y="232" width="60" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="490.0" y="257.0" text-anchor="middle">00</text>
+  <path class="ar" d="M490,124 L490,172"/>
+  <rect x="560" y="82" width="60" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="590.0" y="107.0" text-anchor="middle">1</text>
+  <rect x="560" y="176" width="60" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="590.0" y="201.0" text-anchor="middle">2</text>
+  <rect x="560" y="232" width="60" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="590.0" y="257.0" text-anchor="middle">02</text>
+  <path class="ar" d="M590,124 L590,172"/>
+  <rect x="660" y="82" width="60" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="690.0" y="107.0" text-anchor="middle">2</text>
+  <rect x="660" y="176" width="60" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="690.0" y="201.0" text-anchor="middle">4</text>
+  <rect x="660" y="232" width="60" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="690.0" y="257.0" text-anchor="middle">04</text>
+  <path class="ar" d="M690,124 L690,172"/>
+  <rect x="760" y="82" width="60" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="790.0" y="107.0" text-anchor="middle">3</text>
+  <rect x="760" y="176" width="60" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="790.0" y="201.0" text-anchor="middle">6</text>
+  <rect x="760" y="232" width="60" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="790.0" y="257.0" text-anchor="middle">06</text>
+  <path class="ar" d="M790,124 L790,172"/>
+  <text class="s" x="24" y="302">Without zigzag, -1 is 0xFFFF...FF as an unsigned 64-bit number and needs 10 varint bytes; with zigzag it is 1.</text>
+</svg>

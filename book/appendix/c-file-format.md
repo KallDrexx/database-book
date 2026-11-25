@@ -32,8 +32,9 @@ An unsigned **LEB128** variable-length integer.
 `z = (n << 1) XOR (n >> 63)` using an arithmetic shift, then encode `z` as an unsigned varint.
 So `0 -> 0`, `-1 -> 1`, `1 -> 2`, `-2 -> 3`, `INT64_MIN -> 2^64 - 1`.
 
-A decoder must reject a varint longer than 10 bytes, a truncated varint, and (for 64-bit
-targets) a 10th byte greater than `01`.
+A decoder must reject a varint longer than 10 bytes, a truncated varint, a non-canonical varint
+(a last byte of `00` in a varint longer than one byte, such as `80 00`), and (for 64-bit targets) a
+10th byte greater than `01`.
 
 ## C.2 File header (page 0)
 
@@ -70,3 +71,11 @@ layout:
 
 Chapter 21 settles the open points: whether page 0 carries the prefix after its 20-byte header,
 the checksum of an all-zero never-written page, and the exact torn-write detection rules.
+
+## C.4 Value and key encodings (chapter 2)
+
+Only two chapter 2 encodings are byte-exact: the unsigned varint (C.1) and the standalone `INTEGER`
+encoding, which is the varint of the zigzag value (C.1). The harness checks the other value
+encodings (`REAL`, `BOOLEAN`, `TEXT`, rows) by round trips and size budgets, and the key encoding
+only by order and equality. The layouts recommended in chapter 2 meet all of those checks, but you
+may choose others.

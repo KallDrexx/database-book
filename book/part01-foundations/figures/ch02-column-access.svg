@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="t d">
+  <title id="t">Reaching column k inside a row</title>
+  <desc id="d">Two row layouts compared. In the sequential layout the decoder must read the length of every earlier column to find column k, so the cost grows with k. In the offset-table layout a small array of offsets after the null bitmap lets the decoder jump straight to column k, at the price of a few extra bytes per row.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">Finding column 3: walk the values, or jump through an offset table</text>
+  <text class="n" x="24" y="70">A. Sequential (this chapter)</text>
+  <rect x="24" y="84" width="50" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="49.0" y="109.0" text-anchor="middle">bm</text>
+  <rect x="80" y="84" width="90" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="125.0" y="109.0" text-anchor="middle">c0</text>
+  <rect x="174" y="84" width="150" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="249.0" y="109.0" text-anchor="middle">c1</text>
+  <rect x="328" y="84" width="70" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="363.0" y="109.0" text-anchor="middle">c2</text>
+  <rect x="402" y="84" width="110" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="2.5"/>
+  <text class="m" x="457.0" y="109.0" text-anchor="middle">c3</text>
+  <rect x="516" y="84" width="80" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="556.0" y="109.0" text-anchor="middle">c4</text>
+  <path d="M105,140 C 190,170 330,170 395,140" class="ar"/>
+  <text class="s" x="250" y="182" text-anchor="middle">read c0, c1, c2 to learn where c3 starts</text>
+  <text class="s" x="24" y="214">cost: k value-header reads, grows with the column position</text>
+  <text class="n" x="24" y="262">B. Offset table (alternative)</text>
+  <rect x="24" y="276" width="50" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="49.0" y="301.0" text-anchor="middle">bm</text>
+  <rect x="78" y="276" width="150" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="153.0" y="301.0" text-anchor="middle">offsets</text>
+  <rect x="232" y="276" width="90" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="277.0" y="301.0" text-anchor="middle">c0</text>
+  <rect x="326" y="276" width="150" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="401.0" y="301.0" text-anchor="middle">c1</text>
+  <rect x="480" y="276" width="70" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="515.0" y="301.0" text-anchor="middle">c2</text>
+  <rect x="554" y="276" width="110" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="2.5"/>
+  <text class="m" x="609.0" y="301.0" text-anchor="middle">c3</text>
+  <rect x="668" y="276" width="80" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="708.0" y="301.0" text-anchor="middle">c4</text>
+  <path d="M150,322 C 200,360 520,360 600,322" class="ar"/>
+  <text class="s" x="375" y="380" text-anchor="middle">read offset 3, jump straight to c3</text>
+  <text class="s" x="24" y="404">cost: one lookup, plus about 2 extra bytes per column in every row</text>
+</svg>

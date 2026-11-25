@@ -49,3 +49,16 @@ def rand_ops(rng, n, key_space, kinds=("insert", "update", "delete")):
     """Yield (kind, key) operations over a bounded key space."""
     for _ in range(n):
         yield rng.choice(kinds), rng.randrange(key_space)
+
+
+def meta_literal(v):
+    """Literal for a meta-command argument. TEXT that holds NUL, newline or CR uses x'hex'."""
+    if isinstance(v, str) and any(c in v for c in "\x00\n\r"):
+        return "x'" + v.encode("utf-8").hex() + "'"
+    return literal(v)
+
+
+def rand_unicode_text(rng, maxlen=20):
+    """Text with multi-byte characters, quotes, pipes, backslashes and (sometimes) NUL/newline."""
+    pool = list("abcXYZ 019'|\\") + ["é", "ß", "日", "本", "🙂", "\x00", "\n", " ", "\u0001"]
+    return "".join(rng.choice(pool) for _ in range(rng.randint(0, maxlen)))

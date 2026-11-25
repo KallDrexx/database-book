@@ -1,0 +1,49 @@
+# Ch 2: INTEGER is a zigzag varint (Appendix C.1): 0 1 -1 2 -2 map to 0 2 1 4 3.
+> .encode INTEGER 0
+| 00
+OK
+> .encode INTEGER -1
+| 01
+OK
+> .encode INTEGER 1
+| 02
+OK
+> .encode INTEGER -2
+| 03
+OK
+> .encode INTEGER 2
+| 04
+OK
+> .encode INTEGER -64
+| 7f
+OK
+> .encode INTEGER 64
+| 8001
+OK
+> .encode INTEGER 150
+| ac02
+OK
+> .encode INTEGER 9223372036854775807
+| feffffffffffffffff01
+OK
+> .encode INTEGER -9223372036854775808
+| ffffffffffffffffff01
+OK
+> .decode INTEGER 00
+| 0
+OK
+> .decode INTEGER 01
+| -1
+OK
+> .decode INTEGER 02
+| 1
+OK
+> .decode INTEGER ac02
+| 150
+OK
+> .decode INTEGER ffffffffffffffffff01
+| -9223372036854775808
+OK
+> .decode INTEGER feffffffffffffffff01
+| 9223372036854775807
+OK

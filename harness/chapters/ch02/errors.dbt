@@ -1,0 +1,103 @@
+# Ch 2: error categories of the codec commands. The process must survive every one of them.
+# Missing arguments and malformed literals are syntax errors.
+> .encode
+@error syntax
+> .encode INTEGER
+@error syntax
+> .encode INTEGER 1 2
+@error syntax
+> .encode INTEGER abc
+@error syntax
+> .encode TEXT 'unterminated
+@error syntax
+> .encode REAL nan
+@error syntax
+> .encode REAL NaN
+@error syntax
+> .encode REAL inf
+@error syntax
+> .encode TEXT x'6'
+@error syntax
+> .encode TEXT x'zz'
+@error syntax
+> .decode INTEGER
+@error syntax
+> .decode INTEGER 0
+@error syntax
+> .decode INTEGER zz
+@error syntax
+> .decode_row INTEGER
+@error syntax
+> .encode_row INTEGER
+@error syntax
+> .encode_key
+@error syntax
+# Literal spelling is strict: no '+', no underscores, lower-case true/false, upper-case NULL,
+# and a closing quote must end the argument.
+> .encode INTEGER +5
+@error syntax
+> .encode INTEGER 1_000
+@error syntax
+> .encode BOOLEAN TRUE
+@error syntax
+> .encode_row INTEGER null
+@error syntax
+> .encode TEXT 'a'b
+@error syntax
+# A well-formed literal of the wrong type, or an unknown type, is a type error.
+> .encode INTEGER 'one'
+@error type
+> .encode INTEGER 1.5
+@error type
+> .encode INTEGER true
+@error type
+> .encode INTEGER 9223372036854775808
+@error type
+> .encode INTEGER -9223372036854775809
+@error type
+> .encode TEXT 42
+@error type
+> .encode BOOLEAN 1
+@error type
+> .encode REAL 'x'
+@error type
+> .encode REAL 1e999
+@error type
+> .encode REAL -1e999
+@error type
+> .encode TEXT x'ff'
+@error type
+> .encode BLOB 1
+@error type
+> .encode INT 1
+@error type
+# Type names are upper case.
+> .encode integer 1
+@error type
+# NULL has no standalone encoding; it lives in a row's bitmap.
+> .encode INTEGER NULL
+@error type
+> .decode BLOB 00
+@error type
+> .decode INTEGER 80
+@error type
+> .decode INTEGER 0100
+@error type
+> .decode_row INTEGER,BLOB 00
+@error type
+> .encode_row INTEGER,TEXT 1
+@error type
+> .encode_row INTEGER 1 2
+@error type
+> .encode_row INTEGER,TEXT 'a' 1
+@error type
+> .encode_key INTEGER,INTEGER 1
+@error type
+> .encode_key TEXT 1
+@error type
+> .encode_key BLOB 1
+@error type
+# Still alive.
+> .encode INTEGER 7
+| 0e
+OK

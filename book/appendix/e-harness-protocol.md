@@ -69,7 +69,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | Chapter | Meta-commands |
 |---|---|
 | 1 | `.ping`, `.echo <text>`, `.exit` (`.ping` and `.exit` take no arguments; `.echo` text is everything after one space) |
-| 2 | `.encode <TYPE> <literal>`, `.decode <TYPE> <hex>`, `.encode_row <T1,T2,..> <lits..>`, `.decode_row <T1,T2,..> <hex>`, `.encode_key <T1,..> <lits..>` |
+| 2 | `.encode <TYPE> <literal>`, `.decode <TYPE> <hex>`, `.encode_row <T1,T2,..> <lits..>`, `.decode_row <T1,T2,..> <hex>`, `.encode_key <T1,..> <lits..>` (`.encode` and `.decode` also accept the pseudo-type `VARINT`, an unsigned varint) |
 | 3 | `.page alloc\|free <id>\|write <id> <off> <hex>\|read <id> <off> <len>\|count`, `.stats`, `.stats reset` |
 | 4 | `.slot init\|insert\|get\|update\|delete\|free\|compact ...` |
 | 5 | `.heap insert <hex>\|get <rid>\|update <rid> <hex>\|delete <rid>\|scan` |
@@ -94,7 +94,9 @@ Keys a chapter has not reached yet may be omitted.
 ## E.4 Literal syntax in meta-commands
 
 Meta-commands use SQL literal syntax: `42`, `-3.5`, `'text with ''quote'''`, `NULL`, `true`,
-`false`. Hex arguments are bare lowercase hex (`deadbeef`). RIDs are `page:slot`.
+`false`. Hex arguments are bare lowercase hex (`deadbeef`). RIDs are `page:slot`. A TEXT literal may also be
+written `x'6162'` (lowercase hex of its UTF-8 bytes); it is the only way to put a NUL or a newline in
+a one-line request (chapter 2). Chapter 2 gives the full literal grammar and error classification.
 
 ## E.5 Sessions and deterministic concurrency (from chapter 25)
 

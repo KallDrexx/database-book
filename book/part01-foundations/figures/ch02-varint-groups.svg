@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="t d">
+  <title id="t">Encoding 300 as a varint</title>
+  <desc id="d">The number 300 is 100101100 in binary. It is split into 7-bit groups, 0000010 and 0101100. The low group is written first with its high bit set to 1 because another byte follows, giving ac; the high group is written second with its high bit clear, giving 02. A table gives the byte count for each value range.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">Unsigned varint (LEB128): 300 becomes ac 02</text>
+  <text class="n" x="24" y="62">300 in binary, split into 7-bit groups</text>
+  <text class="s" x="195" y="84" text-anchor="middle">group 1 (bits 13..7)</text>
+  <text class="s" x="365" y="84" text-anchor="middle">group 0 (bits 6..0)</text>
+  <text class="m" x="24" y="114">300 =</text>
+  <rect x="120" y="90" width="150" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="195.0" y="115.0" text-anchor="middle">0000010</text>
+  <rect x="290" y="90" width="150" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="365.0" y="115.0" text-anchor="middle">0101100</text>
+  <path class="ar" d="M365,132 L365,176"/>
+  <path class="ar" d="M195,132 L195,236"/>
+  <text class="n" x="24" y="202">byte 0</text>
+  <rect x="246" y="180" width="40" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="266.0" y="205.0" text-anchor="middle">1</text>
+  <rect x="290" y="180" width="150" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="365.0" y="205.0" text-anchor="middle">0101100</text>
+  <text class="m" x="458" y="206">= ac</text>
+  <text class="s" x="500" y="206">group 0, continuation bit 1: another byte follows</text>
+  <text class="n" x="24" y="262">byte 1</text>
+  <rect x="76" y="240" width="40" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="96.0" y="265.0" text-anchor="middle">0</text>
+  <rect x="120" y="240" width="150" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="195.0" y="265.0" text-anchor="middle">0000010</text>
+  <text class="m" x="288" y="266">= 02</text>
+  <text class="s" x="340" y="266">group 1, continuation bit 0: this is the last byte</text>
+  <text class="n" x="24" y="322">Size by value</text>
+  <text class="s" x="130" y="322">0..127: 1 byte   128..16,383: 2 bytes   16,384..2,097,151: 3 bytes   ...   2^63 and up: 10 bytes</text>
+  <text class="s" x="24" y="350">Rule of thumb: a value of b significant bits takes ceil(b / 7) bytes (at least 1).</text>
+</svg>

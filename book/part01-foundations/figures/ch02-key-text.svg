@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" role="img" aria-labelledby="t d">
+  <title id="t">Text keys and composite keys</title>
+  <desc id="d">Three strings encoded as keys: ab, ab followed by a NUL byte, and abc. A NUL inside a string is written as 00 ff and every string ends with the terminator 00 00, so the three keys sort in the right order. Below, the composite key ("ab", -1, NULL) of types (TEXT, INTEGER, BOOLEAN) is the concatenation of per-column parts, each starting with a tag byte that is 00 for NULL and 01 for a present value.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="470" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">Order-preserving keys for TEXT and for composite keys</text>
+  <text class="n" x="24" y="62">TEXT: escape each NUL byte as 00 ff, end with the terminator 00 00</text>
+  <text class="m" x="24" y="105">"ab"</text>
+  <rect x="110" y="80" width="42" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="131.0" y="102.0" text-anchor="middle">61</text>
+  <rect x="156" y="80" width="42" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="177.0" y="102.0" text-anchor="middle">62</text>
+  <rect x="202" y="80" width="42" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="223.0" y="102.0" text-anchor="middle">00</text>
+  <rect x="248" y="80" width="42" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="269.0" y="102.0" text-anchor="middle">00</text>
+  <text class="s" x="306" y="102">terminator</text>
+  <text class="m" x="24" y="155">"ab\0"</text>
+  <rect x="110" y="130" width="42" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="131.0" y="152.0" text-anchor="middle">61</text>
+  <rect x="156" y="130" width="42" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="177.0" y="152.0" text-anchor="middle">62</text>
+  <rect x="202" y="130" width="42" height="34" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="m" x="223.0" y="152.0" text-anchor="middle">00</text>
+  <rect x="248" y="130" width="42" height="34" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="m" x="269.0" y="152.0" text-anchor="middle">ff</text>
+  <rect x="294" y="130" width="42" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="315.0" y="152.0" text-anchor="middle">00</text>
+  <rect x="340" y="130" width="42" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="361.0" y="152.0" text-anchor="middle">00</text>
+  <text class="s" x="398" y="152">terminator</text>
+  <text class="m" x="24" y="205">"abc"</text>
+  <rect x="110" y="180" width="42" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="131.0" y="202.0" text-anchor="middle">61</text>
+  <rect x="156" y="180" width="42" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="177.0" y="202.0" text-anchor="middle">62</text>
+  <rect x="202" y="180" width="42" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="223.0" y="202.0" text-anchor="middle">63</text>
+  <rect x="248" y="180" width="42" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="269.0" y="202.0" text-anchor="middle">00</text>
+  <rect x="294" y="180" width="42" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="315.0" y="202.0" text-anchor="middle">00</text>
+  <text class="s" x="352" y="202">terminator</text>
+  <text class="s" x="700" y="105">sorts 1st</text>
+  <text class="s" x="700" y="155">sorts 2nd</text>
+  <text class="s" x="700" y="205">sorts 3rd</text>
+  <text class="s" x="24" y="240">After 61 62 the next bytes are 00 00, then 00 ff, then 63. Read as bytes they ascend, so the keys sort correctly.</text>
+  <text class="n" x="24" y="292">Composite key (TEXT, INTEGER, BOOLEAN) = ("ab", -1, NULL)</text>
+  <rect x="24" y="308" width="28" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="ms" x="38.0" y="333.0" text-anchor="middle">01</text>
+  <text class="s" x="38.0" y="368" text-anchor="middle">tag</text>
+  <rect x="58" y="308" width="150" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="133.0" y="333.0" text-anchor="middle">61 62 00 00</text>
+  <text class="s" x="133.0" y="368" text-anchor="middle">text</text>
+  <rect x="214" y="308" width="28" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="ms" x="228.0" y="333.0" text-anchor="middle">01</text>
+  <text class="s" x="228.0" y="368" text-anchor="middle">tag</text>
+  <rect x="248" y="308" width="230" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="363.0" y="333.0" text-anchor="middle">7f ff ff ff ff ff ff ff</text>
+  <text class="s" x="363.0" y="368" text-anchor="middle">integer -1</text>
+  <rect x="484" y="308" width="28" height="40" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="ms" x="498.0" y="333.0" text-anchor="middle">00</text>
+  <text class="s" x="498.0" y="368" text-anchor="middle">NULL</text>
+  <text class="s" x="24" y="410">Each part is self-delimiting, so concatenating parts compares column by column, left to right.</text>
+  <text class="s" x="24" y="432">A tag of 00 (NULL) sorts before 01 (a value): NULL is the smallest key in its column.</text>
+</svg>

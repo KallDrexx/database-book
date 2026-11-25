@@ -2,9 +2,14 @@
 """Private reference implementation of ByoDB. Python 3 stdlib only.
 
 Chapter 1: process skeleton, flag parsing, line protocol, .ping/.echo/.exit.
+Chapter 2: value, row and key codecs (.encode, .decode, .encode_row, .decode_row, .encode_key).
 """
 import argparse
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import codec  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -55,7 +60,72 @@ class Server:
                 return self.syntax(".exit takes no arguments")
             self.done = True
             return self.emit("OK")
+        if name in self.CODEC_COMMANDS:
+            try:
+                rows = getattr(self, self.CODEC_COMMANDS[name])(rest if sep else "")
+            except codec.CodecError as e:
+                return self.emit("ERR %s: %s" % (e.category, e.message))
+            return self.emit(*rows, "OK")
         return self.syntax("unknown command: %s" % name[:60])
+
+    CODEC_COMMANDS = {".encode": "cmd_encode", ".decode": "cmd_decode",
+                      ".encode_row": "cmd_encode_row", ".decode_row": "cmd_decode_row",
+                      ".encode_key": "cmd_encode_key"}
+
+    @staticmethod
+    def _args(rest, n):
+        toks = codec.tokenize(rest)
+        if len(toks) != n:
+            raise codec.syntax("expected %d arguments, got %d" % (n, len(toks)))
+        return toks
+
+    def cmd_encode(self, rest):
+        t, lit = self._args(rest, 2)
+        lit = codec.parse_literal(lit)
+        if t == "VARINT":
+            if lit[0] != "int" or not 0 <= lit[1] < 2**64:
+                raise codec.type_err("VARINT needs an integer in 0 .. 2^64-1")
+            return ["| " + codec.enc_value(t, lit[1]).hex()]
+        if "," in t:
+            raise codec.type_err("one type expected")
+        codec.parse_types(t)
+        return ["| " + codec.enc_value(t, codec.coerce(t, lit, False)).hex()]
+
+    def cmd_decode(self, rest):
+        t, h = self._args(rest, 2)
+        if t != "VARINT":
+            if "," in t:
+                raise codec.type_err("one type expected")
+            codec.parse_types(t)
+        buf = codec.parse_hex(h)
+        v, pos = codec.dec_value(t, buf)
+        if pos != len(buf):
+            raise codec.type_err("trailing bytes after value")
+        return ["| " + codec.fmt_cell("INTEGER" if t == "VARINT" else t, v)]
+
+    def _typed_literals(self, rest, allow_null):
+        toks = codec.tokenize(rest)
+        if len(toks) < 2:
+            raise codec.syntax("expected <types> <literals...>")
+        types = codec.parse_types(toks[0])
+        lits = [codec.parse_literal(x) for x in toks[1:]]
+        if len(lits) != len(types):
+            raise codec.type_err("%d types but %d literals" % (len(types), len(lits)))
+        return types, [codec.coerce(t, l, allow_null) for t, l in zip(types, lits)]
+
+    def cmd_encode_row(self, rest):
+        types, vals = self._typed_literals(rest, True)
+        return ["| " + codec.enc_row(types, vals).hex()]
+
+    def cmd_decode_row(self, rest):
+        t, h = self._args(rest, 2)
+        types = codec.parse_types(t)
+        vals = codec.dec_row(types, codec.parse_hex(h))
+        return ["| " + "|".join(codec.fmt_cell(a, b) for a, b in zip(types, vals))]
+
+    def cmd_encode_key(self, rest):
+        types, vals = self._typed_literals(rest, True)
+        return ["| " + codec.enc_key(types, vals).hex()]
 
     def run(self, stdin):
         for raw in stdin:

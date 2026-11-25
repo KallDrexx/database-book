@@ -1,0 +1,31 @@
+# Ch 2: a decoder rejects truncated, non-canonical, over-long and overflowing varints.
+> .decode VARINT 80
+@error type
+> .decode VARINT ff
+@error type
+# 80 00 is a redundant encoding of 0.
+> .decode VARINT 8000
+@error type
+> .decode VARINT ac0200
+@error type
+# Eleven bytes.
+> .decode VARINT 8080808080808080808001
+@error type
+# Ten bytes, but the last one is greater than 01: the value does not fit 64 bits.
+> .decode VARINT ffffffffffffffffff02
+@error type
+# Bytes left over after the varint.
+> .decode VARINT 0100
+@error type
+> .encode VARINT -1
+@error type
+> .encode VARINT 18446744073709551616
+@error type
+> .encode VARINT 1.5
+@error type
+> .encode VARINT 'x'
+@error type
+# The process is still alive.
+> .encode VARINT 5
+| 05
+OK

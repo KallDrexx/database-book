@@ -1,0 +1,43 @@
+# Ch 2: unsigned LEB128 varints are byte-exact (Appendix C.1).
+> .encode VARINT 0
+| 00
+OK
+> .encode VARINT 1
+| 01
+OK
+> .encode VARINT 127
+| 7f
+OK
+> .encode VARINT 128
+| 8001
+OK
+> .encode VARINT 300
+| ac02
+OK
+> .encode VARINT 16383
+| ff7f
+OK
+> .encode VARINT 16384
+| 808001
+OK
+> .encode VARINT 4294967295
+| ffffffff0f
+OK
+> .encode VARINT 9223372036854775808
+| 80808080808080808001
+OK
+> .encode VARINT 18446744073709551615
+| ffffffffffffffffff01
+OK
+> .decode VARINT 00
+| 0
+OK
+> .decode VARINT ac02
+| 300
+OK
+> .decode VARINT 808001
+| 16384
+OK
+> .decode VARINT ffffffffffffffffff01
+| 18446744073709551615
+OK

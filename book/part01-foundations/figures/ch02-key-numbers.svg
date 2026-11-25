@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" role="img" aria-labelledby="t d">
+  <title id="t">Making integer and real keys sort as bytes</title>
+  <desc id="d">Left panel: INTEGER. Written as big-endian two's complement bytes, the negative numbers -1 and -2 begin with ff and sort after 0 and 1. Flipping the sign bit puts the negative numbers first. Right panel: REAL. For a non-negative double the sign bit is set; for a negative double every bit is inverted. The result is compared as unsigned big-endian bytes.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="460" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">Order-preserving keys for INTEGER and REAL</text>
+  <text class="n" x="24" y="66">INTEGER (64-bit): flip the sign bit, write big-endian</text>
+  <text class="s" x="24" y="92">value</text>
+  <text class="s" x="100" y="92">two's complement, big-endian</text>
+  <text class="s" x="330" y="92">sign bit flipped</text>
+  <text class="m" x="24" y="127">-2</text>
+  <rect x="80" y="102" width="210" height="34" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="ms" x="185.0" y="124.0" text-anchor="middle">fffffffffffffffe</text>
+  <rect x="310" y="102" width="210" height="34" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="415.0" y="124.0" text-anchor="middle">7ffffffffffffffe</text>
+  <text class="m" x="24" y="171">-1</text>
+  <rect x="80" y="146" width="210" height="34" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="ms" x="185.0" y="168.0" text-anchor="middle">ffffffffffffffff</text>
+  <rect x="310" y="146" width="210" height="34" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="415.0" y="168.0" text-anchor="middle">7fffffffffffffff</text>
+  <text class="m" x="24" y="215">0</text>
+  <rect x="80" y="190" width="210" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="ms" x="185.0" y="212.0" text-anchor="middle">0000000000000000</text>
+  <rect x="310" y="190" width="210" height="34" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="415.0" y="212.0" text-anchor="middle">8000000000000000</text>
+  <text class="m" x="24" y="259">1</text>
+  <rect x="80" y="234" width="210" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="ms" x="185.0" y="256.0" text-anchor="middle">0000000000000001</text>
+  <rect x="310" y="234" width="210" height="34" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="415.0" y="256.0" text-anchor="middle">8000000000000001</text>
+  <text class="s" x="24" y="292">Raw bytes put -2 and -1 after 1 (ff.. &gt; 00..): wrong.</text>
+  <text class="s" x="24" y="312">Flipped bytes read 7f.., 7f.., 80.., 80..: ascending, correct.</text>
+  <text class="n" x="24" y="358">REAL (IEEE-754 double, 64 bits): make the bit pattern sort as an unsigned number</text>
+  <text class="ms" x="24" y="378">sign bit 0 (x &gt;= 0)</text>
+  <text class="ms" x="220" y="378">set the sign bit (OR 0x8000...)</text>
+  <text class="s" x="520" y="378">all non-negative reals land above all negative ones</text>
+  <text class="ms" x="24" y="404">sign bit 1 (x &lt; 0)</text>
+  <text class="ms" x="220" y="404">invert every bit (NOT)</text>
+  <text class="s" x="520" y="404">more negative values get smaller keys</text>
+  <text class="ms" x="24" y="430">-0.0</text>
+  <text class="ms" x="220" y="430">encode as +0.0 first</text>
+  <text class="s" x="520" y="430">-0.0 == 0.0, so their keys must be identical</text>
+</svg>

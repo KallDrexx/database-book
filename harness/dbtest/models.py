@@ -64,3 +64,55 @@ class TableModel:
     def select(self, pred=lambda r: True, order=None):
         out = [r for r in self.rows if pred(r)]
         return sorted(out, key=order) if order else out
+
+
+# ---- chapter 2: byte-exact varint model and size budgets --------------------------------------
+
+def uvarint(n):
+    """Unsigned LEB128 (Appendix C.1)."""
+    out = bytearray()
+    while True:
+        b, n = n & 0x7F, n >> 7
+        out.append(b | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def zigzag(n):
+    return ((n << 1) ^ (n >> 63)) & (2**64 - 1)
+
+
+def int_encoding(n):
+    """INTEGER standalone encoding: zigzag varint (Appendix C.1)."""
+    return uvarint(zigzag(n))
+
+
+def value_budget(typ, v):
+    """Largest allowed encoded size of one non-NULL value (chapter 2, Project P.5)."""
+    if typ == "INTEGER":
+        return len(int_encoding(v))
+    if typ == "REAL":
+        return 8
+    if typ == "BOOLEAN":
+        return 1
+    n = len(v.encode("utf-8"))
+    return n + len(uvarint(n))
+
+
+def row_budget(types, vals):
+    return (len(types) + 7) // 8 + sum(value_budget(t, v) for t, v in zip(types, vals)
+                                         if v is not None)
+
+
+def key_budget(types, vals):
+    total = 0
+    for t, v in zip(types, vals):
+        total += 1
+        if v is not None:
+            total += {"INTEGER": 8, "REAL": 8, "BOOLEAN": 1}.get(t) or 2 * len(v.encode("utf-8")) + 2
+    return total
+
+
+def key_order(types, vals):
+    """Python sort key equal to the book's key ordering: NULL first, then natural order."""
+    return tuple((0, 0) if v is None else (1, v) for v in vals)
