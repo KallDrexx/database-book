@@ -1,0 +1,314 @@
+# Ch 13: whole statements of the SQL subset (AGENTS.md section 2.3) and the tree each one becomes.
+# Expected rows are compared as S-expressions (@sexp).
+
+# CREATE TABLE and DROP TABLE
+@sexp
+> .ast create table users (id integer primary key, name text not null, score real, ok boolean)
+| (create-table users (column-def id integer primary-key) (column-def name text not-null) (column-def score real) (column-def ok boolean))
+OK
+@sexp
+> .ast CREATE TABLE t (a INTEGER PRIMARY KEY NOT NULL)
+| (create-table t (column-def a integer not-null primary-key))
+OK
+@sexp
+> .ast CREATE TABLE t (a INTEGER NOT NULL PRIMARY KEY)
+| (create-table t (column-def a integer not-null primary-key))
+OK
+@sexp
+> .ast create table "My Table" ("Col A" text, b integer)
+| (create-table "My Table" (column-def "Col A" text) (column-def b integer))
+OK
+@sexp
+> .ast create table t (a integer);
+| (create-table t (column-def a integer))
+OK
+@sexp
+> .ast drop table t
+| (drop-table t)
+OK
+@sexp
+> .ast DROP TABLE Users;
+| (drop-table users)
+OK
+@sexp
+> .ast drop table "Users"
+| (drop-table "Users")
+OK
+
+# CREATE INDEX and DROP INDEX
+@sexp
+> .ast create index ix on t (a)
+| (create-index ix t (columns a) btree)
+OK
+@sexp
+> .ast create unique index ix on t (a, b) using hash
+| (create-unique-index ix t (columns a b) hash)
+OK
+@sexp
+> .ast CREATE INDEX ix ON t (a, b, c) USING BTREE
+| (create-index ix t (columns a b c) btree)
+OK
+@sexp
+> .ast create unique index u on t(a)
+| (create-unique-index u t (columns a) btree)
+OK
+@sexp
+> .ast drop index ix
+| (drop-index ix)
+OK
+
+# INSERT
+@sexp
+> .ast insert into t values (1, 'a')
+| (insert t (columns) (row (int 1) (str "a")))
+OK
+@sexp
+> .ast insert into t (a, b) values (1, null), (2, -3.5)
+| (insert t (columns a b) (row (int 1) (null)) (row (int 2) (neg (real 3.5))))
+OK
+@sexp
+> .ast INSERT INTO t VALUES (1 + 2 * 3)
+| (insert t (columns) (row (+ (int 1) (* (int 2) (int 3)))))
+OK
+@sexp
+> .ast insert into t (a) values (true), (false), (NULL);
+| (insert t (columns a) (row (true)) (row (false)) (row (null)))
+OK
+@sexp
+> .ast insert into t values (a, b)
+| (insert t (columns) (row (col a) (col b)))
+OK
+
+# SELECT: items
+@sexp
+> .ast select * from t
+| (select (items (star)) (from (table t)))
+OK
+@sexp
+> .ast select t.*, u.a from t, u
+| (select (items (star t) (col u a)) (from (table t) (table u)))
+OK
+@sexp
+> .ast select 1 from t
+| (select (items (int 1)) (from (table t)))
+OK
+@sexp
+> .ast select distinct a from t
+| (select distinct (items (col a)) (from (table t)))
+OK
+@sexp
+> .ast select a as x, b y, c + 1 z from t
+| (select (items (as (col a) x) (as (col b) y) (as (+ (col c) (int 1)) z)) (from (table t)))
+OK
+@sexp
+> .ast select "from" from "table"
+| (select (items (col from)) (from (table table)))
+OK
+@sexp
+> .ast select "From" from "Select"
+| (select (items (col "From")) (from (table "Select")))
+OK
+@sexp
+> .ast select A.B from T as C
+| (select (items (col a b)) (from (table t c)))
+OK
+@sexp
+> .ast SeLeCt A FrOm T
+| (select (items (col a)) (from (table t)))
+OK
+@sexp
+> .ast select *, a from t
+| (select (items (star) (col a)) (from (table t)))
+OK
+
+# SELECT: FROM, joins and aliases
+@sexp
+> .ast select a from t u
+| (select (items (col a)) (from (table t u)))
+OK
+@sexp
+> .ast select a from t as u
+| (select (items (col a)) (from (table t u)))
+OK
+@sexp
+> .ast select a from t join u on t.id = u.id
+| (select (items (col a)) (from (join (table t) (table u) (= (col t id) (col u id)))))
+OK
+@sexp
+> .ast select a from t inner join u on t.id = u.id join v on v.id = u.id
+| (select (items (col a)) (from (join (join (table t) (table u) (= (col t id) (col u id))) (table v) (= (col v id) (col u id)))))
+OK
+@sexp
+> .ast select a from t x join u y on x.id = y.id, v
+| (select (items (col a)) (from (join (table t x) (table u y) (= (col x id) (col y id))) (table v)))
+OK
+@sexp
+> .ast select a from t, u, v
+| (select (items (col a)) (from (table t) (table u) (table v)))
+OK
+@sexp
+> .ast select a from t join u on a = 1 and b = 2 where c
+| (select (items (col a)) (from (join (table t) (table u) (and (= (col a) (int 1)) (= (col b) (int 2))))) (where (col c)))
+OK
+@sexp
+> .ast select a from t left join u on 1 = 1
+| (select (items (col a)) (from (join (table t left) (table u) (= (int 1) (int 1)))))
+OK
+
+# SELECT: WHERE, GROUP BY, HAVING, ORDER BY, LIMIT
+@sexp
+> .ast select a from t where a > 1
+| (select (items (col a)) (from (table t)) (where (> (col a) (int 1))))
+OK
+@sexp
+> .ast select a, count(*) from t group by a having count(*) > 1
+| (select (items (col a) (call count *)) (from (table t)) (group-by (col a)) (having (> (call count *) (int 1))))
+OK
+@sexp
+> .ast select a from t group by a, b + 1
+| (select (items (col a)) (from (table t)) (group-by (col a) (+ (col b) (int 1))))
+OK
+@sexp
+> .ast select a from t order by a
+| (select (items (col a)) (from (table t)) (order-by (asc (col a))))
+OK
+@sexp
+> .ast select a from t order by a desc, b asc, c
+| (select (items (col a)) (from (table t)) (order-by (desc (col a)) (asc (col b)) (asc (col c))))
+OK
+@sexp
+> .ast select a from t limit 10
+| (select (items (col a)) (from (table t)) (limit 10))
+OK
+@sexp
+> .ast select a from t limit 10 offset 5
+| (select (items (col a)) (from (table t)) (limit 10) (offset 5))
+OK
+@sexp
+> .ast select distinct a, sum(b) as s from t u join v on u.id = v.id where u.x between 1 and 9 group by a having sum(b) > 10 order by s desc limit 3 offset 1;
+| (select distinct (items (col a) (as (call sum (col b)) s)) (from (join (table t u) (table v) (= (col u id) (col v id)))) (where (between (col u x) (int 1) (int 9))) (group-by (col a)) (having (> (call sum (col b)) (int 10))) (order-by (desc (col s))) (limit 3) (offset 1))
+OK
+@sexp
+> .ast select a from t where a = 1 -- trailing
+| (select (items (col a)) (from (table t)) (where (= (col a) (int 1))))
+OK
+@sexp
+> .ast select a\nfrom t\nwhere a = 1;
+| (select (items (col a)) (from (table t)) (where (= (col a) (int 1))))
+OK
+
+# UPDATE and DELETE
+@sexp
+> .ast update t set a = 1
+| (update t (set (a (int 1))))
+OK
+@sexp
+> .ast update t set a = a + 1, b = 'x' where id = 3
+| (update t (set (a (+ (col a) (int 1))) (b (str "x"))) (where (= (col id) (int 3))))
+OK
+@sexp
+> .ast UPDATE t SET a = NULL;
+| (update t (set (a (null))))
+OK
+@sexp
+> .ast delete from t
+| (delete t)
+OK
+@sexp
+> .ast delete from t where a is null
+| (delete t (where (is-null (col a))))
+OK
+@sexp
+> .ast DELETE FROM t WHERE a < 1 OR b > 2;
+| (delete t (where (or (< (col a) (int 1)) (> (col b) (int 2)))))
+OK
+
+# EXPLAIN, ANALYZE, VACUUM
+@sexp
+> .ast explain select * from t where a = 1
+| (explain (select (items (star)) (from (table t)) (where (= (col a) (int 1)))))
+OK
+@sexp
+> .ast analyze
+| (analyze)
+OK
+@sexp
+> .ast analyze t
+| (analyze t)
+OK
+@sexp
+> .ast ANALYZE;
+| (analyze)
+OK
+@sexp
+> .ast vacuum
+| (vacuum)
+OK
+@sexp
+> .ast vacuum t;
+| (vacuum t)
+OK
+
+# Transactions and cursors
+@sexp
+> .ast begin
+| (begin)
+OK
+@sexp
+> .ast BEGIN;
+| (begin)
+OK
+@sexp
+> .ast commit
+| (commit)
+OK
+@sexp
+> .ast Rollback
+| (rollback)
+OK
+@sexp
+> .ast declare c cursor for select a from t
+| (declare c (select (items (col a)) (from (table t))))
+OK
+@sexp
+> .ast DECLARE c CURSOR FOR SELECT * FROM t WHERE a > 1 ORDER BY a;
+| (declare c (select (items (star)) (from (table t)) (where (> (col a) (int 1))) (order-by (asc (col a)))))
+OK
+@sexp
+> .ast fetch from c
+| (fetch c)
+OK
+@sexp
+> .ast fetch 10 from c
+| (fetch c 10)
+OK
+@sexp
+> .ast FETCH 007 FROM c;
+| (fetch c 007)
+OK
+@sexp
+> .ast close c
+| (close c)
+OK
+
+# Comments, semicolons and case
+@sexp
+> .ast select 1 from t; -- done
+| (select (items (int 1)) (from (table t)))
+OK
+@sexp
+> .ast /* x */ select 1 from t /* y */ ;
+| (select (items (int 1)) (from (table t)))
+OK
+@sexp
+> .ast -- first\nselect 1 from t
+| (select (items (int 1)) (from (table t)))
+OK
+@sexp
+> .ast select 1 /* mid */ from /* mid */ t
+| (select (items (int 1)) (from (table t)))
+OK
+@sexp
+> .ast   	select   1  from  t  
+| (select (items (int 1)) (from (table t)))
+OK

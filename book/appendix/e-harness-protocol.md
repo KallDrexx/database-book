@@ -84,7 +84,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 10-11 | `.index create <name> <t> <col,..> [unique] [hash]` (`hash` from chapter 11; the two words in either order), `.index drop <name>`, `.index stats <name>`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>`; `.table create` accepts `<col>:<TYPE>:pk` |
 | 11 | `.hash create <name> <TYPE>`, `.hash insert <name> <key> <value>`, `.hash get <name> <key>`, `.hash delete <name> <key>`, `.hash stats <name>` |
 | 12 | `.tokens <sql>` (the argument is decoded first: `\\` is one backslash, `\n` a line feed; one row `\| KIND text` per token, then `\| EOF`, then `OK`) |
-| 13 | `.ast <sql>` |
+| 13 | `.ast <sql>` (the argument is decoded as for `.tokens`; one row `\| <s-expression>`, then `OK`; errors `ERR syntax: ... at <line>:<col>`) |
 | 14 | `.bind <sql>` |
 | 17 | `.set join nested\|block\|index\|hash\|auto` |
 | 19 | `.stats table <t>` |
@@ -143,6 +143,8 @@ answers `| <value>` then `OK 1 rows` or `OK 0 rows`, `delete` answers `OK 1` or 
 every column (otherwise `ERR type`), with matching rows in RID order. The hash function is normative (chapter 11, P.3.1). Chapter 11 gives the exact rules.
 
 `.tokens` (chapter 12) answers one row line per token, `| <KIND> <text>`, then `| EOF`, then plain `OK`; a lexical error answers `ERR syntax: <message> at <line>:<col>` with no row lines. It reads and writes no page. The token format and error positions are in [Appendix A](a-token-format.md). Chapter 12 gives the exact rules.
+
+`.ast` (chapter 13) decodes its argument like `.tokens`, tokenizes the whole text, parses it, and answers one row line holding the S-expression of the syntax tree, then plain `OK`; a lexical or syntax error answers `ERR syntax: <message> at <line>:<col>` with no row lines. It needs no catalog and reads and writes no page. The tree format, the grammar and the error positions are in [Appendix B](b-ast-grammar.md). Chapter 13 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.
@@ -211,6 +213,8 @@ A two-session lock wait (chapter 25):
 |---|---|
 | `@flags <flags>` | launch flags for this script; only before the first command |
 | `@rowsort` | the next command's rows are compared as a multiset |
+| `@sexp` | the next command's rows are compared as S-expressions: white space between tokens is ignored (chapter 13) |
+| `@at <line>:<col>` | the previous command's `ERR` message must end with ` at <line>:<col>` (chapters 12 and 13) |
 | `@error <category>` | the previous command must fail with this error category |
 | `@expect-wait` | the previous command must print `WAIT` |
 | `@restart [flags]` | graceful restart: close stdin, expect exit 0, relaunch on the same data dir |

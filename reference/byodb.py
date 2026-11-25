@@ -13,6 +13,7 @@ Chapter 9: B+tree delete, range scans, bulk loading (.btree delete|range|bulkloa
 Chapter 10: table indexes (:pk columns, .index create|drop|stats, .lookup, .delete, .update, heap_reads).
 Chapter 11: extendible hashing (.hash create|insert|get|delete|stats, .index create ... hash).
 Chapter 12: SQL tokenizer (.tokens).
+Chapter 13: SQL parser (.ast).
 """
 import argparse
 import os
@@ -31,6 +32,7 @@ import btree as btmod  # noqa: E402
 import index as ixmod  # noqa: E402
 import hashidx as hashmod  # noqa: E402
 import tokenizer  # noqa: E402
+import sqlparser  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -120,6 +122,8 @@ class Server:
             return self.emit(*rows, status)
         if name == ".tokens":
             return self.cmd_tokens(rest if sep else "")
+        if name == ".ast":
+            return self.cmd_ast(rest if sep else "")
         if name in self.CODEC_COMMANDS:
             try:
                 rows = getattr(self, self.CODEC_COMMANDS[name])(rest if sep else "")
@@ -128,8 +132,22 @@ class Server:
             return self.emit(*rows, "OK")
         return self.syntax("unknown command: %s" % name[:60])
 
+    @staticmethod
+    def decode_arg(rest):
+        return re.sub(r"\\([n\\])", lambda m: "\n" if m.group(1) == "n" else "\\", rest)
+
+    def cmd_ast(self, rest):
+        text = self.decode_arg(rest)
+        try:
+            sexp = sqlparser.parse(text)
+        except tokenizer.TokenError as e:
+            return self.emit("ERR syntax: %s" % e)
+        except sqlparser.ParseError as e:
+            return self.emit("ERR syntax: %s" % sqlparser.error_message(text, e))
+        self.emit("| " + escape(sexp), "OK")
+
     def cmd_tokens(self, rest):
-        text = re.sub(r"\\([n\\])", lambda m: "\n" if m.group(1) == "n" else "\\", rest)
+        text = self.decode_arg(rest)
         try:
             toks = tokenizer.tokenize(text)
         except tokenizer.TokenError as e:
@@ -669,6 +687,7 @@ class Server:
 
 
 def main():
+    sys.setrecursionlimit(1_000_000)   # deeply nested SQL (chapter 13)
     args = parse_args(sys.argv[1:])
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     tmp = None

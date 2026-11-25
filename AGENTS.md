@@ -229,7 +229,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 13 — Parsing to an Abstract Syntax Tree
 - **Concept:** Grammars; recursive-descent parsing; operator precedence and associativity with precedence climbing / Pratt parsing; AST design; error recovery and useful messages.
-- **Reader builds:** A parser for every statement in §2.3. Meta-command: `.ast <sql>` prints the AST as a single-line S-expression in the Appendix B grammar.
+- **Reader builds:** A parser for every statement in §2.3. Meta-command: `.ast <sql>` prints the AST as a single-line S-expression in the Appendix B grammar. The argument is decoded like `.tokens`'s, the whole text is tokenized first, and a syntax error is `ERR syntax: ... at <line>:<col>` at the first token that cannot continue any valid statement (or at the end of the text).
 - **Performance focus:** Why parsing is rarely the bottleneck; prepared statements and plan caching as the real fix (discussed, not built); AST allocation patterns.
 - **Validation:** `--chapter 13`. Checks: golden S-expressions for about 200 statements (the harness normalizes whitespace before comparing); precedence and associativity tables (`a - b - c`, `NOT a = b AND c`, `-x * y`); every statement type in §2.3; malformed input → `ERR syntax` with a position; deep nesting (1000 parentheses) doesn't crash.
 
@@ -399,7 +399,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 10 | `.index create <name> <t> <cols> [unique] [hash]\|drop <name>\|stats <name>`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>`; `.table create` accepts `<col>:<TYPE>:pk` |
 | 11 | `.hash create <name> <TYPE>\|insert <name> <key> <value>\|get <name> <key>\|delete <name> <key>\|stats <name>`; `.index create ... [unique] [hash]` (words in either order); `.lookup` on a hash index needs every column |
 | 12 | `.tokens <sql>` (argument escapes `\\` and `\n`; one row `KIND text` per token, then `EOF`; errors `ERR syntax: ... at <line>:<col>`) |
-| 13 | `.ast <sql>` |
+| 13 | `.ast <sql>` (argument escapes as for `.tokens`; one row holding the S-expression, then `OK`; errors `ERR syntax: ... at <line>:<col>`) |
 | 14 | `.bind <sql>` |
 | 17 | `.set join nested\|block\|index\|hash\|auto` |
 | 19 | `.stats table <t>` |
@@ -484,6 +484,8 @@ Options: `--timeout`, `--keep-data` (keeps temp data dirs on failure), `--verbos
    @error name
    @restart                 # graceful restart (close stdin, wait, relaunch, same data dir)
    @crash                   # SIGKILL then relaunch
+   @sexp                    # next command's rows compare as S-expressions (ch 13)
+   @at 1:11                 # previous ERR message must end with ' at 1:11' (ch 12-13)
    @session 2               # sugar for `.session 2`
    @expect-wait
    @stats disk_reads <= 12  # assert on .stats after the previous command

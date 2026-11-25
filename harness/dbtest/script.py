@@ -3,6 +3,7 @@ import re
 import shlex
 
 from . import assertions as A
+from . import astmodel
 from . import protocol
 
 
@@ -21,13 +22,14 @@ class Step:
         self.rows = []            # expected '| ' rows (parsed cells)
         self.status = None        # expected status line text
         self.rowsort = kw.get("rowsort", False)
+        self.sexp = kw.get("sexp", False)   # compare rows as S-expressions, ignoring white space (chapter 13)
         self.at = None            # expected "line:col" at the end of an ERR message (chapter 12)
         self.async_rows = {}      # session -> expected rows
         self.async_status = {}    # session -> expected status
 
 
 def parse(text, name="<script>"):
-    flags, steps, cur, rowsort = [], [], None, False
+    flags, steps, cur, rowsort, sexp = [], [], None, False, False
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.rstrip("\r")
         s = line.strip()
@@ -35,8 +37,8 @@ def parse(text, name="<script>"):
             continue
         where = "%s:%d" % (name, no)
         if line.startswith(">"):
-            cur = Step("cmd", no, cmd=line[1:].lstrip(), rowsort=rowsort)
-            rowsort = False
+            cur = Step("cmd", no, cmd=line[1:].lstrip(), rowsort=rowsort, sexp=sexp)
+            rowsort = sexp = False
             steps.append(cur)
         elif line.startswith("@"):
             s = _COMMENT.sub("", s)   # directives may end with '  # comment'
@@ -48,6 +50,8 @@ def parse(text, name="<script>"):
                 flags += shlex.split(rest)
             elif word == "@rowsort":
                 rowsort = True
+            elif word == "@sexp":
+                sexp = True
             elif word in ("@restart", "@crash"):
                 steps.append(Step(word[1:], no, args=shlex.split(rest) if rest else None))
                 cur = None
@@ -140,7 +144,11 @@ def _run_cmd(st, db, name):
             raise _fail(st, name, "error position differs", "... at " + st.at, r.status)
     if r.kind == "OK":
         act = r.cells()
-        if not A.rows_equal(st.rows, act, st.rowsort):
+        exp = st.rows
+        if st.sexp:
+            norm = lambda rows: [[None if c is None else astmodel.norm(c) for c in row] for row in rows]
+            exp, act = norm(exp), norm(act)
+        if not A.rows_equal(exp, act, st.rowsort):
             raise _fail(st, name, "rows differ%s" % (" (rowsort)" if st.rowsort else ""),
                         A.fmt_rows(st.rows), A.fmt_rows(act))
     elif st.rows:

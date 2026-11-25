@@ -1,0 +1,482 @@
+# Ch 13: syntax errors. The message ends with ' at <line>:<col>'; the position is the start of the first token
+# that cannot continue any valid statement, or the end of the text. An error response carries no rows.
+
+# The statement ends too early: the error is at the end of the text (one past the last character, comments and white space included)
+> .ast
+@error syntax
+@at 1:1
+> .ast select
+@error syntax
+@at 1:7
+> .ast select 1
+@error syntax
+@at 1:9
+> .ast select a from
+@error syntax
+@at 1:14
+> .ast select a from t where
+@error syntax
+@at 1:22
+> .ast select a from t group by
+@error syntax
+@at 1:25
+> .ast select a from t order by a,
+@error syntax
+@at 1:28
+> .ast select a from t join u
+@error syntax
+@at 1:23
+> .ast select a from t join u on
+@error syntax
+@at 1:26
+> .ast select a from t, 
+@error syntax
+@at 1:18
+> .ast select /* c */
+@error syntax
+@at 1:15
+> .ast select a\nfrom t\nwhere
+@error syntax
+@at 3:6
+> .ast select a from t -- note\nwhere
+@error syntax
+@at 2:6
+> .ast insert into t values
+@error syntax
+@at 1:21
+> .ast insert into t values (1,
+@error syntax
+@at 1:25
+> .ast update t set
+@error syntax
+@at 1:13
+> .ast update t set a
+@error syntax
+@at 1:15
+> .ast update t set a = 1,
+@error syntax
+@at 1:20
+> .ast delete from
+@error syntax
+@at 1:12
+> .ast create table t (a integer
+@error syntax
+@at 1:26
+> .ast drop table
+@error syntax
+@at 1:11
+> .ast explain
+@error syntax
+@at 1:8
+> .ast fetch from
+@error syntax
+@at 1:11
+> .ast close
+@error syntax
+@at 1:6
+> .ast (1
+@error syntax
+@at 1:1
+
+# An unexpected token: the error is at that token
+> .ast select from t
+@error syntax
+@at 1:8
+> .ast select a, from t
+@error syntax
+@at 1:11
+> .ast select 1) from t
+@error syntax
+@at 1:9
+> .ast select (1 from t
+@error syntax
+@at 1:11
+> .ast select * + 1 from t
+@error syntax
+@at 1:10
+> .ast select t.* + 1 from t
+@error syntax
+@at 1:12
+> .ast select 1 + t.* from t
+@error syntax
+@at 1:14
+> .ast select f(*, a) from t
+@error syntax
+@at 1:11
+> .ast select f(a, *) from t
+@error syntax
+@at 1:13
+> .ast select f(*) + * from t
+@error syntax
+@at 1:15
+> .ast select count(distinct a) from t
+@error syntax
+@at 1:14
+> .ast select a b c from t
+@error syntax
+@at 1:12
+> .ast select a as from t
+@error syntax
+@at 1:13
+> .ast select a from t u v
+@error syntax
+@at 1:19
+> .ast select a from t where a = 1 b
+@error syntax
+@at 1:29
+> .ast select a from t where a = 1;;
+@error syntax
+@at 1:29
+> .ast select a from t; select b from t
+@error syntax
+@at 1:18
+> .ast select a from (select 1 from t)
+@error syntax
+@at 1:15
+> .ast select a from t inner u on 1
+@error syntax
+@at 1:23
+> .ast select a from t join u
+@error syntax
+@at 1:23
+> .ast select a from t cross join u
+@error syntax
+@at 1:29
+> .ast select a from t order a
+@error syntax
+@at 1:23
+> .ast select a from t group a
+@error syntax
+@at 1:23
+> .ast select a from t having a > 1
+@error syntax
+@at 1:17
+> .ast select a from t offset 1
+@error syntax
+@at 1:17
+> .ast select a from t limit -1
+@error syntax
+@at 1:23
+> .ast select a from t limit 1.5
+@error syntax
+@at 1:23
+> .ast select a from t limit a
+@error syntax
+@at 1:23
+> .ast select a from t limit 1 offset
+@error syntax
+@at 1:31
+> .ast select a from t limit 1, 2
+@error syntax
+@at 1:24
+> .ast select a, from
+@error syntax
+@at 1:11
+> .ast select distinct from t
+@error syntax
+@at 1:17
+> .ast select +1 from t
+@error syntax
+@at 1:8
+> .ast select 1 +
+@error syntax
+@at 1:11
+> .ast select a from t where (a = 1
+@error syntax
+@at 1:29
+> .ast select a from t where a = 1)
+@error syntax
+@at 1:28
+
+# Comparison and predicate operators do not chain
+> .ast select a < b < c from t
+@error syntax
+@at 1:14
+> .ast select a = b = c from t
+@error syntax
+@at 1:14
+> .ast select a = b <> c from t
+@error syntax
+@at 1:14
+> .ast select a is null is null from t
+@error syntax
+@at 1:18
+> .ast select a = b is null from t
+@error syntax
+@at 1:14
+> .ast select a between 1 and 2 between 3 and 4 from t
+@error syntax
+@at 1:26
+> .ast select a like b like c from t
+@error syntax
+@at 1:17
+> .ast select a in (1) in (2) from t
+@error syntax
+@at 1:17
+> .ast select a < b like c from t
+@error syntax
+@at 1:14
+> .ast select a = not b from t
+@error syntax
+@at 1:12
+> .ast select a not b from t
+@error syntax
+@at 1:14
+> .ast select a not = b from t
+@error syntax
+@at 1:14
+> .ast select not from t
+@error syntax
+@at 1:12
+> .ast select a is 1 from t
+@error syntax
+@at 1:13
+> .ast select a is not 1 from t
+@error syntax
+@at 1:17
+> .ast select a between 1 2 from t
+@error syntax
+@at 1:20
+> .ast select a in () from t
+@error syntax
+@at 1:14
+> .ast select a in (1,) from t
+@error syntax
+@at 1:16
+> .ast select a in 1 from t
+@error syntax
+@at 1:13
+> .ast select a in (1 from t
+@error syntax
+@at 1:16
+> .ast select a like from t
+@error syntax
+@at 1:15
+> .ast select a between 1 and from t
+@error syntax
+@at 1:24
+
+# Statements, names and literals the grammar does not have
+> .ast ;
+@error syntax
+@at 1:1
+> .ast foo bar
+@error syntax
+@at 1:1
+> .ast 42
+@error syntax
+@at 1:1
+> .ast (select 1 from t)
+@error syntax
+@at 1:1
+> .ast truncate t
+@error syntax
+@at 1:1
+> .ast select
+@error syntax
+@at 1:7
+> .ast insert t values (1)
+@error syntax
+@at 1:8
+> .ast insert into t () values (1)
+@error syntax
+@at 1:16
+> .ast insert into t values ()
+@error syntax
+@at 1:23
+> .ast insert into t values (1) (2)
+@error syntax
+@at 1:26
+> .ast insert into t select 1 from t
+@error syntax
+@at 1:15
+> .ast insert into t (a) (1)
+@error syntax
+@at 1:19
+> .ast update set a = 1
+@error syntax
+@at 1:8
+> .ast update t a = 1
+@error syntax
+@at 1:10
+> .ast update t set a 1
+@error syntax
+@at 1:16
+> .ast update t set a = 
+@error syntax
+@at 1:18
+> .ast update t set 1 = 1
+@error syntax
+@at 1:14
+> .ast delete t
+@error syntax
+@at 1:8
+> .ast delete from t where
+@error syntax
+@at 1:20
+> .ast delete from t limit 1
+@error syntax
+@at 1:15
+> .ast create table t ()
+@error syntax
+@at 1:17
+> .ast create table t (a)
+@error syntax
+@at 1:18
+> .ast create table t (a int)
+@error syntax
+@at 1:19
+> .ast create table t (a integer,)
+@error syntax
+@at 1:27
+> .ast create table t (a integer primary)
+@error syntax
+@at 1:34
+> .ast create table t (a integer not)
+@error syntax
+@at 1:30
+> .ast create table t (a integer not null not null)
+@error syntax
+@at 1:36
+> .ast create table t (a integer primary key primary key)
+@error syntax
+@at 1:39
+> .ast create table t (a integer, primary key (a))
+@error syntax
+@at 1:28
+> .ast create table t (a integer default 1)
+@error syntax
+@at 1:27
+> .ast create table t (a text(10))
+@error syntax
+@at 1:23
+> .ast create table t a integer
+@error syntax
+@at 1:16
+> .ast create table (a integer)
+@error syntax
+@at 1:14
+> .ast create index on t (a)
+@error syntax
+@at 1:14
+> .ast create unique table t (a integer)
+@error syntax
+@at 1:15
+> .ast create index i on t a
+@error syntax
+@at 1:21
+> .ast create index i on t ()
+@error syntax
+@at 1:22
+> .ast create index i on t (a) using gin
+@error syntax
+@at 1:31
+> .ast create index i on t (a) using
+@error syntax
+@at 1:30
+> .ast create view v as select 1 from t
+@error syntax
+@at 1:8
+> .ast drop t
+@error syntax
+@at 1:6
+> .ast drop view v
+@error syntax
+@at 1:6
+> .ast drop table t, u
+@error syntax
+@at 1:13
+> .ast explain insert into t values (1)
+@error syntax
+@at 1:9
+> .ast explain explain select 1 from t
+@error syntax
+@at 1:9
+> .ast declare c cursor select 1 from t
+@error syntax
+@at 1:18
+> .ast declare c select 1 from t
+@error syntax
+@at 1:11
+> .ast declare c cursor for insert into t values (1)
+@error syntax
+@at 1:22
+> .ast fetch -1 from c
+@error syntax
+@at 1:7
+> .ast fetch all from c
+@error syntax
+@at 1:7
+> .ast fetch 1.5 from c
+@error syntax
+@at 1:7
+> .ast fetch 5 c
+@error syntax
+@at 1:9
+> .ast close
+@error syntax
+@at 1:6
+> .ast begin transaction
+@error syntax
+@at 1:7
+> .ast commit;;
+@error syntax
+@at 1:8
+> .ast rollback to x
+@error syntax
+@at 1:10
+> .ast analyze t, u
+@error syntax
+@at 1:10
+> .ast vacuum 1
+@error syntax
+@at 1:8
+
+# Positions count lines and characters from 1
+> .ast select a,\n  from t
+@error syntax
+@at 2:3
+> .ast select	a,	from t
+@error syntax
+@at 1:11
+> .ast select 'é日' b c from t
+@error syntax
+@at 1:15
+> .ast select a\n\n\nfrom t\nwhere a = = 1
+@error syntax
+@at 5:11
+> .ast select a from t\n   limit x
+@error syntax
+@at 2:10
+> .ast select 'a\nb' c d from t
+@error syntax
+@at 2:6
+> .ast select\n  a,\n  b,\n  from t
+@error syntax
+@at 4:3
+> .ast select /* é\n日 */ from t
+@error syntax
+@at 2:6
+
+# A lexical error wins over an earlier parse error: the whole text is tokenized first
+> .ast select from t 'abc
+@error syntax
+@at 1:15
+> .ast select from t # x
+@error syntax
+@at 1:15
+> .ast select from t /* x
+@error syntax
+@at 1:15
+> .ast select from t ""
+@error syntax
+@at 1:15
+> .ast select 1e from t
+@error syntax
+@at 1:8
+> .ast select a from t where 'x
+@error syntax
+@at 1:23
+> .ast from from from\n@
+@error syntax
+@at 2:1

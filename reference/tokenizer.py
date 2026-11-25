@@ -40,10 +40,20 @@ def _quoted(text, i, q, what):
 
 def tokenize(text):
     """Return a list of (kind, text) ending with ('EOF', ''). Raises TokenError."""
-    out, i, n = [], 0, len(text)
+    return tokenize_pos(text)[0]
+
+
+def line_col(text, pos):
+    line = text.count("\n", 0, pos) + 1
+    return line, pos - (text.rfind("\n", 0, pos) + 1) + 1
+
+
+def tokenize_pos(text):
+    """Like tokenize, but also return the start offset of every token (EOF: len(text))."""
+    out, starts, i, n = [], [], 0, len(text)
     sp, word, num, op = _SPACE.match, _WORD.match, _NUMBER.match, _OP.match
     while i < n:
-        c = text[i]
+        c, s0, n0 = text[i], i, len(out)
         if c in " \t\r\n":
             i = sp(text, i).end()
         elif c == "-" and text.startswith("--", i):
@@ -86,5 +96,8 @@ def tokenize(text):
                 raise TokenError("unexpected character %r" % c, i, text)
             out.append(("OP", m.group()))
             i = m.end()
+        if len(out) > n0:
+            starts.append(s0)
     out.append(("EOF", ""))
-    return out
+    starts.append(n)
+    return out, starts

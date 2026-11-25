@@ -291,7 +291,7 @@ Performance checks in this chapter are about what `.tokens` must **not** do and 
 
 - **No page I/O.** After a mix of tokenize requests (including 50,000-character inputs and errors), every `.stats` counter equals its value before, and after `.stats reset` a request leaves all counters at 0. A tokenizer that touched the disk manager or the pool would show up here.
 - **Large requests.** 1,000,000-byte statements of many shapes (one huge string, one huge comment, 333,000 `1, ` items) are answered within a generous timeout (60 seconds per request, far above what a correct scanner needs), with the right tokens or the right position.
-- **Linearity.** Eight times the text takes less than 25 times as long, for seven shapes that include the quadratic traps of section 1. The measure is wall-clock time, the only wall-clock assertion before chapter 28, and it is a ratio with a floor so that a slow language does not fail it.
+- **Linearity.** Eight times the text takes less than 25 times as long, for seven shapes that include the quadratic traps of section 1. The measure is wall-clock time, one of only two wall-clock assertions before chapter 28 (chapter 13 makes the same check for parsing), and it is a ratio with a floor so that a slow language does not fail it.
 
 ## Project
 

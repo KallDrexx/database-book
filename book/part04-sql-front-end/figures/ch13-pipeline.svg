@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-labelledby="t d">
+  <title id="t">The parser turns tokens into a tree</title>
+  <desc id="d">The front end is three stages. The tokenizer of chapter 12 produces tokens. The parser, highlighted, arranges the tokens into a syntax tree that follows the grammar of the SQL subset. The binder of chapter 14 will check the tree against the catalog. Below, the tokens of a short query become a tree of three clauses.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+
+  <rect width="900" height="330" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">The parser is the second stage of the front end</text>
+  <rect x="24" y="56" width="160" height="56" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="104.0" y="80.5" text-anchor="middle">SQL text</text>
+  <text class="s" x="104.0" y="96.5" text-anchor="middle">one line</text>
+  <rect x="216" y="56" width="160" height="56" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="296.0" y="80.5" text-anchor="middle">Tokenizer</text>
+  <text class="s" x="296.0" y="96.5" text-anchor="middle">chapter 12</text>
+  <rect x="408" y="56" width="160" height="56" rx="6" fill="#FFD54A" stroke="#B8860B" stroke-width="3"/>
+  <text class="m" x="488.0" y="80.5" text-anchor="middle">Parser</text>
+  <text class="s" x="488.0" y="96.5" text-anchor="middle">chapter 13</text>
+  <rect x="600" y="56" width="160" height="56" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="680.0" y="80.5" text-anchor="middle">Binder</text>
+  <text class="s" x="680.0" y="96.5" text-anchor="middle">chapter 14</text>
+  <rect x="776" y="56" width="100" height="56" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="826.0" y="80.5" text-anchor="middle">plan</text>
+  <text class="s" x="826.0" y="96.5" text-anchor="middle">part V</text>
+  <path class="ar" d="M184,84 L216,84"/>
+  <path class="ar" d="M376,84 L408,84"/>
+  <path class="ar" d="M568,84 L600,84"/>
+  <path class="ar" d="M760,84 L776,84"/>
+  <text class="s" x="392" y="50" text-anchor="middle">tokens</text>
+  <text class="s" x="584" y="50" text-anchor="middle">AST</text>
+  <text class="s" x="24" y="150" text-anchor="start">Tokens in (one list, ending with EOF):</text>
+  <rect x="24" y="160" width="66" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="57.0" y="179.5" text-anchor="middle">SELECT</text>
+  <rect x="98" y="160" width="48" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="122.0" y="179.5" text-anchor="middle">name</text>
+  <rect x="154" y="160" width="48" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="178.0" y="179.5" text-anchor="middle">FROM</text>
+  <rect x="210" y="160" width="57" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="238.5" y="179.5" text-anchor="middle">users</text>
+  <rect x="275" y="160" width="57" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="303.5" y="179.5" text-anchor="middle">WHERE</text>
+  <rect x="340" y="160" width="30" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="355.0" y="179.5" text-anchor="middle">id</text>
+  <rect x="378" y="160" width="30" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="393.0" y="179.5" text-anchor="middle">&gt;=</text>
+  <rect x="416" y="160" width="30" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="431.0" y="179.5" text-anchor="middle">10</text>
+  <rect x="454" y="160" width="39" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="473.5" y="179.5" text-anchor="middle">EOF</text>
+  <text class="s" x="24" y="224" text-anchor="start">Tree out (what .ast prints, one line):</text>
+  <text class="m" x="24" y="248" text-anchor="start">(select (items (col name)) (from (table users)) (where (&gt;= (col id) (int 10))))</text>
+  <text class="s" x="24" y="282" text-anchor="start">Names are folded, keywords and punctuation are gone, and the shape of the text is now the shape of the tree.</text>
+  <text class="s" x="24" y="304" text-anchor="start">The parser needs no catalog: it checks grammar only. Whether users exists is chapter 14&#x27;s question.</text>
+</svg>

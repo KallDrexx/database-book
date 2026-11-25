@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 410" role="img" aria-labelledby="t d">
+  <title id="t">Where a syntax error is reported</title>
+  <desc id="d">Two examples. In the first, a comma is followed by FROM where an expression must start, so the error is at the start of FROM, line 1 column 11. In the second, the statement stops after WHERE; the error is at the end of the text, column 22, shown as the EOF token.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+
+  <rect width="900" height="410" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">The error is at the first token that cannot continue any valid statement</text>
+  <text class="m" x="24" y="70" text-anchor="start">select a, from t</text>
+  <rect x="24" y="84" width="64" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="56.0" y="103.5" text-anchor="middle">select</text>
+  <text class="ms" x="56.0" y="132" text-anchor="middle">1:1</text>
+  <rect x="96" y="84" width="36" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="114.0" y="103.5" text-anchor="middle">a</text>
+  <text class="ms" x="114.0" y="132" text-anchor="middle">1:8</text>
+  <rect x="140" y="84" width="36" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="158.0" y="103.5" text-anchor="middle">,</text>
+  <text class="ms" x="158.0" y="132" text-anchor="middle">1:9</text>
+  <rect x="184" y="84" width="56" height="30" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="3"/>
+  <text class="ms" x="212.0" y="103.5" text-anchor="middle">from</text>
+  <text class="ms" x="212.0" y="132" text-anchor="middle">1:11</text>
+  <rect x="248" y="84" width="36" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="266.0" y="103.5" text-anchor="middle">t</text>
+  <text class="ms" x="266.0" y="132" text-anchor="middle">1:16</text>
+  <rect x="292" y="84" width="48" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="316.0" y="103.5" text-anchor="middle">EOF</text>
+  <text class="ms" x="316.0" y="132" text-anchor="middle">1:17</text>
+  <text class="s" x="24" y="162" text-anchor="start">After the comma the parser needs an expression. FROM is a keyword, so the error is at 1:11.</text>
+  <text class="s" x="24" y="180" text-anchor="start">The message says what was found and what was expected.</text>
+  <text class="m" x="24" y="220" text-anchor="start">select a from t where</text>
+  <rect x="24" y="234" width="64" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="56.0" y="253.5" text-anchor="middle">select</text>
+  <text class="ms" x="56.0" y="282" text-anchor="middle">1:1</text>
+  <rect x="96" y="234" width="36" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="114.0" y="253.5" text-anchor="middle">a</text>
+  <text class="ms" x="114.0" y="282" text-anchor="middle">1:8</text>
+  <rect x="140" y="234" width="56" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="168.0" y="253.5" text-anchor="middle">from</text>
+  <text class="ms" x="168.0" y="282" text-anchor="middle">1:10</text>
+  <rect x="204" y="234" width="36" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="222.0" y="253.5" text-anchor="middle">t</text>
+  <text class="ms" x="222.0" y="282" text-anchor="middle">1:15</text>
+  <rect x="248" y="234" width="64" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="280.0" y="253.5" text-anchor="middle">where</text>
+  <text class="ms" x="280.0" y="282" text-anchor="middle">1:17</text>
+  <rect x="320" y="234" width="48" height="30" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="3"/>
+  <text class="ms" x="344.0" y="253.5" text-anchor="middle">EOF</text>
+  <text class="ms" x="344.0" y="282" text-anchor="middle">1:22</text>
+  <text class="s" x="24" y="312" text-anchor="start">The text ends where an expression is due. The error is at the end of the text,</text>
+  <text class="s" x="24" y="330" text-anchor="start">one past the last character: 1:22.</text>
+  <text class="s" x="24" y="372" text-anchor="start">The whole text is tokenized before parsing, so a lexical error anywhere (a broken string, a stray #)</text>
+  <text class="s" x="24" y="390" text-anchor="start">is reported in preference to a parse error that comes before it.</text>
+</svg>

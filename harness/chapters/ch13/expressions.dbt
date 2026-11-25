@@ -1,0 +1,520 @@
+# Ch 13: expressions. Each case parses 'select <expr> from t' and shows the expression part of the tree.
+# Expected rows are compared as S-expressions (@sexp): white space between tokens does not matter.
+# A \\ in the request is one backslash and \n a line feed; in the expected row, a row escape doubles
+# every backslash and shows a line feed as \n.
+
+# Associativity: arithmetic operators of one level group to the left
+@sexp
+> .ast select a - b - c from t
+| (select (items (- (- (col a) (col b)) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select a / b / c from t
+| (select (items (/ (/ (col a) (col b)) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select a - (b - c) from t
+| (select (items (- (col a) (- (col b) (col c)))) (from (table t)))
+OK
+@sexp
+> .ast select a + b - c + d from t
+| (select (items (+ (- (+ (col a) (col b)) (col c)) (col d))) (from (table t)))
+OK
+@sexp
+> .ast select a * b % c / d from t
+| (select (items (/ (% (* (col a) (col b)) (col c)) (col d))) (from (table t)))
+OK
+@sexp
+> .ast select a - b - c - d - x from t
+| (select (items (- (- (- (- (col a) (col b)) (col c)) (col d)) (col x))) (from (table t)))
+OK
+@sexp
+> .ast select ((a - b) - c) from t
+| (select (items (- (- (col a) (col b)) (col c))) (from (table t)))
+OK
+
+# Precedence: * / % bind tighter than + -, unary minus tighter than both
+@sexp
+> .ast select a + b * c from t
+| (select (items (+ (col a) (* (col b) (col c)))) (from (table t)))
+OK
+@sexp
+> .ast select a * b + c from t
+| (select (items (+ (* (col a) (col b)) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select (a + b) * c from t
+| (select (items (* (+ (col a) (col b)) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select a - b / c from t
+| (select (items (- (col a) (/ (col b) (col c)))) (from (table t)))
+OK
+@sexp
+> .ast select -x * y from t
+| (select (items (* (neg (col x)) (col y))) (from (table t)))
+OK
+@sexp
+> .ast select -x - y from t
+| (select (items (- (neg (col x)) (col y))) (from (table t)))
+OK
+@sexp
+> .ast select a - -b from t
+| (select (items (- (col a) (neg (col b)))) (from (table t)))
+OK
+@sexp
+> .ast select a * -b from t
+| (select (items (* (col a) (neg (col b)))) (from (table t)))
+OK
+@sexp
+> .ast select - - a from t
+| (select (items (neg (neg (col a)))) (from (table t)))
+OK
+@sexp
+> .ast select -(a + b) from t
+| (select (items (neg (+ (col a) (col b)))) (from (table t)))
+OK
+@sexp
+> .ast select -a.b from t
+| (select (items (neg (col a b))) (from (table t)))
+OK
+@sexp
+> .ast select - 1 from t
+| (select (items (neg (int 1))) (from (table t)))
+OK
+@sexp
+> .ast select 2 * - 3 from t
+| (select (items (* (int 2) (neg (int 3)))) (from (table t)))
+OK
+@sexp
+> .ast select a % b % c from t
+| (select (items (% (% (col a) (col b)) (col c))) (from (table t)))
+OK
+
+# AND, OR and NOT
+@sexp
+> .ast select a OR b AND c from t
+| (select (items (or (col a) (and (col b) (col c)))) (from (table t)))
+OK
+@sexp
+> .ast select a AND b OR c from t
+| (select (items (or (and (col a) (col b)) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select a OR b OR c from t
+| (select (items (or (or (col a) (col b)) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select a AND b AND c from t
+| (select (items (and (and (col a) (col b)) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select (a OR b) AND c from t
+| (select (items (and (or (col a) (col b)) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select a AND (b OR c) from t
+| (select (items (and (col a) (or (col b) (col c)))) (from (table t)))
+OK
+@sexp
+> .ast select NOT a OR b from t
+| (select (items (or (not (col a)) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select NOT a AND b from t
+| (select (items (and (not (col a)) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select NOT a = b AND c from t
+| (select (items (and (not (= (col a) (col b))) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select NOT NOT a from t
+| (select (items (not (not (col a)))) (from (table t)))
+OK
+@sexp
+> .ast select NOT (a AND b) from t
+| (select (items (not (and (col a) (col b)))) (from (table t)))
+OK
+@sexp
+> .ast select a = 1 OR b = 2 AND c = 3 from t
+| (select (items (or (= (col a) (int 1)) (and (= (col b) (int 2)) (= (col c) (int 3))))) (from (table t)))
+OK
+@sexp
+> .ast select a OR b AND NOT c from t
+| (select (items (or (col a) (and (col b) (not (col c))))) (from (table t)))
+OK
+
+# Comparisons sit below arithmetic and above NOT
+@sexp
+> .ast select a = b + 1 from t
+| (select (items (= (col a) (+ (col b) (int 1)))) (from (table t)))
+OK
+@sexp
+> .ast select a + 1 = b * 2 from t
+| (select (items (= (+ (col a) (int 1)) (* (col b) (int 2)))) (from (table t)))
+OK
+@sexp
+> .ast select a < b AND b < c from t
+| (select (items (and (< (col a) (col b)) (< (col b) (col c)))) (from (table t)))
+OK
+@sexp
+> .ast select a <> b from t
+| (select (items (<> (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select a != b from t
+| (select (items (<> (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select a <= b from t
+| (select (items (<= (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select a >= b from t
+| (select (items (>= (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select a > b from t
+| (select (items (> (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select a = -1 from t
+| (select (items (= (col a) (neg (int 1)))) (from (table t)))
+OK
+@sexp
+> .ast select (a < b) = (c < d) from t
+| (select (items (= (< (col a) (col b)) (< (col c) (col d)))) (from (table t)))
+OK
+
+# IS NULL, BETWEEN, IN, LIKE
+@sexp
+> .ast select a IS NULL from t
+| (select (items (is-null (col a))) (from (table t)))
+OK
+@sexp
+> .ast select a IS NOT NULL from t
+| (select (items (is-not-null (col a))) (from (table t)))
+OK
+@sexp
+> .ast select a + 1 IS NULL from t
+| (select (items (is-null (+ (col a) (int 1)))) (from (table t)))
+OK
+@sexp
+> .ast select NOT a IS NULL from t
+| (select (items (not (is-null (col a)))) (from (table t)))
+OK
+@sexp
+> .ast select a IS NULL AND b IS NOT NULL from t
+| (select (items (and (is-null (col a)) (is-not-null (col b)))) (from (table t)))
+OK
+@sexp
+> .ast select a BETWEEN 1 AND 2 from t
+| (select (items (between (col a) (int 1) (int 2))) (from (table t)))
+OK
+@sexp
+> .ast select a BETWEEN 1 AND 2 AND c from t
+| (select (items (and (between (col a) (int 1) (int 2)) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select a BETWEEN 1 + 1 AND 2 * 3 from t
+| (select (items (between (col a) (+ (int 1) (int 1)) (* (int 2) (int 3)))) (from (table t)))
+OK
+@sexp
+> .ast select a BETWEEN b AND c OR d from t
+| (select (items (or (between (col a) (col b) (col c)) (col d))) (from (table t)))
+OK
+@sexp
+> .ast select a NOT BETWEEN 1 AND 2 from t
+| (select (items (not-between (col a) (int 1) (int 2))) (from (table t)))
+OK
+@sexp
+> .ast select NOT a BETWEEN 1 AND 2 from t
+| (select (items (not (between (col a) (int 1) (int 2)))) (from (table t)))
+OK
+@sexp
+> .ast select a IN (1, 2, 3) from t
+| (select (items (in (col a) (int 1) (int 2) (int 3))) (from (table t)))
+OK
+@sexp
+> .ast select a IN (1) from t
+| (select (items (in (col a) (int 1))) (from (table t)))
+OK
+@sexp
+> .ast select a NOT IN (1, 2) from t
+| (select (items (not-in (col a) (int 1) (int 2))) (from (table t)))
+OK
+@sexp
+> .ast select a IN (1 + 1, b OR c, NOT d) from t
+| (select (items (in (col a) (+ (int 1) (int 1)) (or (col b) (col c)) (not (col d)))) (from (table t)))
+OK
+@sexp
+> .ast select a * 2 IN (b, c) from t
+| (select (items (in (* (col a) (int 2)) (col b) (col c))) (from (table t)))
+OK
+@sexp
+> .ast select a LIKE 'x%' from t
+| (select (items (like (col a) (str "x%"))) (from (table t)))
+OK
+@sexp
+> .ast select a NOT LIKE 'x_' from t
+| (select (items (not-like (col a) (str "x_"))) (from (table t)))
+OK
+@sexp
+> .ast select NOT a LIKE b from t
+| (select (items (not (like (col a) (col b)))) (from (table t)))
+OK
+@sexp
+> .ast select a LIKE b AND c LIKE d from t
+| (select (items (and (like (col a) (col b)) (like (col c) (col d)))) (from (table t)))
+OK
+
+# Literals
+@sexp
+> .ast select 1 from t
+| (select (items (int 1)) (from (table t)))
+OK
+@sexp
+> .ast select 007 from t
+| (select (items (int 007)) (from (table t)))
+OK
+@sexp
+> .ast select 123456789012345678901234567890 from t
+| (select (items (int 123456789012345678901234567890)) (from (table t)))
+OK
+@sexp
+> .ast select 1.5 from t
+| (select (items (real 1.5)) (from (table t)))
+OK
+@sexp
+> .ast select .5 from t
+| (select (items (real .5)) (from (table t)))
+OK
+@sexp
+> .ast select 1. from t
+| (select (items (real 1.)) (from (table t)))
+OK
+@sexp
+> .ast select 1e-3 from t
+| (select (items (real 1e-3)) (from (table t)))
+OK
+@sexp
+> .ast select 2.5E+10 from t
+| (select (items (real 2.5E+10)) (from (table t)))
+OK
+@sexp
+> .ast select 1E5 from t
+| (select (items (real 1E5)) (from (table t)))
+OK
+@sexp
+> .ast select 'x' from t
+| (select (items (str "x")) (from (table t)))
+OK
+@sexp
+> .ast select '' from t
+| (select (items (str "")) (from (table t)))
+OK
+@sexp
+> .ast select 'it''s' from t
+| (select (items (str "it's")) (from (table t)))
+OK
+@sexp
+> .ast select 'a"b' from t
+| (select (items (str "a\"b")) (from (table t)))
+OK
+@sexp
+> .ast select 'a|b' from t
+| (select (items (str "a\|b")) (from (table t)))
+OK
+@sexp
+> .ast select 'a\\b' from t
+| (select (items (str "a\\\\b")) (from (table t)))
+OK
+@sexp
+> .ast select 'a\nb' from t
+| (select (items (str "a\\nb")) (from (table t)))
+OK
+@sexp
+> .ast select 'a--b /* c */' from t
+| (select (items (str "a--b /* c */")) (from (table t)))
+OK
+@sexp
+> .ast select 'é日🙂' from t
+| (select (items (str "é日🙂")) (from (table t)))
+OK
+@sexp
+> .ast select NULL from t
+| (select (items (null)) (from (table t)))
+OK
+@sexp
+> .ast select true from t
+| (select (items (true)) (from (table t)))
+OK
+@sexp
+> .ast select False from t
+| (select (items (false)) (from (table t)))
+OK
+
+# Column references
+@sexp
+> .ast select a from t
+| (select (items (col a)) (from (table t)))
+OK
+@sexp
+> .ast select A from t
+| (select (items (col a)) (from (table t)))
+OK
+@sexp
+> .ast select t.a from t
+| (select (items (col t a)) (from (table t)))
+OK
+@sexp
+> .ast select T.A from t
+| (select (items (col t a)) (from (table t)))
+OK
+@sexp
+> .ast select "A" from t
+| (select (items (col "A")) (from (table t)))
+OK
+@sexp
+> .ast select "T"."a" from t
+| (select (items (col "T" a)) (from (table t)))
+OK
+@sexp
+> .ast select "a b" from t
+| (select (items (col "a b")) (from (table t)))
+OK
+@sexp
+> .ast select "a""b" from t
+| (select (items (col "a\"b")) (from (table t)))
+OK
+@sexp
+> .ast select "from" from t
+| (select (items (col from)) (from (table t)))
+OK
+@sexp
+> .ast select "FROM" from t
+| (select (items (col "FROM")) (from (table t)))
+OK
+@sexp
+> .ast select "a|b" from t
+| (select (items (col "a\|b")) (from (table t)))
+OK
+@sexp
+> .ast select _x1 from t
+| (select (items (col _x1)) (from (table t)))
+OK
+@sexp
+> .ast select count from t
+| (select (items (col count)) (from (table t)))
+OK
+@sexp
+> .ast select name from t
+| (select (items (col name)) (from (table t)))
+OK
+
+# Function calls
+@sexp
+> .ast select count(*) from t
+| (select (items (call count *)) (from (table t)))
+OK
+@sexp
+> .ast select COUNT(a) from t
+| (select (items (call count (col a))) (from (table t)))
+OK
+@sexp
+> .ast select sum(a + 1) from t
+| (select (items (call sum (+ (col a) (int 1)))) (from (table t)))
+OK
+@sexp
+> .ast select max(a, b) from t
+| (select (items (call max (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select now() from t
+| (select (items (call now)) (from (table t)))
+OK
+@sexp
+> .ast select f(g(x)) from t
+| (select (items (call f (call g (col x)))) (from (table t)))
+OK
+@sexp
+> .ast select avg(a) * 2 from t
+| (select (items (* (call avg (col a)) (int 2))) (from (table t)))
+OK
+@sexp
+> .ast select count ( * ) from t
+| (select (items (call count *)) (from (table t)))
+OK
+@sexp
+> .ast select min(-a) from t
+| (select (items (call min (neg (col a)))) (from (table t)))
+OK
+@sexp
+> .ast select "Sum"(a) from t
+| (select (items (call "Sum" (col a))) (from (table t)))
+OK
+@sexp
+> .ast select sum(a) > 10 AND count(*) < 3 from t
+| (select (items (and (> (call sum (col a)) (int 10)) (< (call count *) (int 3)))) (from (table t)))
+OK
+
+# Parentheses leave no trace
+@sexp
+> .ast select (a) from t
+| (select (items (col a)) (from (table t)))
+OK
+@sexp
+> .ast select ((a)) from t
+| (select (items (col a)) (from (table t)))
+OK
+@sexp
+> .ast select (((1))) from t
+| (select (items (int 1)) (from (table t)))
+OK
+@sexp
+> .ast select (a + b) from t
+| (select (items (+ (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select a + (b) from t
+| (select (items (+ (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select (a) + (b) from t
+| (select (items (+ (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select ((a = b)) from t
+| (select (items (= (col a) (col b))) (from (table t)))
+OK
+
+# White space and comments between any two tokens
+@sexp
+> .ast select a/**/+/**/b from t
+| (select (items (+ (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select a -- one\n + b from t
+| (select (items (+ (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select a	+\n	b from t
+| (select (items (+ (col a) (col b))) (from (table t)))
+OK
+@sexp
+> .ast select a /* x */ - /* y */ - /* z */ b from t
+| (select (items (- (col a) (neg (col b)))) (from (table t)))
+OK
+@sexp
+> .ast select t . a from t
+| (select (items (col t a)) (from (table t)))
+OK
+@sexp
+> .ast select t/* x */.a from t
+| (select (items (col t a)) (from (table t)))
+OK
+@sexp
+> .ast select count/**/(/**/*/**/) from t
+| (select (items (call count *)) (from (table t)))
+OK

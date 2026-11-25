@@ -21,7 +21,7 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 
 (Later chapters complete this table; the above are the keys named in AGENTS.md.)
 
-Chapter 12 adds no key: `.tokens` reads and writes no page and leaves every counter unchanged.
+Chapter 12 adds no key: `.tokens` reads and writes no page and leaves every counter unchanged. Neither does chapter 13: `.ast` touches no counter.
 
 ### Counting rules for `disk_reads` and `disk_writes` (ch 3)
 
