@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-labelledby="t d">
+  <title id="t">Page size, fanout and lookup cost</title>
+  <desc id="d">A table for four page sizes under one assumed device (100 microseconds latency, 2 gigabytes per second) and 24-byte index entries. Fanout grows 4 times per 4 times larger page, so the tree height for 100 million keys falls from 5 to 3, while the cost of one page read rises only slightly. The cold lookup cost is lowest around 16 KiB.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="330" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">Bigger pages: higher fanout, lower trees, slightly dearer reads</text>
+  <text class="n" x="24" y="66">page size</text>
+  <text class="n" x="130" y="66">entries per page (log scale)</text>
+  <text class="n" x="490" y="66">height, 10^8 keys</text>
+  <text class="n" x="610" y="66">one read</text>
+  <text class="n" x="730" y="66">cold lookup</text>
+  <text class="m" x="24" y="112">1 KiB</text>
+  <rect x="130" y="90" width="55.69269691115043" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="193.69269691115042" y="112">42</text>
+  <text class="m" x="490" y="112">5</text>
+  <text class="m" x="610" y="112">100.5 us</text>
+  <text class="m" x="730" y="112">503 us</text>
+  <text class="m" x="24" y="168">4 KiB</text>
+  <rect x="130" y="146" width="136.37563744550806" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="274.37563744550806" y="168">170</text>
+  <text class="m" x="490" y="168">4</text>
+  <text class="m" x="610" y="168">102.0 us</text>
+  <text class="m" x="730" y="168">408 us</text>
+  <text class="m" x="24" y="224">16 KiB</text>
+  <rect x="130" y="202" width="216.54511716096692" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="354.5451171609669" y="224">682</text>
+  <text class="m" x="490" y="224">3</text>
+  <text class="m" x="610" y="224">108.2 us</text>
+  <text class="m" x="730" y="224">325 us</text>
+  <text class="m" x="24" y="280">64 KiB</text>
+  <rect x="130" y="258" width="296.58740943228855" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="434.58740943228855" y="280">2730</text>
+  <text class="m" x="490" y="280">3</text>
+  <text class="m" x="610" y="280">132.8 us</text>
+  <text class="m" x="730" y="280">398 us</text>
+  <text class="s" x="24" y="316">entries per page = page size / 24; height = ceil(log base f of 10^8); lookup = height x read. Illustrative, not measured.</text>
+</svg>

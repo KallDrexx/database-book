@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" role="img" aria-labelledby="t d">
+  <title id="t">Layout of db.byo</title>
+  <desc id="d">The data file is a row of equal-size pages. Page 0 holds a 20-byte header (magic, page size, page count, free-list head) followed by bytes the reader may use. Pages 1 to N-1 follow. Byte offsets below the pages are page id times page size: 0, 4096, 8192 and so on for 4096-byte pages.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="300" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">db.byo is an array of pages; the page id is the index</text>
+  <rect x="24" y="56" width="460" height="76" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="2.5"/>
+  <text class="n" x="34" y="76">page 0: file header</text>
+  <rect x="34" y="88" width="110" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="89.0" y="103.0" text-anchor="middle">magic</text>
+  <text class="s" x="89.0" y="120.0" text-anchor="middle">8 B</text>
+  <rect x="148" y="88" width="84" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="190.0" y="103.0" text-anchor="middle">page size</text>
+  <text class="s" x="190.0" y="120.0" text-anchor="middle">4 B</text>
+  <rect x="236" y="88" width="92" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="282.0" y="103.0" text-anchor="middle">page count</text>
+  <text class="s" x="282.0" y="120.0" text-anchor="middle">4 B</text>
+  <rect x="332" y="88" width="84" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="374.0" y="103.0" text-anchor="middle">free head</text>
+  <text class="s" x="374.0" y="120.0" text-anchor="middle">4 B</text>
+  <text class="s" x="424" y="110">yours</text>
+  <rect x="500" y="56" width="110" height="76" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="555.0" y="98.0" text-anchor="middle">page 1</text>
+  <rect x="616" y="56" width="110" height="76" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="671.0" y="98.0" text-anchor="middle">page 2</text>
+  <rect x="732" y="56" width="110" height="76" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="787.0" y="98.0" text-anchor="middle">page 3</text>
+  <text class="n" x="852" y="98">...</text>
+  <text class="n" x="24" y="164">byte offsets in the file (4096-byte pages)</text>
+  <text class="m" x="24" y="192">0</text>
+  <text class="m" x="500" y="192">4096</text>
+  <text class="m" x="616" y="192">8192</text>
+  <text class="m" x="732" y="192">12288</text>
+  <path d="M24,140 L24,180" stroke="#7A8794" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+  <path d="M500,140 L500,180" stroke="#7A8794" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+  <path d="M616,140 L616,180" stroke="#7A8794" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+  <path d="M732,140 L732,180" stroke="#7A8794" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+  <text class="m" x="24" y="232">offset of page n  =  n x page_size</text>
+  <text class="m" x="24" y="258">file size  =  page_count x page_size</text>
+  <text class="s" x="24" y="284">bytes 0..19 are fixed by Appendix C.2; the rest of page 0 is free for later chapters (the catalog root, say)</text>
+</svg>

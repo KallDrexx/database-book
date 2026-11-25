@@ -56,6 +56,11 @@ Notes:
 - Page 0 is never on the free list, so `0` is an unambiguous "none".
 - File size must equal `page count x page size` after any graceful shutdown.
 - Page IDs are unsigned 32-bit integers; page `n` lives at byte offset `n x page size`.
+- A newly created database is exactly one page: the header followed by zeros (page count 1,
+  free-list head 0). A page returned by the allocator is always all zeros.
+- A file whose magic is wrong, whose page size field is invalid, whose page count is 0, or that
+  is shorter than `page count x page size` must be refused. A longer file may be truncated to
+  `page count x page size`.
 - How free pages link to each other (for example, the next-free page ID in the first 4 bytes of
   each free page) is your choice.
 

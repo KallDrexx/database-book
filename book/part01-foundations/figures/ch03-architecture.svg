@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="t d">
+  <title id="t">ByoDB architecture: Disk manager highlighted</title>
+  <desc id="d">A stack of layers from the REPL and line protocol at the top, through the SQL front end, planner, executor, the transaction manager and access methods side by side, the buffer pool, and the WAL and recovery manager, down to the disk manager. Arrows show each layer calling the one below. A replication box on the right is fed by the WAL stream over TCP. The Disk manager layer is highlighted in yellow.</desc>
+  <style>
+    .layer .box { fill: #EEF2F6; stroke: #7A8794; stroke-width: 1.5; }
+    .layer.hl .box { fill: #FFD54A; stroke: #B8860B; stroke-width: 3; }
+    .layer.hl text.name { font-weight: 700; }
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; }
+    text.name { font-size: 13px; font-weight: 600; }
+    text.sub { font-size: 12px; fill: #52606D; }
+    text.part { font-size: 12px; fill: #52606D; text-anchor: end; }
+    text.mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="960" height="640" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text x="24" y="32" style="font-size:16px;font-weight:700">ByoDB: one process, nine layers</text>
+
+  <!-- stdin/stdout label -->
+  <text class="mono" x="24" y="76">stdin / stdout</text>
+
+  <g class="layer" id="layer-frontdoor">
+    <rect class="box" x="130" y="52" width="560" height="56" rx="6"/>
+    <text class="name" x="146" y="76">Front door: REPL and line protocol</text>
+    <text class="sub" x="146" y="96">one command per line; OK / ERR framing; meta-commands</text>
+    <text class="part" x="676" y="76">Part I, ch 1</text>
+  </g>
+  <g class="layer" id="layer-sql">
+    <rect class="box" x="130" y="124" width="560" height="56" rx="6"/>
+    <text class="name" x="146" y="148">SQL front end: tokenizer, parser, binder</text>
+    <text class="sub" x="146" y="168">text to tokens to AST to bound, typed tree</text>
+    <text class="part" x="676" y="148">Part IV, ch 12-14</text>
+  </g>
+  <g class="layer" id="layer-planner">
+    <rect class="box" x="130" y="196" width="560" height="56" rx="6"/>
+    <text class="name" x="146" y="220">Planner and optimizer</text>
+    <text class="sub" x="146" y="240">rule-based rewrites, statistics, cost model, EXPLAIN</text>
+    <text class="part" x="676" y="220">Part V, ch 18-19</text>
+  </g>
+  <g class="layer" id="layer-executor">
+    <rect class="box" x="130" y="268" width="560" height="56" rx="6"/>
+    <text class="name" x="146" y="292">Executor (Volcano iterators)</text>
+    <text class="sub" x="146" y="312">scan, filter, project, sort, aggregate, join, limit</text>
+    <text class="part" x="676" y="292">Part V, ch 15-17</text>
+  </g>
+  <g class="layer" id="layer-txn">
+    <rect class="box" x="130" y="340" width="272" height="72" rx="6"/>
+    <text class="name" x="146" y="364">Transactions and locks</text>
+    <text class="sub" x="146" y="384">txn manager, lock manager, MVCC,</text>
+    <text class="sub" x="146" y="400">cursors  (Part VIII, ch 24-27)</text>
+  </g>
+  <g class="layer" id="layer-access">
+    <rect class="box" x="418" y="340" width="272" height="72" rx="6"/>
+    <text class="name" x="434" y="364">Access methods</text>
+    <text class="sub" x="434" y="384">heap files, B+trees, hash index, catalog</text>
+    <text class="sub" x="434" y="400">(Part II-III, ch 4-11)</text>
+  </g>
+  <g class="layer" id="layer-buffer">
+    <rect class="box" x="130" y="428" width="560" height="56" rx="6"/>
+    <text class="name" x="146" y="452">Buffer pool</text>
+    <text class="sub" x="146" y="472">pin / unpin, eviction, dirty write-back</text>
+    <text class="part" x="676" y="452">Part II, ch 6</text>
+  </g>
+  <g class="layer" id="layer-wal">
+    <rect class="box" x="130" y="500" width="560" height="56" rx="6"/>
+    <text class="name" x="146" y="524">WAL and recovery manager</text>
+    <text class="sub" x="146" y="544">log before data, group commit, ARIES-lite redo/undo, checkpoints</text>
+    <text class="part" x="676" y="524">Part VI, ch 20-21</text>
+  </g>
+  <g class="layer hl" id="layer-disk">
+    <rect class="box" x="130" y="572" width="560" height="56" rx="6"/>
+    <text class="name" x="146" y="596">Disk manager / pager</text>
+    <text class="sub" x="146" y="616">fixed-size pages, file header, free list, values and rows (ch 2)</text>
+    <text class="part" x="676" y="596">Part I, ch 2-3</text>
+  </g>
+
+  <!-- vertical flow arrows -->
+  <g stroke="#52606D" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
+    <path d="M410,108 V122"/><path d="M410,180 V194"/><path d="M410,252 V266"/>
+    <path d="M266,324 V338"/><path d="M554,324 V338"/>
+    <path d="M266,412 V426"/><path d="M554,412 V426"/>
+    <path d="M410,484 V498"/><path d="M410,556 V570"/>
+  </g>
+
+  <!-- replication -->
+  <g class="layer" id="layer-replication">
+    <rect class="box" x="750" y="340" width="186" height="144" rx="6"/>
+    <text class="name" x="766" y="364">Replication</text>
+    <text class="sub" x="766" y="386">primary to secondary</text>
+    <text class="sub" x="766" y="404">log shipping</text>
+    <text class="sub" x="766" y="422">sync / async commit,</text>
+    <text class="sub" x="766" y="440">failover</text>
+    <text class="sub" x="766" y="468">Part VII, ch 22-23</text>
+  </g>
+  <path d="M690,528 H720 V430 H748" fill="none" stroke="#3F51B5" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text class="mono" x="728" y="520" style="text-anchor:start">WAL stream</text>
+  <text class="mono" x="728" y="536" style="text-anchor:start">over TCP</text>
+</svg>

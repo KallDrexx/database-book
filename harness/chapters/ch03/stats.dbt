@@ -1,0 +1,52 @@
+# Ch 3: .stats counts one disk_read per .page read and one disk_write per .page write.
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .stats reset
+OK
+@stats disk_reads == 0
+@stats disk_writes == 0
+> .page write 1 0 aabb
+OK
+@stats disk_writes == 1
+@stats disk_reads == 0
+> .page write 1 100 cc
+OK
+@stats disk_writes == 2
+@stats disk_reads == 0
+> .page read 1 0 2
+| aabb
+OK
+@stats disk_reads == 1
+@stats disk_writes == 2
+# No caching: the same page again costs the same.
+> .page read 1 0 2
+| aabb
+OK
+@stats disk_reads == 2
+# Reading 2 bytes costs one disk_read, exactly as much as reading a whole page would.
+> .page read 1 4094 2
+| 0000
+OK
+@stats disk_reads == 3
+@stats disk_writes == 2
+# Commands that touch no page cost nothing.
+> .page count
+OK 3
+@stats disk_reads == 3
+# Failed commands cost nothing either.
+> .page read 99 0 1
+@error io
+> .page write 1 4095 aabb
+@error io
+> .page write 0 0 aa
+@error io
+> .page read 1 0 0
+@error syntax
+@stats disk_reads == 3
+@stats disk_writes == 2
+> .stats reset
+OK
+@stats disk_reads == 0
+@stats disk_writes == 0

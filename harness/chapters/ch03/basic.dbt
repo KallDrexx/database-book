@@ -1,0 +1,50 @@
+# Ch 3: allocate, write, read and count pages (P.3, P.4).
+> .page count
+OK 1
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .page count
+OK 3
+# A new page is all zeros.
+> .page read 1 0 8
+| 0000000000000000
+OK
+> .page write 1 0 deadbeef
+OK
+> .page read 1 0 8
+| deadbeef00000000
+OK
+# A write touches only the bytes it names.
+> .page write 1 2 ff
+OK
+> .page read 1 0 4
+| deadffef
+OK
+> .page read 2 0 4
+| 00000000
+OK
+# The last bytes of a 4096-byte page.
+> .page write 2 4092 01020304
+OK
+> .page read 2 4092 4
+| 01020304
+OK
+> .page read 2 4094 2
+| 0304
+OK
+> .page write 2 4095 ee
+OK
+> .page read 2 4092 4
+| 010203ee
+OK
+# Arguments may be separated by several spaces or by tabs (P.4).
+> .page read  2   4092	4
+| 010203ee
+OK
+> .page write	1		0 77
+OK
+> .page read 1 0 1
+| 77
+OK

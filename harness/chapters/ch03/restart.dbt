@@ -1,0 +1,51 @@
+# Ch 3: pages, the page count and the free list survive a graceful restart.
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .page alloc
+OK 3
+> .page write 1 0 11223344
+OK
+> .page write 3 4092 aabbccdd
+OK
+> .page write 2 0 99
+OK
+> .page free 2
+OK
+@restart
+> .page count
+OK 4
+> .page read 1 0 4
+| 11223344
+OK
+> .page read 3 4092 4
+| aabbccdd
+OK
+# The free list persisted: page 2 is reused before the file grows.
+> .page alloc
+OK 2
+> .page read 2 0 1
+| 00
+OK
+> .page alloc
+OK 4
+> .page write 4 10 beef
+OK
+@restart
+> .page count
+OK 5
+> .page read 4 10 2
+| beef
+OK
+> .page read 1 0 4
+| 11223344
+OK
+@restart
+> .page free 1
+OK
+@restart
+> .page alloc
+OK 1
+> .page alloc
+OK 5

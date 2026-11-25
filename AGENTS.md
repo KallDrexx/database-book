@@ -369,7 +369,7 @@ The reader supplies a launch command, such as `./target/release/byodb` or `pytho
       [--crash-after-page-writes N] [--crash-after-wal-flushes N] [--torn-write-at N]
 ```
 
-The database must accept and may ignore flags belonging to chapters it hasn't reached. An empty or missing `DIR` means "create a new database." Startup is complete when the database answers the first `.ping`.
+The database must accept and may ignore flags belonging to chapters it hasn't reached. An empty or missing `DIR` means "create a new database." Startup is complete when the database answers the first `.ping`. A start that cannot proceed (invalid flag value, `--page-size` that disagrees with an existing file, corrupt header) writes to stderr, prints nothing on stdout, and exits non-zero.
 
 ### 4.2 Request/response framing
 

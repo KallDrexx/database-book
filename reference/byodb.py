@@ -3,13 +3,17 @@
 
 Chapter 1: process skeleton, flag parsing, line protocol, .ping/.echo/.exit.
 Chapter 2: value, row and key codecs (.encode, .decode, .encode_row, .decode_row, .encode_key).
+Chapter 3: disk manager over DATA_DIR/db.byo (.page ..., .stats, .stats reset).
 """
 import argparse
 import os
+import re
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import codec  # noqa: E402
+import pager  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -36,6 +40,7 @@ class Server:
     def __init__(self, args, out):
         self.args, self.out = args, out
         self.done = False
+        self.disk = None   # opened by main() (chapter 3)
 
     def emit(self, *lines):
         self.out.write("".join(l + "\n" for l in lines))
@@ -60,6 +65,12 @@ class Server:
                 return self.syntax(".exit takes no arguments")
             self.done = True
             return self.emit("OK")
+        if name in (".page", ".stats"):
+            try:
+                rows, status = (self.cmd_page if name == ".page" else self.cmd_stats)(rest if sep else "")
+            except (pager.PagerError, codec.CodecError) as e:
+                return self.emit("ERR %s: %s" % (e.category, e.message))
+            return self.emit(*rows, status)
         if name in self.CODEC_COMMANDS:
             try:
                 rows = getattr(self, self.CODEC_COMMANDS[name])(rest if sep else "")
@@ -127,6 +138,59 @@ class Server:
         types, vals = self._typed_literals(rest, True)
         return ["| " + codec.enc_key(types, vals).hex()]
 
+    # -- chapter 3 -------------------------------------------------------
+    @staticmethod
+    def _num(tok, what):
+        if not re.fullmatch(r"[0-9]+", tok):
+            raise codec.syntax("%s must be a non-negative decimal number" % what)
+        return int(tok)
+
+    def cmd_stats(self, rest):
+        toks = rest.split()
+        if toks == ["reset"]:
+            self.disk.stats_reset()
+            return [], "OK"
+        if toks:
+            raise codec.syntax("usage: .stats [reset]")
+        return (["| disk_reads=%d" % self.disk.reads, "| disk_writes=%d" % self.disk.writes], "OK")
+
+    def cmd_page(self, rest):
+        toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
+        if not toks:
+            raise codec.syntax("usage: .page alloc|free|write|read|count")
+        sub, args, d = toks[0], toks[1:], self.disk
+
+        def arity(n):
+            if len(args) != n:
+                raise codec.syntax(".page %s takes %d argument(s)" % (sub, n))
+
+        if sub == "alloc":
+            arity(0)
+            return [], "OK %d" % d.alloc()
+        if sub == "count":
+            arity(0)
+            return [], "OK %d" % d.count
+        if sub == "free":
+            arity(1)
+            d.free(self._num(args[0], "page id"))
+            return [], "OK"
+        if sub == "write":
+            arity(3)
+            pid, off = self._num(args[0], "page id"), self._num(args[1], "offset")
+            data = codec.parse_hex(args[2])
+            if not data:
+                raise codec.syntax("nothing to write")
+            d.write(pid, off, data)
+            return [], "OK"
+        if sub == "read":
+            arity(3)
+            pid, off, n = (self._num(args[0], "page id"), self._num(args[1], "offset"),
+                           self._num(args[2], "length"))
+            if n == 0:
+                raise codec.syntax("length must be at least 1")
+            return ["| " + d.read(pid, off, n).hex()], "OK"
+        raise codec.syntax("unknown .page subcommand: %s" % sub[:40])
+
     def run(self, stdin):
         for raw in stdin:
             if raw.endswith(b"\n"):
@@ -148,7 +212,25 @@ class Server:
 def main():
     args = parse_args(sys.argv[1:])
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    Server(args, sys.stdout).run(sys.stdin.buffer)
+    tmp = None
+    data_dir = args.data_dir
+    if not data_dir:
+        tmp = tempfile.TemporaryDirectory(prefix="byodb-")
+        data_dir = tmp.name
+    try:
+        page_size = int(args.page_size) if args.page_size else None
+        disk = pager.DiskManager(data_dir, page_size)
+    except (pager.StartupError, ValueError, OSError) as e:
+        print("byodb: cannot open database: %s" % e, file=sys.stderr)
+        return 1
+    srv = Server(args, sys.stdout)
+    srv.disk = disk
+    try:
+        srv.run(sys.stdin.buffer)
+    finally:
+        disk.close()
+        if tmp:
+            tmp.cleanup()
     return 0
 
 

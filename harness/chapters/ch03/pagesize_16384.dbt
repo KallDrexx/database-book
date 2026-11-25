@@ -1,0 +1,34 @@
+# Ch 3: the database works with --page-size 16384.
+@flags --page-size 16384
+> .page read 0 8 4
+| 00400000
+OK
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .page write 1 16382 abcd
+OK
+> .page read 1 16382 2
+| abcd
+OK
+# one byte past the end of the page
+> .page write 1 16383 abcd
+@error io
+> .page read 1 16383 2
+@error io
+> .page read 1 16382 2
+| abcd
+OK
+> .page write 2 0 0102
+OK
+@restart
+> .page read 1 16382 2
+| abcd
+OK
+> .page read 2 0 2
+| 0102
+OK
+> .page read 0 12 4
+| 03000000
+OK

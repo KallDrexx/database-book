@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-labelledby="t d">
+  <title id="t">The free list through an allocate and a free</title>
+  <desc id="d">Three snapshots of the free list. Initially the header's free-list head is page 7, whose first four bytes name page 3, whose first four bytes name page 9, whose first four bytes are 0. After alloc, page 7 is handed out zeroed and the head is page 3. After free of page 5, page 5 stores 3 in its first four bytes and becomes the head.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="440" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">A free list threaded through the free pages themselves</text>
+  <rect x="24" y="70" width="120" height="44" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="84.0" y="89.0" text-anchor="middle">header</text>
+  <text class="s" x="84.0" y="106.0" text-anchor="middle">free head = 7</text>
+  <rect x="200" y="70" width="150" height="44" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="275.0" y="89.0" text-anchor="middle">page 7</text>
+  <text class="s" x="275.0" y="106.0" text-anchor="middle">next = 3</text>
+  <path class="ar" d="M144,92 L200,92"/>
+  <rect x="390" y="70" width="150" height="44" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="465.0" y="89.0" text-anchor="middle">page 3</text>
+  <text class="s" x="465.0" y="106.0" text-anchor="middle">next = 9</text>
+  <path class="ar" d="M350,92 L390,92"/>
+  <rect x="580" y="70" width="150" height="44" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="655.0" y="89.0" text-anchor="middle">page 9</text>
+  <text class="s" x="655.0" y="106.0" text-anchor="middle">next = 0</text>
+  <path class="ar" d="M540,92 L580,92"/>
+  <text class="n" x="24" y="62">(a) three free pages: 7, 3, 9</text>
+  <rect x="24" y="190" width="120" height="44" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="84.0" y="209.0" text-anchor="middle">header</text>
+  <text class="s" x="84.0" y="226.0" text-anchor="middle">free head = 3</text>
+  <rect x="200" y="190" width="150" height="44" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="275.0" y="209.0" text-anchor="middle">page 3</text>
+  <text class="s" x="275.0" y="226.0" text-anchor="middle">next = 9</text>
+  <path class="ar" d="M144,212 L200,212"/>
+  <rect x="390" y="190" width="150" height="44" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="465.0" y="209.0" text-anchor="middle">page 9</text>
+  <text class="s" x="465.0" y="226.0" text-anchor="middle">next = 0</text>
+  <path class="ar" d="M350,212 L390,212"/>
+  <text class="n" x="24" y="182">(b) .page alloc returns 7: the head moves to 7's next; 7 is zeroed</text>
+  <text class="s" x="614" y="212">page 7 is now in use</text>
+  <rect x="24" y="320" width="120" height="44" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="84.0" y="339.0" text-anchor="middle">header</text>
+  <text class="s" x="84.0" y="356.0" text-anchor="middle">free head = 5</text>
+  <rect x="200" y="320" width="150" height="44" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="275.0" y="339.0" text-anchor="middle">page 5</text>
+  <text class="s" x="275.0" y="356.0" text-anchor="middle">next = 3</text>
+  <path class="ar" d="M144,342 L200,342"/>
+  <rect x="390" y="320" width="150" height="44" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="465.0" y="339.0" text-anchor="middle">page 3</text>
+  <text class="s" x="465.0" y="356.0" text-anchor="middle">next = 9</text>
+  <path class="ar" d="M350,342 L390,342"/>
+  <rect x="580" y="320" width="150" height="44" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="655.0" y="339.0" text-anchor="middle">page 9</text>
+  <text class="s" x="655.0" y="356.0" text-anchor="middle">next = 0</text>
+  <path class="ar" d="M540,342 L580,342"/>
+  <text class="n" x="24" y="312">(c) .page free 5: 5 stores the old head (3) and becomes the head</text>
+  <text class="s" x="24" y="420">Both operations touch the header and one page: constant cost, however long the list is.</text>
+</svg>

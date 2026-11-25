@@ -18,6 +18,22 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 
 (Later chapters complete this table; the above are the keys named in AGENTS.md.)
 
+### Counting rules for `disk_reads` and `disk_writes` (ch 3)
+
+Both count requests the disk manager makes to `db.byo` while processing a command, one per
+request whatever its length. They start at 0 at process start; `.stats reset` zeroes every
+counter. The startup header read and the shutdown writes are not counted.
+
+| Command | Effect |
+|---|---|
+| `.page read` | `disk_reads` +1 exactly |
+| `.page write` | `disk_writes` +1 exactly (a direct ranged write; no read) |
+| `.page alloc`, `.page free` | at most 4 I/Os in total, independent of file size |
+| `.page count`, `.stats`, any command that returns an error | nothing |
+
+There is no cache before chapter 6, so reading a page twice counts twice. From chapter 6 on,
+`disk_reads` counts only requests the buffer pool could not serve.
+
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)
 ### Operator names

@@ -19,6 +19,11 @@ harness appends flags:
 - Defaults: page size 4096, pool size 256, eviction `clock`, work-mem 64 pages, concurrency `locking`.
 - Startup is complete when the database answers the first `.ping`. The harness waits up to
   15 seconds for it.
+- From chapter 3 the database opens or creates `DIR/db.byo` before answering the first `.ping`.
+  `--page-size` must be a power of two from 1024 to 65536 and, for an existing file, must equal
+  the page size in its header. A start that cannot proceed (invalid flag value, page-size
+  mismatch, bad magic, a file shorter than its header says) writes a message to stderr, writes
+  nothing to stdout, leaves the file unmodified and exits with a non-zero code.
 
 ## E.2 Request and response framing
 
@@ -87,6 +92,10 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 21 | `.checkpoint`, `.recovery stats` |
 | 22-23 | `.replication status`, `.promote` |
 | 25 | `.session <n>` |
+
+`.page alloc` answers `OK <id>` and `.page count` answers `OK <n>`; `.page read` answers one row
+line of lowercase hex. Requests are classified `ERR syntax` first, then `ERR io` (page or byte
+range outside the file, write or free of page 0). Chapter 3 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.

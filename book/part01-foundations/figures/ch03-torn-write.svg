@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" role="img" aria-labelledby="t d">
+  <title id="t">A torn page write</title>
+  <desc id="d">A 4096-byte page drawn as eight 512-byte sectors. The old version has all eight sectors. A write of the new version is interrupted by a power cut after three sectors have reached the media. The page on disk is then a mixture: sectors one to three from the new version and sectors four to eight from the old version, which matches neither.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="360" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">A page is bigger than the unit the drive writes atomically</text>
+  <text class="n" x="24" y="62">page on disk before: version A (4096 bytes = 8 sectors of 512 bytes)</text>
+  <rect x="24" y="70" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="72.0" y="89.0" text-anchor="middle">old</text>
+  <text class="s" x="72.0" y="106.0" text-anchor="middle">sector 1</text>
+  <rect x="124" y="70" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="172.0" y="89.0" text-anchor="middle">old</text>
+  <text class="s" x="172.0" y="106.0" text-anchor="middle">sector 2</text>
+  <rect x="224" y="70" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="272.0" y="89.0" text-anchor="middle">old</text>
+  <text class="s" x="272.0" y="106.0" text-anchor="middle">sector 3</text>
+  <rect x="324" y="70" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="372.0" y="89.0" text-anchor="middle">old</text>
+  <text class="s" x="372.0" y="106.0" text-anchor="middle">sector 4</text>
+  <rect x="424" y="70" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="472.0" y="89.0" text-anchor="middle">old</text>
+  <text class="s" x="472.0" y="106.0" text-anchor="middle">sector 5</text>
+  <rect x="524" y="70" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="572.0" y="89.0" text-anchor="middle">old</text>
+  <text class="s" x="572.0" y="106.0" text-anchor="middle">sector 6</text>
+  <rect x="624" y="70" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="672.0" y="89.0" text-anchor="middle">old</text>
+  <text class="s" x="672.0" y="106.0" text-anchor="middle">sector 7</text>
+  <rect x="724" y="70" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="772.0" y="89.0" text-anchor="middle">old</text>
+  <text class="s" x="772.0" y="106.0" text-anchor="middle">sector 8</text>
+  <text class="n" x="24" y="152">the write in flight: version B</text>
+  <rect x="24" y="160" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="72.0" y="179.0" text-anchor="middle">new</text>
+  <text class="s" x="72.0" y="196.0" text-anchor="middle">sector 1</text>
+  <rect x="124" y="160" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="172.0" y="179.0" text-anchor="middle">new</text>
+  <text class="s" x="172.0" y="196.0" text-anchor="middle">sector 2</text>
+  <rect x="224" y="160" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="272.0" y="179.0" text-anchor="middle">new</text>
+  <text class="s" x="272.0" y="196.0" text-anchor="middle">sector 3</text>
+  <rect x="324" y="160" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="372.0" y="179.0" text-anchor="middle">new</text>
+  <text class="s" x="372.0" y="196.0" text-anchor="middle">sector 4</text>
+  <rect x="424" y="160" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="472.0" y="179.0" text-anchor="middle">new</text>
+  <text class="s" x="472.0" y="196.0" text-anchor="middle">sector 5</text>
+  <rect x="524" y="160" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="572.0" y="179.0" text-anchor="middle">new</text>
+  <text class="s" x="572.0" y="196.0" text-anchor="middle">sector 6</text>
+  <rect x="624" y="160" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="672.0" y="179.0" text-anchor="middle">new</text>
+  <text class="s" x="672.0" y="196.0" text-anchor="middle">sector 7</text>
+  <rect x="724" y="160" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="772.0" y="179.0" text-anchor="middle">new</text>
+  <text class="s" x="772.0" y="196.0" text-anchor="middle">sector 8</text>
+  <text class="n" x="336" y="230">power cut after 3 sectors</text>
+  <path class="ar" d="M322,222 L322,208"/>
+  <text class="n" x="24" y="252">page on disk after: neither A nor B</text>
+  <rect x="24" y="260" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="72.0" y="279.0" text-anchor="middle">new</text>
+  <text class="s" x="72.0" y="296.0" text-anchor="middle">sector 1</text>
+  <rect x="124" y="260" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="172.0" y="279.0" text-anchor="middle">new</text>
+  <text class="s" x="172.0" y="296.0" text-anchor="middle">sector 2</text>
+  <rect x="224" y="260" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="3"/>
+  <text class="n" x="272.0" y="279.0" text-anchor="middle">new</text>
+  <text class="s" x="272.0" y="296.0" text-anchor="middle">sector 3</text>
+  <rect x="324" y="260" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="372.0" y="279.0" text-anchor="middle">old</text>
+  <text class="s" x="372.0" y="296.0" text-anchor="middle">sector 4</text>
+  <rect x="424" y="260" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="472.0" y="279.0" text-anchor="middle">old</text>
+  <text class="s" x="472.0" y="296.0" text-anchor="middle">sector 5</text>
+  <rect x="524" y="260" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="572.0" y="279.0" text-anchor="middle">old</text>
+  <text class="s" x="572.0" y="296.0" text-anchor="middle">sector 6</text>
+  <rect x="624" y="260" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="672.0" y="279.0" text-anchor="middle">old</text>
+  <text class="s" x="672.0" y="296.0" text-anchor="middle">sector 7</text>
+  <rect x="724" y="260" width="96" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="772.0" y="279.0" text-anchor="middle">old</text>
+  <text class="s" x="772.0" y="296.0" text-anchor="middle">sector 8</text>
+  <text class="s" x="24" y="340">Thick border = bytes of version B. A checksum over the page (chapter 21) exposes the mixture.</text>
+</svg>

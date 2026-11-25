@@ -196,8 +196,9 @@ def test_all_standard_flags_are_accepted(ctx):
     _expect(db.send(".ping").status == "OK pong", ".ping with every flag")
     db.stop()
     # --replicate-from is left out: from chapter 22 it needs a reachable primary (tested there).
+    # A different data directory: from chapter 3 a database keeps the page size it was created with.
     db2 = ctx.new_db(["--page-size", "65536", "--eviction", "clock",
-                      "--fsync", "on", "--concurrency", "locking"])
+                      "--fsync", "on", "--concurrency", "locking"], data_dir=ctx.tmpdir("second"))
     _expect(db2.send(".echo ok").status == "OK", "second flag set")
 
 

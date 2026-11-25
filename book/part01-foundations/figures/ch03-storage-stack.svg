@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+  <title id="t">Where a written page can be lost</title>
+  <desc id="d">Four stacked places a written page passes through: process memory, the operating system page cache, the device write cache, and stable media. Two arrows labelled pwrite and fsync show how far the data has travelled when each call returns. A table on the right shows that a process crash loses only process memory, while a power cut loses everything above stable media.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">Where your bytes are after each call</text>
+  <text class="n" x="640" y="62" text-anchor="middle">survives kill -9?</text>
+  <text class="n" x="800" y="62" text-anchor="middle">survives power cut?</text>
+  <rect x="24" y="76" width="300" height="48" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+  <text class="n" x="174.0" y="97.0" text-anchor="middle">Process memory</text>
+  <text class="s" x="174.0" y="114.0" text-anchor="middle">the page buffer you filled</text>
+  <text class="m" x="640" y="105" text-anchor="middle">no</text>
+  <text class="m" x="800" y="105" text-anchor="middle">no</text>
+  <path d="M430,130 L860,130" stroke="#D0D5DA" stroke-width="1" fill="none"/>
+  <path class="ar" d="M174,126 L174,154"/>
+  <rect x="24" y="156" width="300" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="174.0" y="177.0" text-anchor="middle">OS page cache</text>
+  <text class="s" x="174.0" y="194.0" text-anchor="middle">kernel RAM, written back later</text>
+  <text class="m" x="640" y="185" text-anchor="middle">yes</text>
+  <text class="m" x="800" y="185" text-anchor="middle">no</text>
+  <path d="M430,210 L860,210" stroke="#D0D5DA" stroke-width="1" fill="none"/>
+  <path class="ar" d="M174,206 L174,234"/>
+  <rect x="24" y="236" width="300" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="174.0" y="257.0" text-anchor="middle">Device write cache</text>
+  <text class="s" x="174.0" y="274.0" text-anchor="middle">volatile RAM on the drive</text>
+  <text class="m" x="640" y="265" text-anchor="middle">yes</text>
+  <text class="m" x="800" y="265" text-anchor="middle">no*</text>
+  <path d="M430,290 L860,290" stroke="#D0D5DA" stroke-width="1" fill="none"/>
+  <path class="ar" d="M174,286 L174,314"/>
+  <rect x="24" y="316" width="300" height="48" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="174.0" y="337.0" text-anchor="middle">Stable media</text>
+  <text class="s" x="174.0" y="354.0" text-anchor="middle">flash cells or platter</text>
+  <text class="m" x="640" y="345" text-anchor="middle">yes</text>
+  <text class="m" x="800" y="345" text-anchor="middle">yes</text>
+  <path d="M430,370 L860,370" stroke="#D0D5DA" stroke-width="1" fill="none"/>
+  <text class="ms" x="190" y="144">pwrite() returns here</text>
+  <text class="ms" x="190" y="224">kernel writeback, or fsync()</text>
+  <text class="ms" x="190" y="304">fsync() flushes the drive cache</text>
+  <text class="s" x="24" y="392">* the drive cache is safe only if the drive honors the flush command or has power-loss protection.</text>
+</svg>

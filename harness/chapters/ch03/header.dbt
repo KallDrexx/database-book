@@ -1,0 +1,26 @@
+# Ch 3: page 0 holds the header of Appendix C.2; it can be read but not written.
+> .page read 0 0 8
+| 42594f4442000001
+OK
+# page size 4096 = 00 10 00 00, page count 1
+> .page read 0 8 8
+| 0010000001000000
+OK
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .page read 0 12 4
+| 03000000
+OK
+> .page write 0 0 00
+@error io
+> .page write 0 19 00
+@error io
+> .page read 0 0 8
+| 42594f4442000001
+OK
+> .page free 0
+@error io
+> .page count
+OK 3

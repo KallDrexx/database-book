@@ -1,0 +1,44 @@
+# Ch 3: a freed page is reused before the file grows, and comes back zeroed.
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .page alloc
+OK 3
+> .page write 2 0 ffffffffffffffff
+OK
+> .page write 2 4088 eeeeeeeeeeeeeeee
+OK
+> .page free 2
+OK
+# The file keeps its size: freeing does not shrink the page count.
+> .page count
+OK 4
+> .page alloc
+OK 2
+> .page count
+OK 4
+> .page read 2 0 8
+| 0000000000000000
+OK
+> .page read 2 4088 8
+| 0000000000000000
+OK
+# Nothing free any more: the next allocation extends the file.
+> .page alloc
+OK 4
+> .page count
+OK 5
+# Freeing the last page and the first, one at a time.
+> .page free 4
+OK
+> .page alloc
+OK 4
+> .page free 1
+OK
+> .page alloc
+OK 1
+> .page alloc
+OK 5
+> .page count
+OK 6
