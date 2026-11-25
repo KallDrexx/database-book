@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" role="img" aria-labelledby="t d">
+  <title id="t">Hit ratio against working-set size</title>
+  <desc id="d">Hit ratio on the vertical axis, working set divided by pool size on the horizontal axis. Random access over the working set degrades smoothly as B over W. A repeated sequential scan under LRU keeps a hit ratio of 1 while the scan fits and drops to 0 as soon as it is one page larger than the pool.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .w { fill: #FFFFFF; font-weight: 700; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="860" height="440" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">Why a cache cliff exists: random access versus a looping scan</text>
+  <path class="ln" d="M90,360 L790,360"/>
+  <path class="ln" d="M90,360 L90,90"/>
+  <text class="s" x="82" y="364" text-anchor="end">0.0</text>
+  <path d="M90,360 L790,360" stroke="#D0D5DA" stroke-width="1"/>
+  <text class="s" x="82" y="229.0" text-anchor="end">0.5</text>
+  <path d="M90,225.0 L790,225.0" stroke="#D0D5DA" stroke-width="1"/>
+  <text class="s" x="82" y="94.0" text-anchor="end">1.0</text>
+  <path d="M90,90.0 L790,90.0" stroke="#D0D5DA" stroke-width="1"/>
+  <text class="s" x="90.0" y="380" text-anchor="middle">0</text>
+  <text class="s" x="265.0" y="380" text-anchor="middle">1</text>
+  <text class="s" x="440.0" y="380" text-anchor="middle">2</text>
+  <text class="s" x="615.0" y="380" text-anchor="middle">3</text>
+  <text class="s" x="790.0" y="380" text-anchor="middle">4</text>
+  <text class="n" x="440.0" y="404" text-anchor="middle">working set W / pool size B</text>
+  <text class="n" x="24" y="72" text-anchor="start">hit ratio</text>
+  <polyline points="90.0,90.0 265.0,90.0 273.8,102.9 282.5,114.5 291.2,125.2 300.0,135.0 308.8,144.0 317.5,152.3 326.2,160.0 335.0,167.1 343.8,173.8 352.5,180.0 361.2,185.8 370.0,191.2 378.8,196.4 387.5,201.2 396.2,205.7 405.0,210.0 413.8,214.1 422.5,217.9 431.2,221.5 440.0,225.0 448.7,228.3 457.5,231.4 466.2,234.4 475.0,237.3 483.8,240.0 492.5,242.6 501.2,245.1 510.0,247.5 518.8,249.8 527.5,252.0 536.2,254.1 545.0,256.2 553.8,258.1 562.5,260.0 571.2,261.8 580.0,263.6 588.8,265.3 597.5,266.9 606.2,268.5 615.0,270.0 623.8,271.5 632.5,272.9 641.2,274.3 650.0,275.6 658.8,276.9 667.5,278.2 676.2,279.4 685.0,280.6 693.8,281.7 702.5,282.9 711.2,283.9 720.0,285.0 728.8,286.0 737.5,287.0 746.2,288.0 755.0,288.9 763.8,289.9 772.5,290.8 781.2,291.6 790.0,292.5" fill="none" stroke="#2A9D8F" stroke-width="3"/>
+  <polyline points="90.0,90.0 265.0,90.0 265.0,360.0 790.0,360.0" fill="none" stroke="#C0392B" stroke-width="3" stroke-dasharray="8 5"/>
+  <text class="n" x="440.0" y="211.0" text-anchor="start">random access: hit ratio = B / W</text>
+  <text class="n" x="291.25" y="348.0" text-anchor="start">repeated scan, LRU: all misses once W &gt; B</text>
+  <text class="s" x="98" y="80" text-anchor="start">everything fits: only the first pass misses</text>
+</svg>

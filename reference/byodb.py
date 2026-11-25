@@ -6,6 +6,7 @@ Chapter 2: value, row and key codecs (.encode, .decode, .encode_row, .decode_row
 Chapter 3: disk manager over DATA_DIR/db.byo (.page ..., .stats, .stats reset).
 Chapter 4: slotted pages (.slot init|insert|get|update|delete|free|compact).
 Chapter 5: heap files, RIDs, free-space map, overflow chains (.heap insert|get|update|delete|scan).
+Chapter 6: buffer pool (.pool pin|unpin|flush|clear, pool counters in .stats; --pool-size, --eviction).
 """
 import argparse
 import os
@@ -18,6 +19,7 @@ import codec  # noqa: E402
 import pager  # noqa: E402
 import slotted  # noqa: E402
 import heap  # noqa: E402
+import pool as poolmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -72,6 +74,12 @@ class Server:
         if name in (".page", ".stats"):
             try:
                 rows, status = (self.cmd_page if name == ".page" else self.cmd_stats)(rest if sep else "")
+            except (pager.PagerError, codec.CodecError) as e:
+                return self.emit("ERR %s: %s" % (e.category, e.message))
+            return self.emit(*rows, status)
+        if name == ".pool":
+            try:
+                rows, status = self.cmd_pool(rest if sep else "")
             except (pager.PagerError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
@@ -165,10 +173,14 @@ class Server:
         toks = rest.split()
         if toks == ["reset"]:
             self.disk.stats_reset()
+            self.pool.stats_reset()
             return [], "OK"
         if toks:
             raise codec.syntax("usage: .stats [reset]")
-        return (["| disk_reads=%d" % self.disk.reads, "| disk_writes=%d" % self.disk.writes], "OK")
+        p = self.pool
+        return (["| disk_reads=%d" % self.disk.reads, "| disk_writes=%d" % self.disk.writes,
+                 "| pool_hits=%d" % p.hits, "| pool_misses=%d" % p.misses,
+                 "| evictions=%d" % p.evictions, "| dirty_writes=%d" % p.dirty_writes], "OK")
 
     def cmd_page(self, rest):
         toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
@@ -188,7 +200,7 @@ class Server:
             return [], "OK %d" % d.count
         if sub == "free":
             arity(1)
-            d.free(self._num(args[0], "page id"))
+            self.pool.free(self._num(args[0], "page id"))
             return [], "OK"
         if sub == "write":
             arity(3)
@@ -196,7 +208,7 @@ class Server:
             data = codec.parse_hex(args[2])
             if not data:
                 raise codec.syntax("nothing to write")
-            d.write(pid, off, data)
+            self.pool.raw_write(pid, off, data)
             return [], "OK"
         if sub == "read":
             arity(3)
@@ -204,7 +216,7 @@ class Server:
                            self._num(args[2], "length"))
             if n == 0:
                 raise codec.syntax("length must be at least 1")
-            return ["| " + d.read(pid, off, n).hex()], "OK"
+            return ["| " + self.pool.raw_read(pid, off, n).hex()], "OK"
         raise codec.syntax("unknown .page subcommand: %s" % sub[:40])
 
     # -- chapter 4 -------------------------------------------------------
@@ -215,7 +227,7 @@ class Server:
             raise pager.io_err("page 0 is the file header, not a slotted page")
         if pid >= d.count:
             raise pager.io_err("page %d is out of range (page count %d)" % (pid, d.count))
-        return bytearray(d.read(pid, 0, d.page_size))
+        return bytearray(self.pool.read(pid, 0, d.page_size))
 
     def cmd_slot(self, rest):
         toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
@@ -238,7 +250,7 @@ class Server:
         if sub == "init":
             if pid == 0 or pid >= d.count:
                 self._slot_page(pid)             # raises the io error
-            d.write(pid, 0, bytes(slotted.init_page(d.page_size)))
+            self.pool.write(pid, 0, bytes(slotted.init_page(d.page_size)))
             return [], "OK"
         page = self._slot_page(pid)
         if sub == "get":
@@ -254,7 +266,7 @@ class Server:
         else:
             slotted._check(page)
             slotted.compact(page)
-        d.write(pid, 0, bytes(page))             # one whole-page write, only after success
+        self.pool.write(pid, 0, bytes(page))     # whole page into the pool, only after success
         return [], ("OK %d" % s) if sub == "insert" else "OK"
 
     # -- chapter 5 -------------------------------------------------------
@@ -295,6 +307,35 @@ class Server:
         recs = h.scan()
         return ["| %d:%d|%s" % (p, s, d.hex()) for (p, s), d in recs], "OK %d rows" % len(recs)
 
+    # -- chapter 6 -------------------------------------------------------
+    def cmd_pool(self, rest):
+        toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
+        if not toks:
+            raise codec.syntax("usage: .pool pin|unpin|flush|clear")
+        sub, args = toks[0], toks[1:]
+        ok = {"pin": (1, 1), "unpin": (1, 2), "flush": (0, 0), "clear": (0, 0)}
+        if sub not in ok:
+            raise codec.syntax("unknown .pool subcommand: %s" % sub[:40])
+        if not ok[sub][0] <= len(args) <= ok[sub][1]:
+            raise codec.syntax(".pool %s takes %s argument(s)" % (sub, "1 or 2" if sub == "unpin" else ok[sub][0]))
+        p = self.pool
+        if sub in ("pin", "unpin"):
+            pid = self._num(args[0], "page id")
+            if sub == "unpin" and len(args) == 2 and args[1] != "dirty":
+                raise codec.syntax("the optional second argument is the word dirty")
+            if sub == "pin":
+                p.pin(pid)
+            else:
+                p.unpin(pid, len(args) == 2)
+            return [], "OK"
+        if sub == "flush":
+            n = p.flush()
+            os.fsync(self.disk.fd)
+            return [], "OK %d" % n
+        n, dropped = p.clear()
+        os.fsync(self.disk.fd)
+        return [], "OK %d" % dropped
+
     def run(self, stdin):
         for raw in stdin:
             if raw.endswith(b"\n"):
@@ -322,6 +363,12 @@ def main():
         tmp = tempfile.TemporaryDirectory(prefix="byodb-")
         data_dir = tmp.name
     try:
+        pool_size = int(args.pool_size) if args.pool_size is not None else 256
+        if pool_size < 1:
+            raise ValueError("--pool-size must be a positive integer")
+        eviction = args.eviction or "clock"
+        if eviction not in ("clock", "lru"):
+            raise ValueError("--eviction must be clock or lru")
         page_size = int(args.page_size) if args.page_size else None
         disk = pager.DiskManager(data_dir, page_size)
     except (pager.StartupError, ValueError, OSError) as e:
@@ -329,11 +376,15 @@ def main():
         return 1
     srv = Server(args, sys.stdout)
     srv.disk = disk
-    srv.heap = heap.Heap(disk)
+    srv.pool = pool = poolmod.BufferPool(disk, pool_size, eviction)
+    srv.heap = heap.Heap(pool)
     try:
         srv.run(sys.stdin.buffer)
     finally:
-        disk.close()
+        try:
+            pool.flush()
+        finally:
+            disk.close()
         if tmp:
             tmp.cleanup()
     return 0

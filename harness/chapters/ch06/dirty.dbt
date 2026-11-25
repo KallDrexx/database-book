@@ -1,0 +1,135 @@
+# Ch 6: a dirty page is written back exactly once, a clean page never (Project P.4).
+@flags --pool-size 4 --eviction lru
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .page alloc
+OK 3
+> .page alloc
+OK 4
+> .page alloc
+OK 5
+> .stats reset
+OK
+# dirtying the same page twice still costs one write, and not before flush or eviction
+> .pool pin 1
+OK
+> .pool unpin 1 dirty
+OK
+> .pool pin 1
+OK
+> .pool unpin 1 dirty
+OK
+@stats disk_writes == 0
+@stats dirty_writes == 0
+> .pool flush
+OK 1
+@stats disk_writes == 1
+@stats dirty_writes == 1
+# nothing is dirty now: flush writes nothing
+> .pool flush
+OK 0
+@stats disk_writes == 1
+# a clean page is never written, even when evicted: pages 2 to 5 push page 1 out
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+> .pool pin 2
+OK
+> .pool unpin 2
+OK
+> .pool pin 3
+OK
+> .pool unpin 3
+OK
+> .pool pin 4
+OK
+> .pool unpin 4
+OK
+> .pool pin 5
+OK
+> .pool unpin 5
+OK
+@stats evictions == 1
+@stats dirty_writes == 1
+@stats disk_writes == 1
+# the dirty bit is sticky: unpin dirty, then a clean pin and unpin, and the page is still dirty
+> .pool pin 2
+OK
+> .pool unpin 2 dirty
+OK
+> .pool pin 2
+OK
+> .pool unpin 2
+OK
+> .pool flush
+OK 1
+@stats dirty_writes == 2
+@stats disk_writes == 2
+# eviction of a dirty page writes it once: page 3 is dirtied, pages 4, 5 and 2 are used, and page 1 evicts it
+> .pool pin 3
+OK
+> .pool unpin 3 dirty
+OK
+@stats dirty_writes == 2
+> .pool pin 4
+OK
+> .pool unpin 4
+OK
+> .pool pin 5
+OK
+> .pool unpin 5
+OK
+> .pool pin 2
+OK
+> .pool unpin 2
+OK
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+@stats dirty_writes == 3
+@stats disk_writes == 3
+# flush writes a dirty frame that is still pinned, and keeps it pinned
+> .pool pin 5
+OK
+> .pool pin 5
+OK
+> .pool unpin 5 dirty
+OK
+> .pool flush
+OK 1
+@stats dirty_writes == 4
+> .pool flush
+OK 0
+# clear drops every unpinned frame and keeps pinned ones; it reports how many it dropped
+> .pool pin 1
+OK
+> .pool unpin 1 dirty
+OK
+> .pool clear
+OK 3
+@stats dirty_writes == 5
+@stats disk_writes == 5
+> .pool clear
+OK 0
+@stats dirty_writes == 5
+# page 5 is still pinned (once) and still resident: a hit; the others are cold
+> .stats reset
+OK
+> .pool pin 5
+OK
+@stats pool_hits == 1
+> .pool pin 1
+OK
+@stats pool_misses == 1
+> .pool unpin 5
+OK
+> .pool unpin 5
+OK
+> .pool unpin 1
+OK
+> .pool unpin 5
+@error name

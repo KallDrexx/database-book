@@ -1,0 +1,123 @@
+# Ch 6: classification of .pool errors (Project P.5); a failing command changes no counter.
+@flags --pool-size 4 --eviction lru
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .page alloc
+OK 3
+> .page alloc
+OK 4
+> .page alloc
+OK 5
+> .page alloc
+OK 6
+> .stats reset
+OK
+# syntax
+> .pool
+@error syntax
+> .pool bogus
+@error syntax
+> .pool PIN 1
+@error syntax
+> .pool pin
+@error syntax
+> .pool pin x
+@error syntax
+> .pool pin -1
+@error syntax
+> .pool pin 1.5
+@error syntax
+> .pool pin 0x1
+@error syntax
+> .pool pin 0 1
+@error syntax
+> .pool unpin 0 dirty x
+@error syntax
+> .pool pin 1 2
+@error syntax
+> .pool unpin
+@error syntax
+> .pool unpin 1 clean
+@error syntax
+> .pool unpin 1 dirty extra
+@error syntax
+> .pool flush now
+@error syntax
+> .pool clear 1
+@error syntax
+# io: page 0 is the file header, and ids past the end do not exist
+> .pool pin 0
+@error io
+> .pool pin 7
+@error io
+> .pool pin 4294967296
+@error io
+# name: nothing is pinned
+> .pool unpin 1
+@error name
+> .pool unpin 99
+@error name
+> .pool unpin 0
+@error name
+@stats disk_reads == 0
+@stats disk_writes == 0
+@stats pool_hits == 0
+@stats pool_misses == 0
+@stats evictions == 0
+@stats dirty_writes == 0
+# pin counts: page 1 is pinned twice, pages 2 to 4 once; every frame is pinned
+> .pool pin 1
+OK
+> .pool pin 2
+OK
+> .pool pin 3
+OK
+> .pool pin 4
+OK
+> .pool pin 1
+OK
+@stats pool_hits == 1
+@stats pool_misses == 4
+> .pool pin 5
+@error capacity
+> .pool pin 6
+@error capacity
+# io and name come before capacity, and pinning a resident page never fails
+> .pool pin 0
+@error io
+> .pool pin 7
+@error io
+> .pool unpin 6
+@error name
+> .pool pin 3
+OK
+> .pool unpin 3
+OK
+@stats pool_misses == 4
+@stats evictions == 0
+@stats disk_reads == 4
+# unpinning page 2 frees one frame; pin 5 takes it (and evicts page 2)
+> .pool unpin 2
+OK
+> .pool pin 5
+OK
+@stats evictions == 1
+> .pool pin 6
+@error capacity
+# page 1 needs two unpins before it can be evicted
+> .pool unpin 1
+OK
+> .pool pin 6
+@error capacity
+> .pool unpin 1
+OK
+> .pool pin 6
+OK
+@stats evictions == 2
+> .pool unpin 1
+@error name
+> .pool unpin 2
+@error name
+@stats pool_misses == 6

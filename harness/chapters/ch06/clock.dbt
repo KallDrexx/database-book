@@ -1,0 +1,105 @@
+# Ch 6: Clock, checked through properties every Clock implementation has (Project P.4).
+@flags --pool-size 4 --eviction clock
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .page alloc
+OK 3
+> .page alloc
+OK 4
+> .page alloc
+OK 5
+> .page alloc
+OK 6
+> .page alloc
+OK 7
+> .page alloc
+OK 8
+> .stats reset
+OK
+# a working set that fits is read once and then always hit
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+> .pool pin 2
+OK
+> .pool unpin 2
+OK
+> .pool pin 3
+OK
+> .pool unpin 3
+OK
+> .pool pin 4
+OK
+> .pool unpin 4
+OK
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+> .pool pin 2
+OK
+> .pool unpin 2
+OK
+> .pool pin 3
+OK
+> .pool unpin 3
+OK
+> .pool pin 4
+OK
+> .pool unpin 4
+OK
+@stats pool_misses == 4
+@stats pool_hits == 4
+@stats evictions == 0
+@stats disk_reads == 4
+# a fifth page evicts exactly one frame
+> .pool pin 5
+OK
+> .pool unpin 5
+OK
+@stats pool_misses == 5
+@stats evictions == 1
+# a pinned page is never evicted: hold page 5 and cycle four other pages through the other frames
+> .pool pin 5
+OK
+> .pool pin 6
+OK
+> .pool unpin 6
+OK
+> .pool pin 7
+OK
+> .pool unpin 7
+OK
+> .pool pin 8
+OK
+> .pool unpin 8
+OK
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+> .pool pin 2
+OK
+> .pool unpin 2
+OK
+> .pool pin 3
+OK
+> .pool pin 4
+OK
+> .pool pin 6
+OK
+> .pool pin 7
+@error capacity
+> .pool unpin 4
+OK
+> .pool pin 7
+OK
+> .stats reset
+OK
+> .pool pin 5
+OK
+@stats pool_hits == 1
+@stats pool_misses == 0

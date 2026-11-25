@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-labelledby="t d">
+  <title id="t">Buffer pool structure: page table, frames, data file</title>
+  <desc id="d">A page table maps page IDs to frames. Four frames hold page 7 (unpinned, clean), page 3 (pinned twice), page 12 (unpinned, dirty) and nothing (free). A miss reads a page from the data file into a frame, and a dirty frame is written back to the data file.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .w { fill: #FFFFFF; font-weight: 700; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="440" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">The buffer pool: a page table over a fixed array of frames</text>
+  <rect x="24" y="60" width="200" height="70" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="124" y="84" text-anchor="middle">Page table</text>
+  <text class="s" x="124" y="104" text-anchor="middle">page ID → frame, O(1)</text>
+  <text class="s" x="124" y="120" text-anchor="middle">(a hash map)</text>
+  <rect x="260" y="64" width="120" height="30" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="320" y="84" text-anchor="middle">7 → frame 0</text>
+  <path class="ar" d="M320,94 L320,128"/>
+  <rect x="260" y="130" width="120" height="116" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="s" x="320" y="152" text-anchor="middle">frame 0</text>
+  <text class="m" x="320" y="180" text-anchor="middle">page 7</text>
+  <text class="ms" x="320" y="202" text-anchor="middle">pins 0</text>
+  <text class="s" x="320" y="226" text-anchor="middle">clean</text>
+  <rect x="400" y="64" width="120" height="30" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="460" y="84" text-anchor="middle">3 → frame 1</text>
+  <path class="ar" d="M460,94 L460,128"/>
+  <rect x="400" y="130" width="120" height="116" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="3"/>
+  <rect x="405" y="135" width="110" height="106" rx="6" fill="none" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="s" x="460" y="152" text-anchor="middle">frame 1</text>
+  <text class="m" x="460" y="180" text-anchor="middle">page 3</text>
+  <text class="ms" x="460" y="202" text-anchor="middle">pins 2</text>
+  <text class="s" x="460" y="226" text-anchor="middle">clean</text>
+  <rect x="540" y="64" width="120" height="30" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="600" y="84" text-anchor="middle">12 → frame 2</text>
+  <path class="ar" d="M600,94 L600,128"/>
+  <rect x="540" y="130" width="120" height="116" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="s" x="600" y="152" text-anchor="middle">frame 2</text>
+  <text class="m" x="600" y="180" text-anchor="middle">page 12</text>
+  <text class="ms" x="600" y="202" text-anchor="middle">pins 0</text>
+  <text class="s" x="600" y="226" text-anchor="middle">dirty</text>
+  <circle cx="644" cy="144" r="9" fill="#B45309"/>
+  <text class="w" x="644" y="148" text-anchor="middle">D</text>
+  <rect x="680" y="64" width="120" height="30" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="740" y="84" text-anchor="middle">(no entry)</text>
+  <path class="ar" d="M740,94 L740,128"/>
+  <rect x="680" y="130" width="120" height="116" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="s" x="740" y="152" text-anchor="middle">frame 3</text>
+  <text class="m" x="740" y="180" text-anchor="middle">free</text>
+  <text class="s" x="740" y="226" text-anchor="middle">unused</text>
+  <text class="n" x="24" y="226" text-anchor="start">Frames</text>
+  <text class="s" x="24" y="244" text-anchor="start">--pool-size buffers,</text>
+  <text class="s" x="24" y="260" text-anchor="start">one page each</text>
+  <rect x="24" y="350" width="852" height="74" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="450" y="372" text-anchor="middle">Data file db.byo (the disk manager of chapter 3)</text>
+  <rect x="40" y="382" width="92" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="86" y="404" text-anchor="middle">page 0</text>
+  <rect x="144" y="382" width="92" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="190" y="404" text-anchor="middle">page 1</text>
+  <rect x="248" y="382" width="92" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="294" y="404" text-anchor="middle">page 3</text>
+  <rect x="352" y="382" width="92" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="398" y="404" text-anchor="middle">page 7</text>
+  <rect x="456" y="382" width="92" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="502" y="404" text-anchor="middle">page 9</text>
+  <rect x="560" y="382" width="92" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="606" y="404" text-anchor="middle">page 10</text>
+  <rect x="664" y="382" width="92" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="710" y="404" text-anchor="middle">page 12</text>
+  <rect x="768" y="382" width="92" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="814" y="404" text-anchor="middle">page 13</text>
+  <path class="ar" d="M740,350 L740,248"/>
+  <text class="s" x="752" y="300" text-anchor="start">miss: read a page</text>
+  <text class="s" x="752" y="316" text-anchor="start">into a frame</text>
+  <path class="ar" d="M600,248 L600,350" stroke-dasharray="5 4"/>
+  <text class="s" x="588" y="300" text-anchor="end">dirty frame:</text>
+  <text class="s" x="588" y="316" text-anchor="end">write back</text>
+  <text class="n" x="24" y="160" text-anchor="start">Callers</text>
+  <text class="s" x="24" y="178" text-anchor="start">pin(p) → a frame</text>
+  <text class="s" x="24" y="194" text-anchor="start">unpin(p, dirty)</text>
+</svg>

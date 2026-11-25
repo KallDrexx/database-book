@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 936 360" role="img" aria-labelledby="t d">
+  <title id="t">An LRU trace with four frames</title>
+  <desc id="d">Twelve pins of pages 1 2 3 4 1 5 2 1 4 3 5 1 against a four-frame LRU pool. Each column shows the page requested, whether it was a hit or a miss, which page was evicted, and the pool contents ordered from most to least recently used. The totals are 4 hits, 8 misses and 4 evictions.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .w { fill: #FFFFFF; font-weight: 700; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="936" height="360" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">LRU with four frames: hits, misses and evictions</text>
+  <text class="n" x="24" y="90" text-anchor="start">pin</text>
+  <text class="n" x="24" y="128" text-anchor="start">result</text>
+  <text class="n" x="24" y="160" text-anchor="start">evicted</text>
+  <text class="s" x="24" y="196" text-anchor="start">pool, most</text>
+  <text class="s" x="24" y="212" text-anchor="start">recent first</text>
+  <rect x="126" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="153.0" y="87" text-anchor="middle">1</text>
+  <rect x="126" y="108" width="54" height="28" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="n" x="153.0" y="127" text-anchor="middle">miss</text>
+  <text class="s" x="153.0" y="163" text-anchor="middle">–</text>
+  <rect x="126" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="153.0" y="202" text-anchor="middle">1</text>
+  <rect x="126" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="126" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="126" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="192" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="219.0" y="87" text-anchor="middle">2</text>
+  <rect x="192" y="108" width="54" height="28" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="n" x="219.0" y="127" text-anchor="middle">miss</text>
+  <text class="s" x="219.0" y="163" text-anchor="middle">–</text>
+  <rect x="192" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="219.0" y="202" text-anchor="middle">2</text>
+  <rect x="192" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="219.0" y="232" text-anchor="middle">1</text>
+  <rect x="192" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="192" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="258" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="285.0" y="87" text-anchor="middle">3</text>
+  <rect x="258" y="108" width="54" height="28" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="n" x="285.0" y="127" text-anchor="middle">miss</text>
+  <text class="s" x="285.0" y="163" text-anchor="middle">–</text>
+  <rect x="258" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="285.0" y="202" text-anchor="middle">3</text>
+  <rect x="258" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="285.0" y="232" text-anchor="middle">2</text>
+  <rect x="258" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="285.0" y="262" text-anchor="middle">1</text>
+  <rect x="258" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="324" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="351.0" y="87" text-anchor="middle">4</text>
+  <rect x="324" y="108" width="54" height="28" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="n" x="351.0" y="127" text-anchor="middle">miss</text>
+  <text class="s" x="351.0" y="163" text-anchor="middle">–</text>
+  <rect x="324" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="351.0" y="202" text-anchor="middle">4</text>
+  <rect x="324" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="351.0" y="232" text-anchor="middle">3</text>
+  <rect x="324" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="351.0" y="262" text-anchor="middle">2</text>
+  <rect x="324" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="351.0" y="292" text-anchor="middle">1</text>
+  <rect x="390" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="417.0" y="87" text-anchor="middle">1</text>
+  <rect x="390" y="108" width="54" height="28" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="417.0" y="127" text-anchor="middle">hit</text>
+  <text class="s" x="417.0" y="163" text-anchor="middle">–</text>
+  <rect x="390" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="417.0" y="202" text-anchor="middle">1</text>
+  <rect x="390" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="417.0" y="232" text-anchor="middle">4</text>
+  <rect x="390" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="417.0" y="262" text-anchor="middle">3</text>
+  <rect x="390" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="417.0" y="292" text-anchor="middle">2</text>
+  <rect x="456" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="483.0" y="87" text-anchor="middle">5</text>
+  <rect x="456" y="108" width="54" height="28" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="n" x="483.0" y="127" text-anchor="middle">miss</text>
+  <rect x="456" y="144" width="54" height="28" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="m" x="483.0" y="163" text-anchor="middle">2</text>
+  <rect x="456" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="483.0" y="202" text-anchor="middle">5</text>
+  <rect x="456" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="483.0" y="232" text-anchor="middle">1</text>
+  <rect x="456" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="483.0" y="262" text-anchor="middle">4</text>
+  <rect x="456" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="483.0" y="292" text-anchor="middle">3</text>
+  <rect x="522" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="549.0" y="87" text-anchor="middle">2</text>
+  <rect x="522" y="108" width="54" height="28" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="n" x="549.0" y="127" text-anchor="middle">miss</text>
+  <rect x="522" y="144" width="54" height="28" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="m" x="549.0" y="163" text-anchor="middle">3</text>
+  <rect x="522" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="549.0" y="202" text-anchor="middle">2</text>
+  <rect x="522" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="549.0" y="232" text-anchor="middle">5</text>
+  <rect x="522" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="549.0" y="262" text-anchor="middle">1</text>
+  <rect x="522" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="549.0" y="292" text-anchor="middle">4</text>
+  <rect x="588" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="615.0" y="87" text-anchor="middle">1</text>
+  <rect x="588" y="108" width="54" height="28" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="615.0" y="127" text-anchor="middle">hit</text>
+  <text class="s" x="615.0" y="163" text-anchor="middle">–</text>
+  <rect x="588" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="615.0" y="202" text-anchor="middle">1</text>
+  <rect x="588" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="615.0" y="232" text-anchor="middle">2</text>
+  <rect x="588" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="615.0" y="262" text-anchor="middle">5</text>
+  <rect x="588" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="615.0" y="292" text-anchor="middle">4</text>
+  <rect x="654" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="681.0" y="87" text-anchor="middle">4</text>
+  <rect x="654" y="108" width="54" height="28" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="681.0" y="127" text-anchor="middle">hit</text>
+  <text class="s" x="681.0" y="163" text-anchor="middle">–</text>
+  <rect x="654" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="681.0" y="202" text-anchor="middle">4</text>
+  <rect x="654" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="681.0" y="232" text-anchor="middle">1</text>
+  <rect x="654" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="681.0" y="262" text-anchor="middle">2</text>
+  <rect x="654" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="681.0" y="292" text-anchor="middle">5</text>
+  <rect x="720" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="747.0" y="87" text-anchor="middle">3</text>
+  <rect x="720" y="108" width="54" height="28" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="n" x="747.0" y="127" text-anchor="middle">miss</text>
+  <rect x="720" y="144" width="54" height="28" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="m" x="747.0" y="163" text-anchor="middle">5</text>
+  <rect x="720" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="747.0" y="202" text-anchor="middle">3</text>
+  <rect x="720" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="747.0" y="232" text-anchor="middle">4</text>
+  <rect x="720" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="747.0" y="262" text-anchor="middle">1</text>
+  <rect x="720" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="747.0" y="292" text-anchor="middle">2</text>
+  <rect x="786" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="813.0" y="87" text-anchor="middle">5</text>
+  <rect x="786" y="108" width="54" height="28" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="n" x="813.0" y="127" text-anchor="middle">miss</text>
+  <rect x="786" y="144" width="54" height="28" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="m" x="813.0" y="163" text-anchor="middle">2</text>
+  <rect x="786" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="813.0" y="202" text-anchor="middle">5</text>
+  <rect x="786" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="813.0" y="232" text-anchor="middle">3</text>
+  <rect x="786" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="813.0" y="262" text-anchor="middle">4</text>
+  <rect x="786" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="813.0" y="292" text-anchor="middle">1</text>
+  <rect x="852" y="62" width="54" height="38" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="879.0" y="87" text-anchor="middle">1</text>
+  <rect x="852" y="108" width="54" height="28" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="879.0" y="127" text-anchor="middle">hit</text>
+  <text class="s" x="879.0" y="163" text-anchor="middle">–</text>
+  <rect x="852" y="184" width="54" height="26" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="m" x="879.0" y="202" text-anchor="middle">1</text>
+  <rect x="852" y="214" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="879.0" y="232" text-anchor="middle">5</text>
+  <rect x="852" y="244" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="879.0" y="262" text-anchor="middle">3</text>
+  <rect x="852" y="274" width="54" height="26" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="879.0" y="292" text-anchor="middle">4</text>
+  <text class="s" x="24" y="340" text-anchor="start">Totals: 4 hits, 8 misses, 4 evictions. The first four pins fill the frames; after that every miss evicts the bottom (least recently used) page.</text>
+</svg>

@@ -1,0 +1,76 @@
+# Ch 6: the raw .page commands stay coherent with the pool (Project P.2).
+> .page alloc
+OK 1
+> .slot init 1
+OK
+> .slot insert 1 aabbcc
+OK 0
+> .stats reset
+OK
+# the slot layer's changes are still only in the pool; a raw write is exactly one disk write
+> .page write 1 2000 ab
+OK
+@stats disk_writes == 1
+> .page read 1 2000 1
+| ab
+OK
+@stats disk_reads <= 1
+# a later flush must not overwrite the raw write with a stale frame
+> .pool flush
+OK 1
+> .pool clear
+OK 1
+> .page read 1 2000 1
+| ab
+OK
+> .slot get 1 0
+| aabbcc
+OK
+# a raw write to a page that is not cached is seen by the next pool access
+> .page write 1 2002 cd
+OK
+> .slot insert 1 ddee
+OK 1
+> .pool flush
+OK 1
+> .pool clear
+OK 1
+> .page read 1 2000 1
+| ab
+OK
+> .page read 1 2002 1
+| cd
+OK
+> .slot get 1 1
+| ddee
+OK
+# freeing a page that is pinned is refused; freeing a dirty page discards it without a write-back
+> .pool pin 1
+OK
+> .page free 1
+@error io
+> .pool unpin 1 dirty
+OK
+> .stats reset
+OK
+> .page free 1
+OK
+@stats disk_writes <= 2
+@stats dirty_writes == 0
+> .pool flush
+OK 0
+# the freed page comes back zeroed and is not overwritten by the discarded frame
+> .page alloc
+OK 1
+> .pool flush
+OK 0
+> .page read 1 0 8
+| 0000000000000000
+OK
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+> .page read 1 0 8
+| 0000000000000000
+OK

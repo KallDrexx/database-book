@@ -1,0 +1,51 @@
+# Ch 6: the example session of Project P.8, verbatim.
+@flags --pool-size 4 --eviction lru
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .page alloc
+OK 3
+> .page alloc
+OK 4
+> .page alloc
+OK 5
+> .page alloc
+OK 6
+> .stats reset
+OK
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+> .pool pin 2
+OK
+> .pool unpin 2 dirty
+OK
+> .pool pin 3
+OK
+> .pool pin 4
+OK
+# page 1 is the least recently used unpinned frame: evicted
+> .pool pin 5
+OK
+# page 2 is dirty: one disk write, then evicted
+> .pool pin 6
+OK
+# 3, 4, 5 and 6 are all pinned and 1 is gone
+> .pool pin 1
+@error capacity
+@stats disk_reads == 6
+@stats disk_writes == 1
+@stats pool_hits == 0
+@stats pool_misses == 6
+@stats evictions == 2
+@stats dirty_writes == 1
+> .pool unpin 3
+OK
+> .pool unpin 3
+@error name
+> .pool flush
+OK 0
+> .pool clear
+OK 1

@@ -11,7 +11,10 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 |---|---|---|
 | `disk_reads` | ch 3 | pages read from the data file |
 | `disk_writes` | ch 3 | pages written to the data file |
-| `pool_hits`, `pool_misses`, `evictions`, `dirty_writes` | ch 6 | buffer pool counters |
+| `pool_hits` | ch 6 | page accesses served from the buffer pool |
+| `pool_misses` | ch 6 | page accesses that were not in the pool (each is one `disk_read`) |
+| `evictions` | ch 6 | frames that held a page and were reclaimed for another page |
+| `dirty_writes` | ch 6 | write-backs of dirty frames, by eviction, `.pool flush` or `.pool clear` (each is also a `disk_write`) |
 | `heap_reads` | ch 10 | heap fetches caused by index lookups |
 | `temp_pages_written` | ch 16 | pages spilled to `DATA_DIR/tmp/` |
 | `flushes` | ch 20 | WAL flushes |
@@ -60,6 +63,26 @@ No new `.stats` keys; there is still no cache. `P` is the page size, `n` a recor
 | any `.heap` command that returns an error | at most 1 | 0 |
 
 The harness issues one `.heap get` after each start before measuring, so loading the heap's directory may cost extra reads then.
+
+### Counting rules for the buffer pool (ch 6)
+
+`.stats` prints `disk_reads`, `disk_writes`, `pool_hits`, `pool_misses`, `evictions`, `dirty_writes`
+in that order. `.stats reset` zeroes all six. A command that returns an error changes none of them.
+`.slot` and `.heap` go through the pool, so the bounds of chapters 4 and 5 above now hold with the
+pool in place and are usually far lower: a resident page costs no read and a change costs no write until
+the page is evicted, flushed or cleared. Page 0 and the disk manager's own allocation writes bypass the pool.
+
+| Command | `disk_reads` | `disk_writes` |
+|---|---|---|
+| `.pool pin`, hit | 0 | 0 |
+| `.pool pin`, miss | exactly 1 | 1 if a dirty victim is evicted, else 0 |
+| `.pool unpin`, any failing `.pool` command | 0 | 0 |
+| `.pool flush`, `.pool clear` | 0 | one per dirty frame (also counted in `dirty_writes`) |
+| `.page write` | 0 | exactly 1 (a resident frame is updated in memory as well) |
+| `.page read` | at most 1 (0 if resident) | 0 |
+
+For `--eviction lru` every counter of a sequence of `.pool` commands is determined (recency is stamped by
+`pin`, never by `unpin`). For `--eviction clock` the harness checks only the policy-independent bounds in chapter 6, P.7.
 
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)

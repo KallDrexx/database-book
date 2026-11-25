@@ -1,0 +1,121 @@
+# Ch 6: an exact LRU trace (the worked example of Concepts section 4 and Project P.4).
+@flags --pool-size 4 --eviction lru
+> .page alloc
+OK 1
+> .page alloc
+OK 2
+> .page alloc
+OK 3
+> .page alloc
+OK 4
+> .page alloc
+OK 5
+> .page alloc
+OK 6
+> .stats reset
+OK
+# fill the four frames: four misses, no evictions
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+> .pool pin 2
+OK
+> .pool unpin 2
+OK
+> .pool pin 3
+OK
+> .pool unpin 3
+OK
+> .pool pin 4
+OK
+> .pool unpin 4
+OK
+@stats pool_misses == 4
+@stats pool_hits == 0
+@stats evictions == 0
+@stats disk_reads == 4
+@stats disk_writes == 0
+# page 1 is hit and becomes the most recently used; the least recently used is now page 2
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+@stats pool_hits == 1
+# page 5 evicts page 2
+> .pool pin 5
+OK
+> .pool unpin 5
+OK
+@stats pool_misses == 5
+@stats evictions == 1
+# page 2 is gone (miss, evicts page 3); pages 1 and 4 are still resident (two hits)
+> .pool pin 2
+OK
+> .pool unpin 2
+OK
+@stats pool_misses == 6
+@stats evictions == 2
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+> .pool pin 4
+OK
+> .pool unpin 4
+OK
+@stats pool_hits == 3
+@stats pool_misses == 6
+# page 3 was evicted: miss; page 5 (the least recently used) goes
+> .pool pin 3
+OK
+> .pool unpin 3
+OK
+@stats pool_hits == 3
+@stats pool_misses == 7
+@stats evictions == 3
+@stats disk_reads == 7
+@stats dirty_writes == 0
+@stats disk_writes == 0
+# resident, oldest first: 5, 2, 1, 4 became 2, 1, 4, 3; now page 5 misses (evicts 2) and page 1 hits
+> .pool pin 5
+OK
+> .pool unpin 5
+OK
+> .pool pin 1
+OK
+> .pool unpin 1
+OK
+@stats pool_hits == 4
+@stats pool_misses == 8
+@stats evictions == 4
+# hold page 6 pinned and cycle three other pages through the remaining frames: 6 is never the victim
+> .pool pin 6
+OK
+> .pool pin 2
+OK
+> .pool unpin 2
+OK
+> .pool pin 3
+OK
+> .pool unpin 3
+OK
+> .pool pin 4
+OK
+> .pool unpin 4
+OK
+> .pool pin 5
+OK
+> .pool unpin 5
+OK
+> .pool pin 6
+OK
+@stats pool_hits == 5
+@stats pool_misses == 13
+@stats evictions == 9
+> .pool unpin 6
+OK
+> .pool unpin 6
+OK
+> .pool unpin 6
+@error name

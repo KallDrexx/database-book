@@ -106,6 +106,11 @@ and one row line `| <rid>|<hex>` per live record followed by `OK <n> rows` (scan
 `ERR syntax`, then `ERR name` (a RID that names no live record). A heap never answers `ERR capacity`. Chapter 5 gives the
 exact rules.
 
+`.pool` commands answer `OK` (pin, unpin) or `OK <n>` (flush: pages written; clear: frames dropped). Requests are
+classified `ERR syntax`, then `ERR io` (page 0 or a page past the end), then `ERR name` (unpin of a page that is not
+pinned), then `ERR capacity` (pin when every frame is pinned). Chapter 6 gives the exact rules, including how `.page`,
+`.slot` and `.heap` behave with the pool in place.
+
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.
 

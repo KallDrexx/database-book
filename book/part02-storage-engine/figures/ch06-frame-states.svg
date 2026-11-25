@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+  <title id="t">States of a frame</title>
+  <desc id="d">A frame is free, pinned, clean and unpinned, or dirty and unpinned. Pin moves a frame to pinned; the last unpin moves it to clean or dirty depending on the dirty flag; eviction, flush and clear write a dirty frame back and make it clean or free.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .w { fill: #FFFFFF; font-weight: 700; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">A frame moves between four states</text>
+  <rect x="40" y="70" width="190" height="64" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="n" x="135.0" y="98" text-anchor="middle">Free</text>
+  <text class="s" x="135.0" y="118" text-anchor="middle">holds no page</text>
+  <rect x="355" y="70" width="190" height="64" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="3"/>
+  <text class="n" x="450.0" y="98" text-anchor="middle">Pinned (count n)</text>
+  <text class="s" x="450.0" y="118" text-anchor="middle">in use; never evicted</text>
+  <rect x="670" y="70" width="190" height="64" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="765.0" y="98" text-anchor="middle">Clean, unpinned</text>
+  <text class="s" x="765.0" y="118" text-anchor="middle">evictable, matches disk</text>
+  <rect x="355" y="270" width="190" height="64" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="450.0" y="298" text-anchor="middle">Dirty, unpinned</text>
+  <text class="s" x="450.0" y="318" text-anchor="middle">evictable after write-back</text>
+  <circle cx="535" cy="282" r="9" fill="#B45309"/>
+  <text class="w" x="535" y="286" text-anchor="middle">D</text>
+  <path class="ar" d="M230,102 L355,102"/>
+  <text class="s" x="292" y="92" text-anchor="middle">pin (miss)</text>
+  <path class="ar" d="M545,88 L670,88"/>
+  <text class="s" x="607" y="80" text-anchor="middle">last unpin</text>
+  <path class="ar" d="M670,118 L545,118"/>
+  <text class="s" x="607" y="136" text-anchor="middle">pin (hit)</text>
+  <path class="ar" d="M800,70 L800,50 L130,50 L130,70"/>
+  <text class="s" x="465" y="44" text-anchor="middle">evict (no write needed) or clear</text>
+  <path class="ar" d="M430,134 L430,270"/>
+  <text class="s" x="420" y="205" text-anchor="end">last unpin(dirty)</text>
+  <path class="ar" d="M470,270 L470,134"/>
+  <text class="s" x="480" y="205" text-anchor="start">pin (hit): stays dirty</text>
+  <path class="ar" d="M545,302 L765,302 L765,134"/>
+  <text class="s" x="655" y="296" text-anchor="middle">flush: write back, now clean</text>
+  <path class="ar" d="M355,302 L130,302 L130,134"/>
+  <text class="s" x="240" y="296" text-anchor="middle">evict or clear: write back, free</text>
+  <text class="s" x="24" y="362" text-anchor="start">Pinned frames also carry a dirty flag: unpin(dirty) sets it, and only a write-back clears it.</text>
+  <text class="s" x="24" y="380" text-anchor="start">A pinned dirty frame is written by flush but stays pinned.</text>
+</svg>

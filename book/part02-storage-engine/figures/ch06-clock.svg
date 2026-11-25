@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-labelledby="t d">
+  <title id="t">The Clock policy sweeping six frames</title>
+  <desc id="d">Left: six frames in a circle with their reference bits, hand at frame 1, and frame 2 pinned. Right: after a miss the hand sweeps: frame 1 has its bit cleared, the pinned frame 2 is skipped, frame 3 has bit 0 and is the victim. The new page takes frame 3 with bit 1, and the hand rests at frame 4.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .w { fill: #FFFFFF; font-weight: 700; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="960" height="520" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32">Clock: second chances with one bit per frame</text>
+  <text class="n" x="240" y="78" text-anchor="middle">(a) pin(11) misses; the hand starts at frame 1</text>
+  <rect x="194.0" y="110.0" width="92" height="60" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="ms" x="240.0" y="130.0" text-anchor="middle">F0</text>
+  <text class="m" x="240.0" y="148.0" text-anchor="middle">page 9</text>
+  <text class="s" x="240.0" y="164.0" text-anchor="middle">ref=1</text>
+  <rect x="323.9038105676658" y="185.0" width="92" height="60" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="ms" x="369.9038105676658" y="205.0" text-anchor="middle">F1</text>
+  <text class="m" x="369.9038105676658" y="223.0" text-anchor="middle">page 4</text>
+  <text class="s" x="369.9038105676658" y="239.0" text-anchor="middle">ref=1</text>
+  <rect x="323.9038105676658" y="335.0" width="92" height="60" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="3"/>
+  <text class="ms" x="369.9038105676658" y="355.0" text-anchor="middle">F2</text>
+  <text class="m" x="369.9038105676658" y="373.0" text-anchor="middle">page 7</text>
+  <text class="s" x="369.9038105676658" y="389.0" text-anchor="middle">ref=1  pin 1</text>
+  <rect x="194.0" y="410.0" width="92" height="60" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="ms" x="240.0" y="430.0" text-anchor="middle">F3</text>
+  <text class="m" x="240.0" y="448.0" text-anchor="middle">page 2</text>
+  <text class="s" x="240.0" y="464.0" text-anchor="middle">ref=0</text>
+  <rect x="64.09618943233423" y="335.00000000000006" width="92" height="60" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="ms" x="110.09618943233423" y="355.00000000000006" text-anchor="middle">F4</text>
+  <text class="m" x="110.09618943233423" y="373.00000000000006" text-anchor="middle">page 5</text>
+  <text class="s" x="110.09618943233423" y="389.00000000000006" text-anchor="middle">ref=1</text>
+  <rect x="64.0961894323342" y="185.0" width="92" height="60" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="ms" x="110.0961894323342" y="205.0" text-anchor="middle">F5</text>
+  <text class="m" x="110.0961894323342" y="223.0" text-anchor="middle">page 8</text>
+  <text class="s" x="110.0961894323342" y="239.0" text-anchor="middle">ref=1</text>
+  <path class="ar" d="M240,290 L313,248" stroke="#B8860B" style="stroke-width:3"/>
+  <text class="n" x="240" y="295" text-anchor="middle">hand</text>
+  <text class="n" x="720" y="78" text-anchor="middle">(b) frame 3 was the victim; page 11 has ref=1</text>
+  <rect x="674.0" y="110.0" width="92" height="60" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="ms" x="720.0" y="130.0" text-anchor="middle">F0</text>
+  <text class="m" x="720.0" y="148.0" text-anchor="middle">page 9</text>
+  <text class="s" x="720.0" y="164.0" text-anchor="middle">ref=1</text>
+  <rect x="803.9038105676658" y="185.0" width="92" height="60" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="ms" x="849.9038105676658" y="205.0" text-anchor="middle">F1</text>
+  <text class="m" x="849.9038105676658" y="223.0" text-anchor="middle">page 4</text>
+  <text class="s" x="849.9038105676658" y="239.0" text-anchor="middle">ref=0</text>
+  <rect x="803.9038105676658" y="335.0" width="92" height="60" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="3"/>
+  <text class="ms" x="849.9038105676658" y="355.0" text-anchor="middle">F2</text>
+  <text class="m" x="849.9038105676658" y="373.0" text-anchor="middle">page 7</text>
+  <text class="s" x="849.9038105676658" y="389.0" text-anchor="middle">ref=1  pin 1</text>
+  <rect x="674.0" y="410.0" width="92" height="60" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="ms" x="720.0" y="430.0" text-anchor="middle">F3</text>
+  <text class="m" x="720.0" y="448.0" text-anchor="middle">page 11</text>
+  <text class="s" x="720.0" y="464.0" text-anchor="middle">ref=1</text>
+  <rect x="544.0961894323342" y="335.00000000000006" width="92" height="60" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="ms" x="590.0961894323342" y="355.00000000000006" text-anchor="middle">F4</text>
+  <text class="m" x="590.0961894323342" y="373.00000000000006" text-anchor="middle">page 5</text>
+  <text class="s" x="590.0961894323342" y="389.00000000000006" text-anchor="middle">ref=1</text>
+  <rect x="544.0961894323342" y="185.0" width="92" height="60" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="ms" x="590.0961894323342" y="205.0" text-anchor="middle">F5</text>
+  <text class="m" x="590.0961894323342" y="223.0" text-anchor="middle">page 8</text>
+  <text class="s" x="590.0961894323342" y="239.0" text-anchor="middle">ref=1</text>
+  <path class="ar" d="M720,290 L647,332" stroke="#B8860B" style="stroke-width:3"/>
+  <text class="n" x="720" y="295" text-anchor="middle">hand</text>
+  <text class="s" x="480" y="500" text-anchor="middle">Sweep: ref=1 → clear it and move on; pinned → skip; ref=0 and unpinned → victim. The hand then rests on the next frame.</text>
+</svg>

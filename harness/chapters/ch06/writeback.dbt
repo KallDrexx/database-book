@@ -1,0 +1,46 @@
+# Ch 6: the slot layer goes through the pool; writes are deferred until flush (Project P.2, P.6).
+> .page alloc
+OK 1
+> .slot init 1
+OK
+> .stats reset
+OK
+> .slot insert 1 aabbcc
+OK 0
+> .slot insert 1 ddeeff
+OK 1
+> .slot update 1 0 0102030405
+OK
+> .slot get 1 0
+| 0102030405
+OK
+> .slot delete 1 1
+OK
+> .slot compact 1
+OK
+# ten commands on one resident page: no disk read, no disk write
+@stats disk_reads == 0
+@stats disk_writes == 0
+@stats pool_misses == 0
+@stats pool_hits >= 6
+# flush writes the dirty page once, and the data survives a crash (kill -9) after flush
+> .pool flush
+OK 1
+@stats disk_writes == 1
+@stats dirty_writes == 1
+@crash
+> .slot get 1 0
+| 0102030405
+OK
+> .slot get 1 1
+@error name
+# a graceful restart flushes by itself
+> .slot insert 1 99
+OK 1
+@restart
+> .slot get 1 1
+| 99
+OK
+> .slot get 1 0
+| 0102030405
+OK
