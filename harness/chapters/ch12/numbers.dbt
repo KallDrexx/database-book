@@ -1,0 +1,176 @@
+# Ch 12: numeric literals (Concepts 4). Tokens carry the text as written; the value is read later.
+
+
+# integers
+> .tokens 0
+| INTEGER 0
+| EOF
+OK
+> .tokens 42
+| INTEGER 42
+| EOF
+OK
+> .tokens 007
+| INTEGER 007
+| EOF
+OK
+> .tokens 123456789012345678901234567890
+| INTEGER 123456789012345678901234567890
+| EOF
+OK
+> .tokens 9223372036854775808
+| INTEGER 9223372036854775808
+| EOF
+OK
+
+# reals: every shape the grammar allows
+> .tokens 1.
+| REAL 1.
+| EOF
+OK
+> .tokens .5
+| REAL .5
+| EOF
+OK
+> .tokens 1.5
+| REAL 1.5
+| EOF
+OK
+> .tokens 0.0
+| REAL 0.0
+| EOF
+OK
+> .tokens 00.50
+| REAL 00.50
+| EOF
+OK
+> .tokens 1e3
+| REAL 1e3
+| EOF
+OK
+> .tokens 1E3
+| REAL 1E3
+| EOF
+OK
+> .tokens 1e-3
+| REAL 1e-3
+| EOF
+OK
+> .tokens 1e+3
+| REAL 1e+3
+| EOF
+OK
+> .tokens 1.5e-3
+| REAL 1.5e-3
+| EOF
+OK
+> .tokens .5e2
+| REAL .5e2
+| EOF
+OK
+> .tokens 1.e2
+| REAL 1.e2
+| EOF
+OK
+> .tokens 1.E+2
+| REAL 1.E+2
+| EOF
+OK
+> .tokens .0
+| REAL .0
+| EOF
+OK
+> .tokens 5.e0
+| REAL 5.e0
+| EOF
+OK
+
+# longest match: where one number ends and the next token starts
+> .tokens 1 .5
+| INTEGER 1
+| REAL .5
+| EOF
+OK
+> .tokens 1..2
+| REAL 1.
+| REAL .2
+| EOF
+OK
+> .tokens 1.2.3
+| REAL 1.2
+| REAL .3
+| EOF
+OK
+> .tokens a.5
+| IDENT a
+| REAL .5
+| EOF
+OK
+> .tokens 1,2
+| INTEGER 1
+| PUNCT ,
+| INTEGER 2
+| EOF
+OK
+> .tokens (1)
+| PUNCT (
+| INTEGER 1
+| PUNCT )
+| EOF
+OK
+> .tokens 5%2
+| INTEGER 5
+| OP %
+| INTEGER 2
+| EOF
+OK
+> .tokens 1-2
+| INTEGER 1
+| OP -
+| INTEGER 2
+| EOF
+OK
+> .tokens -5
+| OP -
+| INTEGER 5
+| EOF
+OK
+> .tokens - 5
+| OP -
+| INTEGER 5
+| EOF
+OK
+> .tokens 1+-2
+| INTEGER 1
+| OP +
+| OP -
+| INTEGER 2
+| EOF
+OK
+> .tokens 12 34
+| INTEGER 12
+| INTEGER 34
+| EOF
+OK
+> .tokens 1.5.
+| REAL 1.5
+| PUNCT .
+| EOF
+OK
+> .tokens 1 . 5
+| INTEGER 1
+| PUNCT .
+| INTEGER 5
+| EOF
+OK
+> .tokens x1 y.5 .5 z1
+| IDENT x1
+| IDENT y
+| REAL .5
+| REAL .5
+| IDENT z1
+| EOF
+OK
+> .tokens 1e5e5
+@error syntax
+@at 1:1

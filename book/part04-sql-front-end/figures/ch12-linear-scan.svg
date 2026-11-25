@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" role="img" aria-labelledby="t d">
+  <title id="t">One cursor versus a rescan per token</title>
+  <desc id="d">Two bar charts over eight tokens. On the left a scanner that keeps one cursor does work proportional to the length of each token, so every bar is short and the total is the length of the input. On the right a scanner that recomputes its position from the start of the text for every token does work that grows with each token, giving a staircase whose total is quadratic.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="360" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Linear time: the cursor never moves left</text>
+  <text class="n" x="40" y="62" text-anchor="start">one cursor: total work = n</text>
+  <rect x="90" y="80" width="24" height="22" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="82" y="96" text-anchor="end">tok 1</text>
+  <rect x="90" y="110" width="24" height="22" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="82" y="126" text-anchor="end">tok 2</text>
+  <rect x="90" y="140" width="24" height="22" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="82" y="156" text-anchor="end">tok 3</text>
+  <rect x="90" y="170" width="24" height="22" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="82" y="186" text-anchor="end">tok 4</text>
+  <rect x="90" y="200" width="24" height="22" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="82" y="216" text-anchor="end">tok 5</text>
+  <rect x="90" y="230" width="24" height="22" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="82" y="246" text-anchor="end">tok 6</text>
+  <rect x="90" y="260" width="24" height="22" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="82" y="276" text-anchor="end">tok 7</text>
+  <rect x="90" y="290" width="24" height="22" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="ms" x="82" y="306" text-anchor="end">tok 8</text>
+  <line x1="90" y1="76" x2="90" y2="324" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="n" x="450" y="62" text-anchor="start">rescan from the start: total about n^2 / 2</text>
+  <rect x="500" y="80" width="24" height="22" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+  <text class="ms" x="492" y="96" text-anchor="end">tok 1</text>
+  <rect x="500" y="110" width="48" height="22" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+  <text class="ms" x="492" y="126" text-anchor="end">tok 2</text>
+  <rect x="500" y="140" width="72" height="22" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+  <text class="ms" x="492" y="156" text-anchor="end">tok 3</text>
+  <rect x="500" y="170" width="96" height="22" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+  <text class="ms" x="492" y="186" text-anchor="end">tok 4</text>
+  <rect x="500" y="200" width="120" height="22" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+  <text class="ms" x="492" y="216" text-anchor="end">tok 5</text>
+  <rect x="500" y="230" width="144" height="22" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+  <text class="ms" x="492" y="246" text-anchor="end">tok 6</text>
+  <rect x="500" y="260" width="168" height="22" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+  <text class="ms" x="492" y="276" text-anchor="end">tok 7</text>
+  <rect x="500" y="290" width="192" height="22" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+  <text class="ms" x="492" y="306" text-anchor="end">tok 8</text>
+  <line x1="500" y1="76" x2="500" y2="324" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="s" x="90" y="342" text-anchor="start">Each bar is the work to produce one token; the total is the area.</text>
+  <text class="s" x="500" y="342" text-anchor="start">A statement 1,000 times longer costs 10^6 times more.</text>
+</svg>

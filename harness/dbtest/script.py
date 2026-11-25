@@ -21,6 +21,7 @@ class Step:
         self.rows = []            # expected '| ' rows (parsed cells)
         self.status = None        # expected status line text
         self.rowsort = kw.get("rowsort", False)
+        self.at = None            # expected "line:col" at the end of an ERR message (chapter 12)
         self.async_rows = {}      # session -> expected rows
         self.async_status = {}    # session -> expected status
 
@@ -56,6 +57,11 @@ def parse(text, name="<script>"):
             elif word == "@error":
                 _need(cur, where, word)
                 cur.status = "ERR " + rest
+            elif word == "@at":
+                _need(cur, where, word)
+                if not re.fullmatch(r"[0-9]+:[0-9]+", rest):
+                    raise ScriptError("%s: @at needs '<line>:<col>'" % where)
+                cur.at = rest
             elif word == "@expect-wait":
                 _need(cur, where, word)
                 cur.status = "WAIT"
@@ -128,6 +134,10 @@ def _run_cmd(st, db, name):
             raise _fail(st, name, "command did not succeed", "OK", r.status)
     elif not A.status_matches(st.status, r.status):
         raise _fail(st, name, "status mismatch", st.status, r.status)
+    if st.at is not None:
+        m = re.search(r" at ([0-9]+:[0-9]+)$", r.status)
+        if r.kind != "ERR" or not m or m.group(1) != st.at:
+            raise _fail(st, name, "error position differs", "... at " + st.at, r.status)
     if r.kind == "OK":
         act = r.cells()
         if not A.rows_equal(st.rows, act, st.rowsort):

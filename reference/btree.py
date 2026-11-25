@@ -198,6 +198,8 @@ class Tree:
                     self.mgr.set_root(self)
                     self.pool.free(nd.pid)
                     self.mgr.cache.pop(nd.pid, None)
+                elif nd.size() > ps:                        # a longer separator overflowed the root
+                    self._grow(nd, path)
                 else:
                     self.store(nd)
                 return True

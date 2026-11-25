@@ -1,0 +1,236 @@
+# Ch 12: keywords and identifiers (Concepts 3, P.3). Keywords print in capitals; unquoted identifiers
+# print in lower case; quoted identifiers keep their case and may spell a keyword.
+
+
+# keywords in any case
+> .tokens SELECT
+| KEYWORD SELECT
+| EOF
+OK
+> .tokens select
+| KEYWORD SELECT
+| EOF
+OK
+> .tokens SeLeCt
+| KEYWORD SELECT
+| EOF
+OK
+> .tokens from Where gRoUp BY
+| KEYWORD FROM
+| KEYWORD WHERE
+| KEYWORD GROUP
+| KEYWORD BY
+| EOF
+OK
+> .tokens NOT NULL
+| KEYWORD NOT
+| KEYWORD NULL
+| EOF
+OK
+> .tokens primary KEY
+| KEYWORD PRIMARY
+| KEYWORD KEY
+| EOF
+OK
+> .tokens USING btree
+| KEYWORD USING
+| KEYWORD BTREE
+| EOF
+OK
+> .tokens USING HASH
+| KEYWORD USING
+| KEYWORD HASH
+| EOF
+OK
+> .tokens integer REAL text Boolean
+| KEYWORD INTEGER
+| KEYWORD REAL
+| KEYWORD TEXT
+| KEYWORD BOOLEAN
+| EOF
+OK
+> .tokens true FALSE null
+| KEYWORD TRUE
+| KEYWORD FALSE
+| KEYWORD NULL
+| EOF
+OK
+
+# unquoted identifiers are folded to lower case
+> .tokens users
+| IDENT users
+| EOF
+OK
+> .tokens Users
+| IDENT users
+| EOF
+OK
+> .tokens USERS
+| IDENT users
+| EOF
+OK
+> .tokens _x
+| IDENT _x
+| EOF
+OK
+> .tokens a1_b2
+| IDENT a1_b2
+| EOF
+OK
+> .tokens x
+| IDENT x
+| EOF
+OK
+> .tokens __
+| IDENT __
+| EOF
+OK
+> .tokens ByoDB
+| IDENT byodb
+| EOF
+OK
+
+# words that only contain or start with a keyword are identifiers
+> .tokens selects
+| IDENT selects
+| EOF
+OK
+> .tokens select1
+| IDENT select1
+| EOF
+OK
+> .tokens _select
+| IDENT _select
+| EOF
+OK
+> .tokens fromage
+| IDENT fromage
+| EOF
+OK
+> .tokens t_from
+| IDENT t_from
+| EOF
+OK
+> .tokens intO_
+| IDENT into_
+| EOF
+OK
+> .tokens nullx
+| IDENT nullx
+| EOF
+OK
+> .tokens Table_1
+| IDENT table_1
+| EOF
+OK
+
+# function names are not keywords
+> .tokens count sum min max avg
+| IDENT count
+| IDENT sum
+| IDENT min
+| IDENT max
+| IDENT avg
+| EOF
+OK
+> .tokens COUNT(*)
+| IDENT count
+| PUNCT (
+| OP *
+| PUNCT )
+| EOF
+OK
+
+# quoted identifiers keep case, spelling and punctuation
+> .tokens "Users"
+| IDENT Users
+| EOF
+OK
+> .tokens "select"
+| IDENT select
+| EOF
+OK
+> .tokens "has space"
+| IDENT has space
+| EOF
+OK
+> .tokens "say ""hi"""
+| IDENT say "hi"
+| EOF
+OK
+> .tokens "a|b"
+| IDENT a\|b
+| EOF
+OK
+> .tokens "日本語"
+| IDENT 日本語
+| EOF
+OK
+> .tokens "x.y"
+| IDENT x.y
+| EOF
+OK
+> .tokens "1abc"
+| IDENT 1abc
+| EOF
+OK
+> .tokens "--no comment"
+| IDENT --no comment
+| EOF
+OK
+> .tokens "/* no */"
+| IDENT /* no */
+| EOF
+OK
+> .tokens "it's"
+| IDENT it's
+| EOF
+OK
+> .tokens """"
+| IDENT "
+| EOF
+OK
+> .tokens "A"."Col"
+| IDENT A
+| PUNCT .
+| IDENT Col
+| EOF
+OK
+> .tokens "a""b" "c"
+| IDENT a"b
+| IDENT c
+| EOF
+OK
+
+# dots and stars belong to the parser
+> .tokens a.b
+| IDENT a
+| PUNCT .
+| IDENT b
+| EOF
+OK
+> .tokens t.*
+| IDENT t
+| PUNCT .
+| OP *
+| EOF
+OK
+> .tokens a . b
+| IDENT a
+| PUNCT .
+| IDENT b
+| EOF
+OK
+> .tokens a.b.c
+| IDENT a
+| PUNCT .
+| IDENT b
+| PUNCT .
+| IDENT c
+| EOF
+OK
+
+# empty and blank input
+> .tokens
+| EOF
+OK

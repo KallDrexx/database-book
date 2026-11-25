@@ -12,6 +12,7 @@ Chapter 8: B+trees (.btree create|insert|get|stats|check).
 Chapter 9: B+tree delete, range scans, bulk loading (.btree delete|range|bulkload).
 Chapter 10: table indexes (:pk columns, .index create|drop|stats, .lookup, .delete, .update, heap_reads).
 Chapter 11: extendible hashing (.hash create|insert|get|delete|stats, .index create ... hash).
+Chapter 12: SQL tokenizer (.tokens).
 """
 import argparse
 import os
@@ -29,6 +30,7 @@ import catalog as catmod  # noqa: E402
 import btree as btmod  # noqa: E402
 import index as ixmod  # noqa: E402
 import hashidx as hashmod  # noqa: E402
+import tokenizer  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -116,6 +118,8 @@ class Server:
             except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
+        if name == ".tokens":
+            return self.cmd_tokens(rest if sep else "")
         if name in self.CODEC_COMMANDS:
             try:
                 rows = getattr(self, self.CODEC_COMMANDS[name])(rest if sep else "")
@@ -123,6 +127,14 @@ class Server:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, "OK")
         return self.syntax("unknown command: %s" % name[:60])
+
+    def cmd_tokens(self, rest):
+        text = re.sub(r"\\([n\\])", lambda m: "\n" if m.group(1) == "n" else "\\", rest)
+        try:
+            toks = tokenizer.tokenize(text)
+        except tokenizer.TokenError as e:
+            return self.emit("ERR syntax: %s" % e)
+        self.emit(*["| " + escape("EOF" if t[0] == "EOF" else "%s %s" % t) for t in toks], "OK")
 
     CODEC_COMMANDS = {".encode": "cmd_encode", ".decode": "cmd_decode",
                       ".encode_row": "cmd_encode_row", ".decode_row": "cmd_decode_row",

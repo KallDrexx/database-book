@@ -42,6 +42,7 @@ the rules; this file fixes the concrete values.)
 | Locks / waits / deadlock edges | `#F6D9D5` | `#C0392B` | red |
 | Transactions / sessions / snapshots | `#E1E6EA` | `#5D6D7E` | slate |
 | Replicas / network links | `#DDE1F5` | `#3F51B5` | indigo; primary has a thicker stroke |
+| SQL text, tokens, syntax trees (front end) | `#EAF0C8` | `#7F8F1F` | olive; one color for the text and everything derived from it before planning |
 | Plan operators | `#D7EEF8` | `#0277BD` | sky blue; saturated, so it stays distinct from pages |
 | Neutral / unspecified layer | `#EEF2F6` | `#7A8794` | gray |
 | **Highlight: current layer** | `#FFD54A` | `#B8860B` | reserved; used for nothing else |

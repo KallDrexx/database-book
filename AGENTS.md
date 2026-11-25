@@ -223,7 +223,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 12 — Tokenizing SQL
 - **Concept:** Lexical analysis: keywords versus identifiers (case rules, quoted identifiers), numeric and string literals (`''` escapes), operators, comments (`--`, `/* */`), position tracking for error messages.
-- **Reader builds:** A tokenizer. Meta-command: `.tokens <sql>` prints one token per line in the Appendix A format (`KEYWORD SELECT`, `IDENT users`, `INTEGER 42`, `STRING it's`, `OP <=`, `PUNCT (`, ...), ending with `EOF`.
+- **Reader builds:** A tokenizer. Meta-command: `.tokens <sql>` prints one token per line in the Appendix A format (`KEYWORD SELECT`, `IDENT users`, `INTEGER 42`, `STRING it's`, `OP <=`, `PUNCT (`, ...), ending with `EOF`. Identifiers are folded to lower case, keywords printed in capitals, number tokens keep their source text, and `.tokens` decodes `\n` and `\\` in its argument so that tests can send multi-line input.
 - **Performance focus:** Single-pass, linear-time lexing; avoiding substring copies; keyword lookup (perfect hash or switch versus map).
 - **Validation:** `--chapter 12`. Checks: golden token streams for about 150 inputs, including case-folding, quoted identifiers, escaped quotes, real-number forms (`1.`, `.5`, `1e-3`), comments in odd places, and multi-character operators; unterminated strings or comments → `ERR syntax: ... at <line>:<col>` with the correct position; a 1 MB statement tokenizes within the generous timeout (a linearity check).
 
@@ -398,7 +398,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 8–9 | `.btree create\|insert\|get\|delete\|range\|bulkload\|stats\|check ...` |
 | 10 | `.index create <name> <t> <cols> [unique] [hash]\|drop <name>\|stats <name>`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>`; `.table create` accepts `<col>:<TYPE>:pk` |
 | 11 | `.hash create <name> <TYPE>\|insert <name> <key> <value>\|get <name> <key>\|delete <name> <key>\|stats <name>`; `.index create ... [unique] [hash]` (words in either order); `.lookup` on a hash index needs every column |
-| 12 | `.tokens <sql>` |
+| 12 | `.tokens <sql>` (argument escapes `\\` and `\n`; one row `KIND text` per token, then `EOF`; errors `ERR syntax: ... at <line>:<col>`) |
 | 13 | `.ast <sql>` |
 | 14 | `.bind <sql>` |
 | 17 | `.set join nested\|block\|index\|hash\|auto` |

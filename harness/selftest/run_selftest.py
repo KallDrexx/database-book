@@ -41,6 +41,8 @@ def unit():
         check("@flags after a command is rejected", True)
     check("@stats accepts a REAL bound",
           script.parse("> .ping\nOK pong\n@stats hit_ratio >= 0.5\n")[1][-1].args[2] == 0.5)
+    check("@at records an error position",
+          script.parse("> .tokens 'x\n@error syntax\n@at 1:8\n")[1][-1].at == "1:8")
 
 
 def run_fixture(path):

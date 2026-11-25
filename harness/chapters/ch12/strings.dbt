@@ -1,0 +1,153 @@
+# Ch 12: string literals (Concepts 5). The token text is the value: the quotes are gone and '' is one quote.
+# In a .tokens argument, \n is a newline and \\ is one backslash; in an output row, the same two escapes
+# apply, and | becomes \|.
+
+> .tokens ''
+| STRING 
+| EOF
+OK
+> .tokens 'abc'
+| STRING abc
+| EOF
+OK
+> .tokens 'it''s'
+| STRING it's
+| EOF
+OK
+> .tokens ''''
+| STRING '
+| EOF
+OK
+> .tokens ''''''
+| STRING ''
+| EOF
+OK
+> .tokens 'a''b''c'
+| STRING a'b'c
+| EOF
+OK
+> .tokens 'a b'
+| STRING a b
+| EOF
+OK
+> .tokens '  spaces  '
+| STRING   spaces  
+| EOF
+OK
+> .tokens 'select'
+| STRING select
+| EOF
+OK
+> .tokens 'x' 'y'
+| STRING x
+| STRING y
+| EOF
+OK
+> .tokens 'x''y'
+| STRING x'y
+| EOF
+OK
+> .tokens 'x'y
+| STRING x
+| IDENT y
+| EOF
+OK
+> .tokens 'x'/'y'
+| STRING x
+| OP /
+| STRING y
+| EOF
+OK
+> .tokens 'a|b'
+| STRING a\|b
+| EOF
+OK
+> .tokens '|'
+| STRING \|
+| EOF
+OK
+> .tokens '||'
+| STRING \|\|
+| EOF
+OK
+> .tokens 'a,b;c(d)'
+| STRING a,b;c(d)
+| EOF
+OK
+> .tokens '-- not a comment'
+| STRING -- not a comment
+| EOF
+OK
+> .tokens '/* not one */'
+| STRING /* not one */
+| EOF
+OK
+> .tokens '日本語 é'
+| STRING 日本語 é
+| EOF
+OK
+> .tokens '🙂'
+| STRING 🙂
+| EOF
+OK
+
+# backslashes: nothing in SQL strings is special, the protocol only escapes it
+> .tokens 'a\\b'
+| STRING a\\b
+| EOF
+OK
+> .tokens '\\N'
+| STRING \\N
+| EOF
+OK
+> .tokens '\\\\'
+| STRING \\\\
+| EOF
+OK
+> .tokens '\x'
+| STRING \\x
+| EOF
+OK
+> .tokens '\N'
+| STRING \\N
+| EOF
+OK
+> .tokens '\\n'
+| STRING \\n
+| EOF
+OK
+
+# newlines inside a string are kept
+> .tokens 'line\nbreak'
+| STRING line\nbreak
+| EOF
+OK
+> .tokens '\n'
+| STRING \n
+| EOF
+OK
+> .tokens 'a\n\nb'
+| STRING a\n\nb
+| EOF
+OK
+> .tokens x 'a\nb' y
+| IDENT x
+| STRING a\nb
+| IDENT y
+| EOF
+OK
+
+# a quote right after a string starts the next one
+> .tokens 'a''' 'b'
+| STRING a'
+| STRING b
+| EOF
+OK
+> .tokens '''a'
+| STRING 'a
+| EOF
+OK
+> .tokens 'a'''
+| STRING a'
+| EOF
+OK

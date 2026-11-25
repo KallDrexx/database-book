@@ -106,9 +106,9 @@ class DB:
                 chunk = stream.read1(65536) if hasattr(stream, "read1") else stream.read(4096)
                 if not chunk:
                     break
-                buf += chunk
-                while b"\n" in buf:
-                    line, buf = buf.split(b"\n", 1)
+                parts = (buf + chunk).split(b"\n")
+                buf = parts.pop()      # the unfinished last line (linear time per chunk)
+                for line in parts:
                     q.put(line.decode("utf-8", "replace").rstrip("\r"))
         except Exception:
             pass

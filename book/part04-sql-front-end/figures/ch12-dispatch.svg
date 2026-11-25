@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" role="img" aria-labelledby="t d">
+  <title id="t">Choosing the scanner from the first character</title>
+  <desc id="d">A table. The next unread character decides which scanner runs: white space is skipped; two dashes start a line comment and slash-star starts a block comment, both skipped; a letter or underscore starts a word that becomes a keyword or identifier; a digit, or a dot followed by a digit, starts a number; a single quote starts a string; a double quote starts a quoted identifier; parentheses, comma, semicolon and dot are punctuation; the remaining operator characters start an operator; anything else is a syntax error.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="560" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">One look at the next character picks the scanner</text>
+  <text class="n" x="40" y="70" text-anchor="start">next character</text>
+  <text class="n" x="330" y="70" text-anchor="start">scanner</text>
+  <text class="n" x="650" y="70" text-anchor="start">emits</text>
+  <rect x="24" y="84" width="270" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="159.0" y="107.0" text-anchor="middle">space  tab  CR  LF</text>
+  <path class="ar" d="M294,102 L318,102"/>
+  <rect x="320" y="84" width="290" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text x="465.0" y="107.0" text-anchor="middle">skip white space</text>
+  <path class="ar" d="M610,102 L634,102"/>
+  <rect x="636" y="84" width="240" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="756.0" y="107.0" text-anchor="middle">no token</text>
+  <rect x="24" y="128" width="270" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="159.0" y="151.0" text-anchor="middle">--</text>
+  <path class="ar" d="M294,146 L318,146"/>
+  <rect x="320" y="128" width="290" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text x="465.0" y="151.0" text-anchor="middle">skip to end of line</text>
+  <path class="ar" d="M610,146 L634,146"/>
+  <rect x="636" y="128" width="240" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="756.0" y="151.0" text-anchor="middle">no token</text>
+  <rect x="24" y="172" width="270" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="159.0" y="195.0" text-anchor="middle">/*</text>
+  <path class="ar" d="M294,190 L318,190"/>
+  <rect x="320" y="172" width="290" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text x="465.0" y="195.0" text-anchor="middle">skip to the next */</text>
+  <path class="ar" d="M610,190 L634,190"/>
+  <rect x="636" y="172" width="240" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="756.0" y="195.0" text-anchor="middle">no token</text>
+  <rect x="24" y="216" width="270" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="159.0" y="239.0" text-anchor="middle">A-Z  a-z  _</text>
+  <path class="ar" d="M294,234 L318,234"/>
+  <rect x="320" y="216" width="290" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text x="465.0" y="239.0" text-anchor="middle">word, then look it up</text>
+  <path class="ar" d="M610,234 L634,234"/>
+  <rect x="636" y="216" width="240" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="756.0" y="239.0" text-anchor="middle">KEYWORD or IDENT</text>
+  <rect x="24" y="260" width="270" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="159.0" y="283.0" text-anchor="middle">0-9   or  .  then 0-9</text>
+  <path class="ar" d="M294,278 L318,278"/>
+  <rect x="320" y="260" width="290" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text x="465.0" y="283.0" text-anchor="middle">number (finite automaton)</text>
+  <path class="ar" d="M610,278 L634,278"/>
+  <rect x="636" y="260" width="240" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="756.0" y="283.0" text-anchor="middle">INTEGER or REAL</text>
+  <rect x="24" y="304" width="270" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="159.0" y="327.0" text-anchor="middle">'</text>
+  <path class="ar" d="M294,322 L318,322"/>
+  <rect x="320" y="304" width="290" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text x="465.0" y="327.0" text-anchor="middle">string, '' is one quote</text>
+  <path class="ar" d="M610,322 L634,322"/>
+  <rect x="636" y="304" width="240" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="756.0" y="327.0" text-anchor="middle">STRING</text>
+  <rect x="24" y="348" width="270" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="159.0" y="371.0" text-anchor="middle">"</text>
+  <path class="ar" d="M294,366 L318,366"/>
+  <rect x="320" y="348" width="290" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text x="465.0" y="371.0" text-anchor="middle">quoted name, "" is one quote</text>
+  <path class="ar" d="M610,366 L634,366"/>
+  <rect x="636" y="348" width="240" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="756.0" y="371.0" text-anchor="middle">IDENT</text>
+  <rect x="24" y="392" width="270" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="159.0" y="415.0" text-anchor="middle">(  )  ,  ;  .</text>
+  <path class="ar" d="M294,410 L318,410"/>
+  <rect x="320" y="392" width="290" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text x="465.0" y="415.0" text-anchor="middle">one character</text>
+  <path class="ar" d="M610,410 L634,410"/>
+  <rect x="636" y="392" width="240" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="756.0" y="415.0" text-anchor="middle">PUNCT</text>
+  <rect x="24" y="436" width="270" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="159.0" y="459.0" text-anchor="middle">&lt;  &gt;  =  !  +  -  *  /  %</text>
+  <path class="ar" d="M294,454 L318,454"/>
+  <rect x="320" y="436" width="290" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text x="465.0" y="459.0" text-anchor="middle">longest of  &lt;= &gt;= &lt;&gt; !=  or one</text>
+  <path class="ar" d="M610,454 L634,454"/>
+  <rect x="636" y="436" width="240" height="36" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="756.0" y="459.0" text-anchor="middle">OP</text>
+  <rect x="24" y="480" width="270" height="36" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="m" x="159.0" y="503.0" text-anchor="middle">anything else</text>
+  <path class="ar" d="M294,498 L318,498"/>
+  <rect x="320" y="480" width="290" height="36" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="465.0" y="503.0" text-anchor="middle">stop</text>
+  <path class="ar" d="M610,498 L634,498"/>
+  <rect x="636" y="480" width="240" height="36" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="m" x="756.0" y="503.0" text-anchor="middle">ERR syntax at line:col</text>
+  <text class="s" x="24" y="548" text-anchor="start">The order of the first two rows matters: -- is tested before the minus operator, /* before the slash.</text>
+</svg>

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+  <title id="t">The number scanner as a state machine</title>
+  <desc id="d">States: start; I (digits seen, accepts INTEGER); D (a dot after digits, accepts REAL such as 1.); L (a leading dot, not accepting); F (fraction digits, accepts REAL); E (after e or E); S (after a sign); X (exponent digits, accepts REAL). Digits move I to I, D to F, L to F, F to F, E to X, S to X and X to X. A dot moves start to L and I to D. The letter e or E moves I, D or F to E, a plus or minus sign moves E to S. Any letter, digit or underscore right after an accepting state is an error.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Number literals: one automaton; accepting states have a double ring</text>
+  <circle cx="60" cy="220" r="28" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="60" y="224" text-anchor="middle">start</text>
+  <text class="s" x="60" y="266" text-anchor="middle"></text>
+  <circle cx="200" cy="220" r="28" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="200" y="224" text-anchor="middle">I</text>
+  <text class="s" x="200" y="266" text-anchor="middle"></text>
+  <circle cx="350" cy="220" r="28" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="350" y="224" text-anchor="middle">D</text>
+  <text class="s" x="350" y="266" text-anchor="middle"></text>
+  <circle cx="500" cy="220" r="28" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="500" y="224" text-anchor="middle">F</text>
+  <text class="s" x="500" y="266" text-anchor="middle"></text>
+  <circle cx="200" cy="330" r="28" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="200" y="334" text-anchor="middle">L</text>
+  <text class="s" x="200" y="376" text-anchor="middle"></text>
+  <circle cx="640" cy="110" r="28" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="640" y="114" text-anchor="middle">E</text>
+  <text class="s" x="640" y="156" text-anchor="middle"></text>
+  <circle cx="780" cy="110" r="28" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="780" y="114" text-anchor="middle">S</text>
+  <text class="s" x="780" y="156" text-anchor="middle"></text>
+  <circle cx="780" cy="220" r="28" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="780" y="224" text-anchor="middle">X</text>
+  <text class="s" x="780" y="266" text-anchor="middle"></text>
+  <circle cx="200" cy="220" r="22" fill="none" stroke="#7F8F1F" stroke-width="1.5"/>
+  <circle cx="350" cy="220" r="22" fill="none" stroke="#7F8F1F" stroke-width="1.5"/>
+  <circle cx="500" cy="220" r="22" fill="none" stroke="#7F8F1F" stroke-width="1.5"/>
+  <circle cx="780" cy="220" r="22" fill="none" stroke="#7F8F1F" stroke-width="1.5"/>
+  <path class="ar" d="M88,220 L172,220"/>
+  <text class="ms" x="130" y="210" text-anchor="middle">0-9</text>
+  <path class="ar" d="M228,220 L322,220"/>
+  <text class="ms" x="275" y="210" text-anchor="middle">.</text>
+  <path class="ar" d="M378,220 L472,220"/>
+  <text class="ms" x="425" y="210" text-anchor="middle">0-9</text>
+  <path class="ar" d="M70,248 Q80,330 172,330"/>
+  <text class="ms" x="62" y="300" text-anchor="middle">.</text>
+  <path class="ar" d="M228,318 L476,244"/>
+  <text class="ms" x="370" y="300" text-anchor="middle">0-9</text>
+  <path class="ar" d="M486,248 C470,300 530,300 514,248"/>
+  <text class="ms" x="500" y="306" text-anchor="middle">0-9</text>
+  <path class="ar" d="M806,205 C860,190 860,250 806,235"/>
+  <text class="ms" x="850" y="270" text-anchor="middle">0-9</text>
+  <path d="M200,192 L200,110 L600,110" fill="none" stroke="#52606D" stroke-width="1.5"/>
+  <path d="M350,192 L350,110" fill="none" stroke="#52606D" stroke-width="1.5"/>
+  <path d="M500,192 L500,110" fill="none" stroke="#52606D" stroke-width="1.5"/>
+  <path class="ar" d="M590,110 L610,110"/>
+  <text class="ms" x="400" y="100" text-anchor="middle">e or E, from I, D or F</text>
+  <path class="ar" d="M668,110 L752,110"/>
+  <text class="ms" x="710" y="100" text-anchor="middle">+ or -</text>
+  <path class="ar" d="M662,132 L758,200"/>
+  <text class="ms" x="690" y="176" text-anchor="middle">0-9</text>
+  <path class="ar" d="M780,138 L780,192"/>
+  <text class="ms" x="796" y="168" text-anchor="start">0-9</text>
+  <text class="s" x="24" y="62" text-anchor="start">I integer digits   D a dot after digits (1.)   L a leading dot   F fraction digits (1.5)</text>
+  <text class="s" x="24" y="80" text-anchor="start">E after e or E   S after the sign   X exponent digits (1e5)</text>
+  <text class="s" x="24" y="372" text-anchor="start">After an accepting state the scanner stops at the first character that cannot extend the number.</text>
+  <text class="s" x="24" y="390" text-anchor="start">If that character is a letter, a digit or _, the literal is malformed: ERR syntax at its first character.</text>
+</svg>

@@ -1,0 +1,209 @@
+# Ch 12: lexical errors (Concepts 9, P.4). The message ends with " at <line>:<col>"; both numbers count from 1,
+# the column counts characters (not bytes) and a tab is one. An error response carries no row lines.
+
+
+# unterminated strings and quoted identifiers: the position of the opening quote
+> .tokens 'abc
+@error syntax
+@at 1:1
+> .tokens x 'abc
+@error syntax
+@at 1:3
+> .tokens x\n  'abc
+@error syntax
+@at 2:3
+> .tokens '
+@error syntax
+@at 1:1
+> .tokens 'it''s
+@error syntax
+@at 1:1
+> .tokens 'a''
+@error syntax
+@at 1:1
+> .tokens "abc
+@error syntax
+@at 1:1
+> .tokens a "b
+@error syntax
+@at 1:3
+> .tokens "a""b
+@error syntax
+@at 1:1
+> .tokens 'a\nb\nc
+@error syntax
+@at 1:1
+
+# empty quoted identifiers
+> .tokens ""
+@error syntax
+@at 1:1
+> .tokens a ""
+@error syntax
+@at 1:3
+> .tokens a\n\n  "" b
+@error syntax
+@at 3:3
+
+# unterminated comments: the position of the /*
+> .tokens /* x
+@error syntax
+@at 1:1
+> .tokens a\n/* x\ny
+@error syntax
+@at 2:1
+> .tokens /*
+@error syntax
+@at 1:1
+> .tokens /*/
+@error syntax
+@at 1:1
+> .tokens a /* b */ /* c
+@error syntax
+@at 1:11
+
+# characters no token starts with
+> .tokens #
+@error syntax
+@at 1:1
+> .tokens a @ b
+@error syntax
+@at 1:3
+> .tokens a !
+@error syntax
+@at 1:3
+> .tokens a ! = b
+@error syntax
+@at 1:3
+> .tokens a | b
+@error syntax
+@at 1:3
+> .tokens a || b
+@error syntax
+@at 1:3
+> .tokens ?
+@error syntax
+@at 1:1
+> .tokens $1
+@error syntax
+@at 1:1
+> .tokens x\\y
+@error syntax
+@at 1:2
+> .tokens é
+@error syntax
+@at 1:1
+> .tokens a é
+@error syntax
+@at 1:3
+> .tokens 日本
+@error syntax
+@at 1:1
+> .tokens [x]
+@error syntax
+@at 1:1
+> .tokens a ~ b
+@error syntax
+@at 1:3
+> .tokens a & b
+@error syntax
+@at 1:3
+> .tokens x:y
+@error syntax
+@at 1:2
+> .tokens {
+@error syntax
+@at 1:1
+> .tokens ^
+@error syntax
+@at 1:1
+> .tokens `x`
+@error syntax
+@at 1:1
+
+# malformed numbers: the position of the first digit or dot
+> .tokens 12abc
+@error syntax
+@at 1:1
+> .tokens a 12abc
+@error syntax
+@at 1:3
+> .tokens 1e
+@error syntax
+@at 1:1
+> .tokens 1e+
+@error syntax
+@at 1:1
+> .tokens 1.5e
+@error syntax
+@at 1:1
+> .tokens 0x1F
+@error syntax
+@at 1:1
+> .tokens 3_000
+@error syntax
+@at 1:1
+> .tokens .5x
+@error syntax
+@at 1:1
+> .tokens 1.e
+@error syntax
+@at 1:1
+> .tokens 1__
+@error syntax
+@at 1:1
+> .tokens x 1e- y
+@error syntax
+@at 1:3
+> .tokens 1.5.5x
+@error syntax
+@at 1:4
+> .tokens 2e3x
+@error syntax
+@at 1:1
+
+# positions after newlines, tabs and multi-byte characters
+> .tokens x\n\n   #
+@error syntax
+@at 3:4
+> .tokens 	#
+@error syntax
+@at 1:2
+> .tokens 'é'\n"日" #
+@error syntax
+@at 2:5
+> .tokens '日本' é
+@error syntax
+@at 1:6
+> .tokens SELECT 🙂
+@error syntax
+@at 1:8
+> .tokens 'a\nb\nc' #
+@error syntax
+@at 3:4
+> .tokens /* a\nb */ #
+@error syntax
+@at 2:6
+> .tokens -- x\n#
+@error syntax
+@at 2:1
+> .tokens -- x\n  #
+@error syntax
+@at 2:3
+
+# the first error wins
+> .tokens # 'abc
+@error syntax
+@at 1:1
+> .tokens 'abc #
+@error syntax
+@at 1:1
+> .tokens a /* x 'y
+@error syntax
+@at 1:3
+> .tokens x 1e 'abc
+@error syntax
+@at 1:3
+> .tokens 'ok' "" '
+@error syntax
+@at 1:6

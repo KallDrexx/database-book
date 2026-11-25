@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" role="img" aria-labelledby="t d">
+  <title id="t">Three layers of escaping between the request and the row</title>
+  <desc id="d">One string follows four forms. The request line is .tokens followed by a quoted string with a doubled quote, a pipe and an escaped backslash. The argument rule turns the escaped backslash into one backslash to give the SQL text. The tokenizer turns the doubled quote into one quote to give the token value. The row rule escapes the pipe and the backslash to give the output row.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="360" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Each layer undoes or applies one small rule</text>
+  <text class="n" x="24" y="85" text-anchor="start">1  request line</text>
+  <rect x="190" y="56" width="330" height="42" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="355.0" y="82.0" text-anchor="middle">.tokens 'a''b|c\\d'</text>
+  <text class="n" x="24" y="161" text-anchor="start">2  SQL text</text>
+  <rect x="190" y="132" width="330" height="42" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="355.0" y="158.0" text-anchor="middle">'a''b|c\d'</text>
+  <text class="n" x="24" y="237" text-anchor="start">3  token value</text>
+  <rect x="190" y="208" width="330" height="42" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="355.0" y="234.0" text-anchor="middle">STRING   a'b|c\d</text>
+  <text class="n" x="24" y="313" text-anchor="start">4  output row</text>
+  <rect x="190" y="284" width="330" height="42" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="355.0" y="310.0" text-anchor="middle">| STRING a'b\|c\\d</text>
+  <path class="ar" d="M355,98 L355,132"/>
+  <text class="s" x="540" y="122" text-anchor="start">argument rule: \\ becomes \, and \n a newline</text>
+  <path class="ar" d="M355,174 L355,208"/>
+  <text class="s" x="540" y="198" text-anchor="start">SQL rule: '' inside a string is one '</text>
+  <path class="ar" d="M355,250 L355,284"/>
+  <text class="s" x="540" y="274" text-anchor="start">row rule: \ becomes \\, | becomes \|, newline becomes \n</text>
+  <text class="s" x="24" y="350" text-anchor="start">The harness decodes the row with the same rule as every other chapter, so the cell reads STRING a'b|c\d.</text>
+</svg>

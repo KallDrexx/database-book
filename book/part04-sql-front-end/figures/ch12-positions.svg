@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="t d">
+  <title id="t">Line and column of a lexical error</title>
+  <desc id="d">Top: a three-line request in which line 2 opens a string with a single quote that is never closed. The grid numbers columns from 1 and lines from 1; the error is reported at 2:3, the position of the opening quote, because the string would have run to the end of the input. Bottom: the text &#x27;quote-then-two-CJK-characters-quote space e-acute&#x27; where the unexpected character is the sixth character but the ninth byte; the column is 6, because columns count characters.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Positions count lines and characters from 1</text>
+  <text class="ms" x="101.0" y="64" text-anchor="middle">1</text>
+  <text class="ms" x="123.0" y="64" text-anchor="middle"></text>
+  <text class="ms" x="145.0" y="64" text-anchor="middle">3</text>
+  <text class="ms" x="167.0" y="64" text-anchor="middle"></text>
+  <text class="ms" x="189.0" y="64" text-anchor="middle">5</text>
+  <text class="ms" x="211.0" y="64" text-anchor="middle"></text>
+  <text class="ms" x="233.0" y="64" text-anchor="middle">7</text>
+  <text class="ms" x="255.0" y="64" text-anchor="middle"></text>
+  <text class="ms" x="277.0" y="64" text-anchor="middle">9</text>
+  <text class="ms" x="299.0" y="64" text-anchor="middle"></text>
+  <text class="ms" x="321.0" y="64" text-anchor="middle">11</text>
+  <text class="ms" x="343.0" y="64" text-anchor="middle"></text>
+  <text class="ms" x="365.0" y="64" text-anchor="middle">13</text>
+  <text class="ms" x="387.0" y="64" text-anchor="middle"></text>
+  <text class="ms" x="60" y="90" text-anchor="end">1</text>
+  <rect x="90" y="70" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="100.0" y="88" text-anchor="middle">S</text>
+  <rect x="112" y="70" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="122.0" y="88" text-anchor="middle">E</text>
+  <rect x="134" y="70" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="144.0" y="88" text-anchor="middle">L</text>
+  <rect x="156" y="70" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="166.0" y="88" text-anchor="middle">E</text>
+  <rect x="178" y="70" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="188.0" y="88" text-anchor="middle">C</text>
+  <rect x="200" y="70" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="210.0" y="88" text-anchor="middle">T</text>
+  <rect x="222" y="70" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="232.0" y="88" text-anchor="middle"></text>
+  <rect x="244" y="70" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="254.0" y="88" text-anchor="middle">i</text>
+  <rect x="266" y="70" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="276.0" y="88" text-anchor="middle">d</text>
+  <rect x="288" y="70" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="298.0" y="88" text-anchor="middle">,</text>
+  <text class="ms" x="60" y="120" text-anchor="end">2</text>
+  <rect x="90" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="100.0" y="118" text-anchor="middle"></text>
+  <rect x="112" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="122.0" y="118" text-anchor="middle"></text>
+  <rect x="134" y="100" width="20" height="26" rx="3" fill="#EAF0C8" stroke="#1F2933" stroke-width="3"/>
+  <text class="m" x="144.0" y="118" text-anchor="middle">'</text>
+  <rect x="156" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="166.0" y="118" text-anchor="middle">o</text>
+  <rect x="178" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="188.0" y="118" text-anchor="middle">o</text>
+  <rect x="200" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="210.0" y="118" text-anchor="middle">p</text>
+  <rect x="222" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="232.0" y="118" text-anchor="middle">s</text>
+  <rect x="244" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="254.0" y="118" text-anchor="middle"></text>
+  <rect x="266" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="276.0" y="118" text-anchor="middle">F</text>
+  <rect x="288" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="298.0" y="118" text-anchor="middle">R</text>
+  <rect x="310" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="320.0" y="118" text-anchor="middle">O</text>
+  <rect x="332" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="342.0" y="118" text-anchor="middle">M</text>
+  <rect x="354" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="364.0" y="118" text-anchor="middle"></text>
+  <rect x="376" y="100" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="386.0" y="118" text-anchor="middle">t</text>
+  <text class="ms" x="60" y="150" text-anchor="end">3</text>
+  <rect x="90" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="100.0" y="148" text-anchor="middle">W</text>
+  <rect x="112" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="122.0" y="148" text-anchor="middle">H</text>
+  <rect x="134" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="144.0" y="148" text-anchor="middle">E</text>
+  <rect x="156" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="166.0" y="148" text-anchor="middle">R</text>
+  <rect x="178" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="188.0" y="148" text-anchor="middle">E</text>
+  <rect x="200" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="210.0" y="148" text-anchor="middle"></text>
+  <rect x="222" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="232.0" y="148" text-anchor="middle">x</text>
+  <rect x="244" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="254.0" y="148" text-anchor="middle"></text>
+  <rect x="266" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="276.0" y="148" text-anchor="middle">=</text>
+  <rect x="288" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="298.0" y="148" text-anchor="middle"></text>
+  <rect x="310" y="130" width="20" height="26" rx="3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="320.0" y="148" text-anchor="middle">1</text>
+  <text class="s" x="450" y="128" text-anchor="middle"></text>
+  <text class="m" x="420" y="134" text-anchor="start">ERR syntax: unterminated string literal at 2:3</text>
+  <text class="s" x="420" y="156" text-anchor="start">the position is where the token started, not where the scan gave up</text>
+  <text class="n" x="24" y="230" text-anchor="start">Columns are characters, not bytes</text>
+  <rect x="90" y="262" width="52" height="34" rx="4" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="116" y="285" text-anchor="middle">'</text>
+  <text class="ms" x="116" y="256" text-anchor="middle">col 1</text>
+  <text class="ms" x="116" y="314" text-anchor="middle">1 byte</text>
+  <text class="ms" x="116" y="332" text-anchor="middle">from 0</text>
+  <rect x="148" y="262" width="52" height="34" rx="4" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="174" y="285" text-anchor="middle">日</text>
+  <text class="ms" x="174" y="256" text-anchor="middle">col 2</text>
+  <text class="ms" x="174" y="314" text-anchor="middle">3 bytes</text>
+  <text class="ms" x="174" y="332" text-anchor="middle">from 1</text>
+  <rect x="206" y="262" width="52" height="34" rx="4" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="232" y="285" text-anchor="middle">本</text>
+  <text class="ms" x="232" y="256" text-anchor="middle">col 3</text>
+  <text class="ms" x="232" y="314" text-anchor="middle">3 bytes</text>
+  <text class="ms" x="232" y="332" text-anchor="middle">from 4</text>
+  <rect x="264" y="262" width="52" height="34" rx="4" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="290" y="285" text-anchor="middle">'</text>
+  <text class="ms" x="290" y="256" text-anchor="middle">col 4</text>
+  <text class="ms" x="290" y="314" text-anchor="middle">1 byte</text>
+  <text class="ms" x="290" y="332" text-anchor="middle">from 7</text>
+  <rect x="322" y="262" width="52" height="34" rx="4" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+  <text class="m" x="348" y="285" text-anchor="middle"> </text>
+  <text class="ms" x="348" y="256" text-anchor="middle">col 5</text>
+  <text class="ms" x="348" y="314" text-anchor="middle">1 byte</text>
+  <text class="ms" x="348" y="332" text-anchor="middle">from 8</text>
+  <rect x="380" y="262" width="52" height="34" rx="4" fill="#EAF0C8" stroke="#1F2933" stroke-width="3"/>
+  <text class="m" x="406" y="285" text-anchor="middle">é</text>
+  <text class="ms" x="406" y="256" text-anchor="middle">col 6</text>
+  <text class="ms" x="406" y="314" text-anchor="middle">2 bytes</text>
+  <text class="ms" x="406" y="332" text-anchor="middle">from 9</text>
+  <text class="s" x="470" y="282" text-anchor="start">the e-acute is outside a string: error at 1:6</text>
+  <text class="s" x="470" y="302" text-anchor="start">its byte offset is 9, which is not the column</text>
+  <text class="s" x="24" y="386" text-anchor="start">A newline starts a new line and puts the next character in column 1. A tab is one column.</text>
+  <text class="s" x="24" y="404" text-anchor="start">Inside the argument of .tokens a request line cannot hold a real newline, so the two characters \n stand for one.</text>
+</svg>

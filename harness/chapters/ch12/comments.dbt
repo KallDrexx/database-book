@@ -1,0 +1,177 @@
+# Ch 12: comments and whitespace (Concepts 7). Comments produce no tokens; block comments do not nest;
+# a comment is whitespace, so it separates tokens.
+
+
+# line comments run to the end of the line
+> .tokens -- hi
+| EOF
+OK
+> .tokens --
+| EOF
+OK
+> .tokens ---
+| EOF
+OK
+> .tokens a -- c
+| IDENT a
+| EOF
+OK
+> .tokens a --c\nb
+| IDENT a
+| IDENT b
+| EOF
+OK
+> .tokens a--b
+| IDENT a
+| EOF
+OK
+> .tokens 1--2
+| INTEGER 1
+| EOF
+OK
+> .tokens a -- c\n\n-- d\nb
+| IDENT a
+| IDENT b
+| EOF
+OK
+> .tokens -- x\n
+| EOF
+OK
+
+# block comments
+> .tokens /* c */ a
+| IDENT a
+| EOF
+OK
+> .tokens a/**/b
+| IDENT a
+| IDENT b
+| EOF
+OK
+> .tokens a/* x */b
+| IDENT a
+| IDENT b
+| EOF
+OK
+> .tokens /* a */ /* b */
+| EOF
+OK
+> .tokens /* -- */ a
+| IDENT a
+| EOF
+OK
+> .tokens -- /* \n a
+| IDENT a
+| EOF
+OK
+> .tokens /* ** / **/ x
+| IDENT x
+| EOF
+OK
+> .tokens /***/
+| EOF
+OK
+> .tokens /**/
+| EOF
+OK
+> .tokens /*/ x */ a
+| IDENT a
+| EOF
+OK
+> .tokens /* a\nb */ c
+| IDENT c
+| EOF
+OK
+> .tokens /* 'x */ a
+| IDENT a
+| EOF
+OK
+> .tokens /* "x */ a
+| IDENT a
+| EOF
+OK
+
+# no nesting
+> .tokens /* /* nested */ x */
+| IDENT x
+| OP *
+| OP /
+| EOF
+OK
+> .tokens /* a */ */
+| OP *
+| OP /
+| EOF
+OK
+
+# a comment separates, a minus does not start one by itself
+> .tokens a-/**/-b
+| IDENT a
+| OP -
+| OP -
+| IDENT b
+| EOF
+OK
+> .tokens a - - b
+| IDENT a
+| OP -
+| OP -
+| IDENT b
+| EOF
+OK
+> .tokens -/**/-
+| OP -
+| OP -
+| EOF
+OK
+> .tokens 1/**/2
+| INTEGER 1
+| INTEGER 2
+| EOF
+OK
+> .tokens a/ **/b
+| IDENT a
+| OP /
+| OP *
+| OP *
+| OP /
+| IDENT b
+| EOF
+OK
+
+# whitespace
+> .tokens   a   b  
+| IDENT a
+| IDENT b
+| EOF
+OK
+> .tokens a\nb
+| IDENT a
+| IDENT b
+| EOF
+OK
+> .tokens \n\n a
+| IDENT a
+| EOF
+OK
+> .tokens    
+| EOF
+OK
+> .tokens \n
+| EOF
+OK
+> .tokens a	b
+| IDENT a
+| IDENT b
+| EOF
+OK
+> .tokens 	a
+| IDENT a
+| EOF
+OK
+> .tokens x\n  y\n	z
+| IDENT x
+| IDENT y
+| IDENT z
+| EOF
+OK

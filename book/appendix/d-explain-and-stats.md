@@ -21,6 +21,8 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 
 (Later chapters complete this table; the above are the keys named in AGENTS.md.)
 
+Chapter 12 adds no key: `.tokens` reads and writes no page and leaves every counter unchanged.
+
 ### Counting rules for `disk_reads` and `disk_writes` (ch 3)
 
 Both count requests the disk manager makes to `db.byo` while processing a command, one per

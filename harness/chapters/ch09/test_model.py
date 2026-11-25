@@ -116,7 +116,7 @@ def test_every_key_type_with_deletes_and_ranges(ctx):
         for _ in range(150 if typ != "BOOLEAN" else 6):
             a, b = rng.choice(pool), rng.choice(pool)
             if typ == "INTEGER" and rng.random() < .5:
-                b = a + rng.randint(0, 3000)
+                b = min(a + rng.randint(0, 3000), 2 ** 63 - 1)
             bounds.append((None if rng.random() < .1 else min(a, b), None if rng.random() < .1 else max(a, b)))
             bounds.append((max(a, b), min(a, b)))        # frequently an empty interval
         if typ == "BOOLEAN":

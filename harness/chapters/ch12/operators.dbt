@@ -1,0 +1,290 @@
+# Ch 12: operators and punctuation (Concepts 6). Longest match wins; the two-character operators are
+# <=  >=  <>  !=.
+
+
+# every operator alone
+> .tokens =
+| OP =
+| EOF
+OK
+> .tokens <>
+| OP <>
+| EOF
+OK
+> .tokens !=
+| OP !=
+| EOF
+OK
+> .tokens <
+| OP <
+| EOF
+OK
+> .tokens <=
+| OP <=
+| EOF
+OK
+> .tokens >
+| OP >
+| EOF
+OK
+> .tokens >=
+| OP >=
+| EOF
+OK
+> .tokens +
+| OP +
+| EOF
+OK
+> .tokens -
+| OP -
+| EOF
+OK
+> .tokens *
+| OP *
+| EOF
+OK
+> .tokens /
+| OP /
+| EOF
+OK
+> .tokens %
+| OP %
+| EOF
+OK
+
+# every punctuation mark alone
+> .tokens (
+| PUNCT (
+| EOF
+OK
+> .tokens )
+| PUNCT )
+| EOF
+OK
+> .tokens ,
+| PUNCT ,
+| EOF
+OK
+> .tokens ;
+| PUNCT ;
+| EOF
+OK
+> .tokens .
+| PUNCT .
+| EOF
+OK
+
+# longest match
+> .tokens a<=b
+| IDENT a
+| OP <=
+| IDENT b
+| EOF
+OK
+> .tokens a<>b
+| IDENT a
+| OP <>
+| IDENT b
+| EOF
+OK
+> .tokens a>=b
+| IDENT a
+| OP >=
+| IDENT b
+| EOF
+OK
+> .tokens a!=b
+| IDENT a
+| OP !=
+| IDENT b
+| EOF
+OK
+> .tokens a< =b
+| IDENT a
+| OP <
+| OP =
+| IDENT b
+| EOF
+OK
+> .tokens a=<b
+| IDENT a
+| OP =
+| OP <
+| IDENT b
+| EOF
+OK
+> .tokens a<>=b
+| IDENT a
+| OP <>
+| OP =
+| IDENT b
+| EOF
+OK
+> .tokens a>=<b
+| IDENT a
+| OP >=
+| OP <
+| IDENT b
+| EOF
+OK
+> .tokens a==b
+| IDENT a
+| OP =
+| OP =
+| IDENT b
+| EOF
+OK
+> .tokens <<
+| OP <
+| OP <
+| EOF
+OK
+> .tokens >>
+| OP >
+| OP >
+| EOF
+OK
+> .tokens <>>
+| OP <>
+| OP >
+| EOF
+OK
+> .tokens !==
+| OP !=
+| OP =
+| EOF
+OK
+
+# arithmetic without spaces
+> .tokens 2*3
+| INTEGER 2
+| OP *
+| INTEGER 3
+| EOF
+OK
+> .tokens a/b
+| IDENT a
+| OP /
+| IDENT b
+| EOF
+OK
+> .tokens a%b
+| IDENT a
+| OP %
+| IDENT b
+| EOF
+OK
+> .tokens a+b
+| IDENT a
+| OP +
+| IDENT b
+| EOF
+OK
+> .tokens a-b
+| IDENT a
+| OP -
+| IDENT b
+| EOF
+OK
+> .tokens (a+b)*c
+| PUNCT (
+| IDENT a
+| OP +
+| IDENT b
+| PUNCT )
+| OP *
+| IDENT c
+| EOF
+OK
+> .tokens a/ *b
+| IDENT a
+| OP /
+| OP *
+| IDENT b
+| EOF
+OK
+> .tokens */
+| OP *
+| OP /
+| EOF
+OK
+> .tokens 1+-2
+| INTEGER 1
+| OP +
+| OP -
+| INTEGER 2
+| EOF
+OK
+> .tokens a - -b
+| IDENT a
+| OP -
+| OP -
+| IDENT b
+| EOF
+OK
+> .tokens a-/**/-b
+| IDENT a
+| OP -
+| OP -
+| IDENT b
+| EOF
+OK
+
+# punctuation in context
+> .tokens (a,b);
+| PUNCT (
+| IDENT a
+| PUNCT ,
+| IDENT b
+| PUNCT )
+| PUNCT ;
+| EOF
+OK
+> .tokens ;;
+| PUNCT ;
+| PUNCT ;
+| EOF
+OK
+> .tokens ..
+| PUNCT .
+| PUNCT .
+| EOF
+OK
+> .tokens a.
+| IDENT a
+| PUNCT .
+| EOF
+OK
+> .tokens (
+| PUNCT (
+| EOF
+OK
+> .tokens t.c, u.d
+| IDENT t
+| PUNCT .
+| IDENT c
+| PUNCT ,
+| IDENT u
+| PUNCT .
+| IDENT d
+| EOF
+OK
+> .tokens f(x)
+| IDENT f
+| PUNCT (
+| IDENT x
+| PUNCT )
+| EOF
+OK
+> .tokens x IN (1, 2, 3)
+| IDENT x
+| KEYWORD IN
+| PUNCT (
+| INTEGER 1
+| PUNCT ,
+| INTEGER 2
+| PUNCT ,
+| INTEGER 3
+| PUNCT )
+| EOF
+OK

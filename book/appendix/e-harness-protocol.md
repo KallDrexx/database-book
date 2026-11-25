@@ -83,7 +83,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 8-9 | `.btree create\|insert\|get\|delete\|range\|bulkload\|stats\|check ...` |
 | 10-11 | `.index create <name> <t> <col,..> [unique] [hash]` (`hash` from chapter 11; the two words in either order), `.index drop <name>`, `.index stats <name>`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>`; `.table create` accepts `<col>:<TYPE>:pk` |
 | 11 | `.hash create <name> <TYPE>`, `.hash insert <name> <key> <value>`, `.hash get <name> <key>`, `.hash delete <name> <key>`, `.hash stats <name>` |
-| 12 | `.tokens <sql>` |
+| 12 | `.tokens <sql>` (the argument is decoded first: `\\` is one backslash, `\n` a line feed; one row `\| KIND text` per token, then `\| EOF`, then `OK`) |
 | 13 | `.ast <sql>` |
 | 14 | `.bind <sql>` |
 | 17 | `.set join nested\|block\|index\|hash\|auto` |
@@ -141,6 +141,8 @@ command changes nothing. Chapter 10 gives the exact rules.
 answers `| <value>` then `OK 1 rows` or `OK 0 rows`, `delete` answers `OK 1` or `OK 0`, and `stats` answers five rows `global_depth=`, `buckets=`,
 `splits=`, `entries=`, `overflow_pages=` then `OK` (so does `.index stats` of a hash index). A hash index answers `.lookup` only when given one value for
 every column (otherwise `ERR type`), with matching rows in RID order. The hash function is normative (chapter 11, P.3.1). Chapter 11 gives the exact rules.
+
+`.tokens` (chapter 12) answers one row line per token, `| <KIND> <text>`, then `| EOF`, then plain `OK`; a lexical error answers `ERR syntax: <message> at <line>:<col>` with no row lines. It reads and writes no page. The token format and error positions are in [Appendix A](a-token-format.md). Chapter 12 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.
