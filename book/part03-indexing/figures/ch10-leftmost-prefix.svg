@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="t d">
+  <title id="t">Why only a leftmost prefix is contiguous</title>
+  <desc id="d">Nine entries of a composite index on columns a and b are listed in key order. The entries with a equal to 2 form one contiguous run, so a lookup by a alone reads a few adjacent entries. The entries with b equal to x are scattered through the whole list, so a lookup by b alone cannot use this index. A small table summarizes which lookups the index can serve.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .rid { stroke: #5B9A3C; stroke-width: 1.5; fill: none; marker-end: url(#arrowg); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+    <marker id="arrowg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5B9A3C"/>
+    </marker>
+  </defs>
+  <rect width="900" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Index (a, b): entries in key order</text>
+  <rect x="40" y="52" width="220" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="56" y="72" text-anchor="start">a=1  b='x'</text>
+  <text class="m" x="240" y="72" text-anchor="end">b = x</text>
+  <rect x="40" y="90" width="220" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="56" y="110" text-anchor="start">a=1  b='z'</text>
+  <rect x="40" y="128" width="220" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5"/>
+  <text class="m" x="56" y="148" text-anchor="start">a=2  b='w'</text>
+  <rect x="40" y="166" width="220" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5"/>
+  <text class="m" x="56" y="186" text-anchor="start">a=2  b='x'</text>
+  <text class="m" x="240" y="186" text-anchor="end">b = x</text>
+  <rect x="40" y="204" width="220" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5"/>
+  <text class="m" x="56" y="224" text-anchor="start">a=2  b='y'</text>
+  <rect x="40" y="242" width="220" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5"/>
+  <text class="m" x="56" y="262" text-anchor="start">a=2  b='z'</text>
+  <rect x="40" y="280" width="220" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="56" y="300" text-anchor="start">a=3  b='x'</text>
+  <text class="m" x="240" y="300" text-anchor="end">b = x</text>
+  <rect x="40" y="318" width="220" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="56" y="338" text-anchor="start">a=4  b='y'</text>
+  <rect x="40" y="356" width="220" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="56" y="376" text-anchor="start">a=4  b='z'</text>
+  <line x1="270" y1="128" x2="270" y2="272" stroke="#7B5EA7" stroke-width="2.5"/>
+  <line x1="264" y1="128" x2="270" y2="128" stroke="#7B5EA7" stroke-width="2.5"/>
+  <line x1="264" y1="272" x2="270" y2="272" stroke="#7B5EA7" stroke-width="2.5"/>
+  <text class="n" x="284" y="208" text-anchor="start">a = 2: one contiguous run</text>
+  <text class="s" x="284" y="228" text-anchor="start">(one descent, a few adjacent entries)</text>
+  <text class="n" x="284" y="324" text-anchor="start">b = 'x': entries 1, 4 and 7 of 9,</text>
+  <text class="s" x="284" y="344" text-anchor="start">scattered; scanning all is a full scan</text>
+  <rect x="600" y="60" width="270" height="232" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="614" y="84" text-anchor="start">Lookups index (a, b) can serve</text>
+  <text class="m" x="614" y="116" text-anchor="start">WHERE a = ..</text>
+  <text class="s" x="614" y="134" text-anchor="start">yes: prefix of 1</text>
+  <text class="m" x="614" y="156" text-anchor="start">WHERE a = .. AND b = ..</text>
+  <text class="s" x="614" y="174" text-anchor="start">yes: full key</text>
+  <text class="m" x="614" y="196" text-anchor="start">WHERE b = ..</text>
+  <text class="s" x="614" y="214" text-anchor="start">no: not a prefix</text>
+  <text class="m" x="614" y="236" text-anchor="start">WHERE b = .. AND a = ..</text>
+  <text class="s" x="614" y="254" text-anchor="start">yes: the same pair, any order</text>
+  <text class="s" x="614" y="280" text-anchor="start">A second index on b would serve b.</text>
+</svg>

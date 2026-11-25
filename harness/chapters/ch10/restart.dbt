@@ -1,0 +1,76 @@
+# Ch 10: indexes, primary keys and index drops survive graceful restarts (Project P.3).
+@flags --page-size 1024
+> .table create t id:INTEGER:pk grp:INTEGER s:TEXT
+OK
+> .index create by_grp t grp
+OK
+> .index create by_s_u t s unique
+OK
+> .insert t 1 10 'one'
+OK <rid>
+> .insert t 2 10 'two'
+OK <rid>
+> .insert t 3 20 'three'
+OK <rid>
+> .table create u a:INTEGER b:INTEGER
+OK
+> .insert u 1 1
+OK <rid>
+> .index create u_ab u a,b
+OK
+@restart
+> .lookup t t_pk 2
+| <rid>|2|10|two
+OK 1 rows
+@rowsort
+> .lookup t by_grp 10
+| <rid>|1|10|one
+| <rid>|2|10|two
+OK 2 rows
+> .lookup u u_ab 1 1
+| <rid>|1|1
+OK 1 rows
+# the constraints are still enforced after the restart
+> .insert t 2 99 'zzz'
+@error constraint
+> .insert t 9 99 'one'
+@error constraint
+> .insert t 4 20 'four'
+OK <rid>
+# drops persist
+> .index drop by_grp
+OK
+@restart
+> .lookup t by_grp 10
+@error name
+> .index drop by_grp
+@error name
+> .index drop t_pk
+@error constraint
+> .insert t 5 20 'five'
+OK <rid>
+> .lookup t t_pk 5
+| <rid>|5|20|five
+OK 1 rows
+# dropping a table drops its indexes with it, and the names become free again
+> .table drop t
+OK
+@restart
+> .lookup t t_pk 5
+@error name
+> .index stats by_s_u
+@error name
+> .index stats t_pk
+@error name
+> .table create t id:INTEGER:pk x:TEXT
+OK
+> .insert t 5 'again'
+OK <rid>
+> .index create by_s_u t x unique
+OK
+> .lookup t by_s_u 'again'
+| <rid>|5|again
+OK 1 rows
+> .lookup u u_ab 1 1
+| <rid>|1|1
+OK 1 rows

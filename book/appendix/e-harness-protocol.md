@@ -81,7 +81,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 6 | `.pool pin <id>\|unpin <id> [dirty]\|flush\|clear` |
 | 7 | `.table create\|list\|describe\|drop ...`, `.insert <t> <lits..>`, `.scan <t>` |
 | 8-9 | `.btree create\|insert\|get\|delete\|range\|bulkload\|stats\|check ...` |
-| 10 | `.index create <name> <t> <cols> [unique\|hash]\|drop`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>` |
+| 10 | `.index create <name> <t> <col,..> [unique\|hash]`, `.index drop <name>`, `.index stats <name>`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>`; `.table create` accepts `<col>:<TYPE>:pk` (`hash` arrives in chapter 11) |
 | 11 | `.hash create\|insert\|get\|delete\|stats ...` |
 | 12 | `.tokens <sql>` |
 | 13 | `.ast <sql>` |
@@ -128,6 +128,14 @@ answers). Chapter 8 gives the exact rules.
 ascending key order then `OK <n> rows` (range; `*` is an open bound, bounds are inclusive), and `OK <count>` (bulkload of the
 keys `start .. start+count-1`, value = key, into an empty INTEGER tree). Requests are classified `ERR syntax`, then `ERR name`,
 then `ERR type`, then `ERR constraint` (bulkload into a tree that is not empty). Chapter 9 gives the exact rules.
+
+`.index`, `.lookup`, `.delete` and `.update` (chapter 10) answer `OK` (create, drop, delete, update), four row lines `height=`, `nodes=`,
+`leaves=`, `entries=` then `OK` (`.index stats`), and `| <rid>|<col1>|...` per matching row (all table columns, table order) then
+`OK <n> rows` (`.lookup`, index order: columns, then RID). `.insert` answers `OK <rid>` as before. A `:pk` column suffix creates a unique
+index named `<table>_pk`. Requests are classified `ERR syntax`, then `ERR name` (table, index, column, a duplicate index name, an index of
+another table, a RID that is not a live row of the table), then `ERR type`, then `ERR constraint` (unique or primary key violated, `NULL` in a
+primary key, a unique build over duplicates, dropping a primary key's index), then `ERR capacity` (an index key over a quarter page). A refused
+command changes nothing. Chapter 10 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.

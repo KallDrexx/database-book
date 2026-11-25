@@ -1,0 +1,96 @@
+# Ch 10: a statement refused by a unique index leaves no partial state (Project P.4): no heap row,
+# no entry in any other index. The violated index is, in turn, the first, a middle and the last one checked.
+> .table create acct id:INTEGER:pk email:TEXT tag:INTEGER note:TEXT
+OK
+> .index create a_note acct note
+OK
+> .index create b_email acct email unique
+OK
+> .index create c_tag acct tag
+OK
+> .index create d_email_tag acct email,tag unique
+OK
+> .insert acct 1 'a@x' 7 'n1'
+OK <rid>
+> .insert acct 2 'b@x' 7 'n2'
+OK <rid>
+
+# violate the primary key only
+> .insert acct 1 'new@x' 8 'n3'
+@error constraint
+# violate b_email only
+> .insert acct 3 'a@x' 9 'n4'
+@error constraint
+# violate both unique indexes at once
+> .insert acct 2 'b@x' 7 'n5'
+@error constraint
+# a NULL in a primary key column is refused
+> .insert acct NULL 'c@x' 7 'n6'
+@error constraint
+
+> .scan acct
+@rowsort
+| 1|a@x|7|n1
+| 2|b@x|7|n2
+OK 2 rows
+# the entries of the non-unique indexes that come before and after the violated one are untouched
+> .index stats a_note
+| height=1
+| nodes=1
+| leaves=1
+| entries=2
+OK
+> .index stats c_tag
+| height=1
+| nodes=1
+| leaves=1
+| entries=2
+OK
+> .lookup acct a_note 'n3'
+OK 0 rows
+> .lookup acct a_note 'n4'
+OK 0 rows
+> .lookup acct c_tag 8
+OK 0 rows
+> .lookup acct c_tag 9
+OK 0 rows
+> .lookup acct c_tag 7
+@rowsort
+| <rid>|1|a@x|7|n1
+| <rid>|2|b@x|7|n2
+OK 2 rows
+
+# the composite unique index: same email with another tag is a conflict on b_email, not on d_email_tag
+> .insert acct 4 'a@x' 8 'n7'
+@error constraint
+# NULLs never conflict in a unique index (only the primary key refuses them)
+> .insert acct 5 NULL 7 'n8'
+OK <rid>
+> .insert acct 6 NULL 7 'n9'
+OK <rid>
+> .lookup acct b_email NULL
+OK 0 rows
+> .index stats b_email
+| height=1
+| nodes=1
+| leaves=1
+| entries=4
+OK
+
+# the failed index build: existing rows already violate it, so it must not exist afterwards
+> .index create bad_tag acct tag unique
+@error constraint
+> .index drop bad_tag
+@error name
+> .lookup acct bad_tag 7
+@error name
+> .index create bad_tag acct tag
+OK
+> .index drop bad_tag
+OK
+# a unique build over rows whose only repeats contain NULL succeeds
+> .index create ok_email acct email,tag unique
+OK
+> .lookup acct ok_email 'a@x' 7
+| <rid>|1|a@x|7|n1
+OK 1 rows

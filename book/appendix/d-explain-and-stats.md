@@ -15,7 +15,7 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 | `pool_misses` | ch 6 | page accesses that were not in the pool (each is one `disk_read`) |
 | `evictions` | ch 6 | frames that held a page and were reclaimed for another page |
 | `dirty_writes` | ch 6 | write-backs of dirty frames, by eviction, `.pool flush` or `.pool clear` (each is also a `disk_write`) |
-| `heap_reads` | ch 10 | heap fetches caused by index lookups |
+| `heap_reads` | ch 10 | rows fetched from the heap by `.lookup` (0 for a covering index); printed after `dirty_writes`; zeroed by `.stats reset` |
 | `temp_pages_written` | ch 16 | pages spilled to `DATA_DIR/tmp/` |
 | `flushes` | ch 20 | WAL flushes |
 
@@ -135,6 +135,29 @@ No new `.stats` keys. Same measuring conditions as chapter 8. `c = floor((P - 32
 Space: after deletes `leaves <= ceil(N / m_min)` and `height <= ceil(log_{f/3}(N)) + 1`; every non-root node uses at least
 a third of its page. After a bulk load `leaves <= ceil(N / floor(0.8 c)) + 1`. Pages freed by merges are reused before the
 file grows. `.btree range` prints `| <key>|<value>` per entry, then `OK <n> rows`.
+
+### Counting rules for indexes (ch 10)
+
+One new `.stats` key, `heap_reads`. Measured after `.pool clear` and `.stats reset`, with the catalog warm (the harness issues
+one `.lookup` after each start). `k = k_c + 8` (encoded column bytes plus a RID budget), `c = floor((P - 32) / (k + 16))`,
+`f = floor((P - 32) / (k + 12)) + 1`; `height` is what `.index stats` reports, `m` the number of matches, `i` the number
+of indexes of the table.
+
+| Command | `disk_reads` | `disk_writes` | `heap_reads` |
+|---|---|---|---|
+| `.lookup`, cold, not covering | at most `height + 1 + ceil(m / floor(c/2)) + m` | 0 | `m` |
+| `.lookup`, unique or primary key index, average over 300 | at most `height + 2` | 0 | 1 |
+| `.lookup`, cold, covering (index holds every column) | at most `height + 1 + ceil(m / floor(c/2))` | 0 | 0 |
+| `.lookup` of an absent key | at most `height + 1` | 0 | 0 |
+| `.lookup` in a 100,000-row table, page size 4096 | at most `height + 3`; under 1% of the file | 0 | |
+| `.insert`, `i` indexes, cold, average over 200 | at most `2 + sum(height_j + 1)` | | |
+| the same, then `.pool flush`, pages written, average | | at most `2 + 1.5 i` | |
+| `.insert` refused with `ERR constraint` | at most `2 + sum(height_j + 1) + 4` | 0 | |
+| `.lookup`, `.index`, `.delete`, `.update` refused with `ERR syntax`, `name` (unknown table, index, column or a RID past the end) or `type` | 0 | 0 | 0 |
+
+Space: `.index stats` prints `height=`, `nodes=`, `leaves=`, `entries=`; `entries` equals the table's row count; `height <= ceil(log_{f/2}(N)) + 1`
+and `leaves <= ceil(N / floor(c/2))` for an index built by inserts. Pages of dropped indexes and tables are reused: page counts stop growing
+across create/drop cycles.
 
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)

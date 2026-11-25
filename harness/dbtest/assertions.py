@@ -16,9 +16,14 @@ class TestFailure(AssertionError):
         self.message, self.expected, self.actual = message, expected, actual
 
 
+_RID_CELL = re.compile(r"^[0-9]+:[0-9]+$")
+
+
 def cells_equal(exp, act, tol=REAL_TOL):
     if exp == act:
         return True
+    if exp == "<rid>":      # a script cell standing for a RID the database chose (chapter 10)
+        return act is not None and _RID_CELL.match(act) is not None
     if exp is None or act is None:
         return False
     if _NUM.match(exp) and _NUM.match(act) and not (exp.lstrip('+-').isdigit() and act.lstrip('+-').isdigit()):

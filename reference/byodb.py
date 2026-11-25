@@ -10,6 +10,7 @@ Chapter 6: buffer pool (.pool pin|unpin|flush|clear, pool counters in .stats; --
 Chapter 7: system catalog and typed tables (.table create|list|describe|drop, .insert, .scan).
 Chapter 8: B+trees (.btree create|insert|get|stats|check).
 Chapter 9: B+tree delete, range scans, bulk loading (.btree delete|range|bulkload).
+Chapter 10: table indexes (:pk columns, .index create|drop|stats, .lookup, .delete, .update, heap_reads).
 """
 import argparse
 import os
@@ -25,6 +26,7 @@ import heap  # noqa: E402
 import pool as poolmod  # noqa: E402
 import catalog as catmod  # noqa: E402
 import btree as btmod  # noqa: E402
+import index as ixmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -100,7 +102,7 @@ class Server:
             except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
-        if name in (".table", ".insert", ".scan"):
+        if name in (".table", ".insert", ".scan", ".index", ".lookup", ".delete", ".update"):
             try:
                 rows, status = getattr(self, "cmd_" + name[1:])(rest if sep else "")
             except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
@@ -191,13 +193,15 @@ class Server:
         if toks == ["reset"]:
             self.disk.stats_reset()
             self.pool.stats_reset()
+            self.indexes.heap_reads = 0
             return [], "OK"
         if toks:
             raise codec.syntax("usage: .stats [reset]")
         p = self.pool
         return (["| disk_reads=%d" % self.disk.reads, "| disk_writes=%d" % self.disk.writes,
                  "| pool_hits=%d" % p.hits, "| pool_misses=%d" % p.misses,
-                 "| evictions=%d" % p.evictions, "| dirty_writes=%d" % p.dirty_writes], "OK")
+                 "| evictions=%d" % p.evictions, "| dirty_writes=%d" % p.dirty_writes,
+                 "| heap_reads=%d" % self.indexes.heap_reads], "OK")
 
     def cmd_page(self, rest):
         toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
@@ -369,6 +373,8 @@ class Server:
             if len(args) != 1:
                 raise codec.syntax(".table %s takes 1 argument" % sub)
             if sub == "drop":
+                t = cat.get(args[0])
+                self.indexes.drop_table(t)
                 cat.drop(args[0])
                 return [], "OK"
             t = cat.get(args[0])
@@ -377,17 +383,23 @@ class Server:
             if len(args) < 2:
                 raise codec.syntax(".table create needs a name and at least one column")
             cat.check_ident(args[0], "a table name")
-            cols = []
+            cols, pk = [], []
             for a in args[1:]:
                 parts = a.split(":")
-                if len(parts) != 2 or not parts[1]:
-                    raise codec.syntax("a column is <name>:<TYPE>, got %s" % a[:40])
+                if len(parts) not in (2, 3) or not parts[1] or (len(parts) == 3 and parts[2] != "pk"):
+                    raise codec.syntax("a column is <name>:<TYPE>[:pk], got %s" % a[:40])
                 cat.check_ident(parts[0], "a column name")
                 cols.append((parts[0], parts[1]))
+                if len(parts) == 3:
+                    pk.append(parts[0])
             cols = [(n, t.upper()) for n, t in cols]
             for _n, t in cols:
                 codec.parse_types(t)
-            cat.create(args[0], cols)
+            if pk and self.indexes.name_taken(args[0] + "_pk"):
+                raise codec.CodecError("name", "an index named %s_pk already exists" % args[0])
+            t = cat.create(args[0], cols, pk)
+            if pk:
+                self.indexes.create(args[0] + "_pk", t, t.pk, ixmod.PRIMARY)
             return [], "OK"
         raise codec.syntax("unknown .table subcommand: %s" % sub[:40])
 
@@ -406,7 +418,11 @@ class Server:
         t = self.catalog.get(toks[0])
         if bad:
             raise bad
-        return [], "OK %d:%d" % self.catalog.insert(t, lits)
+        vals = self.catalog.check_row(t, lits)
+        self.indexes.check_insert(t, vals)
+        rid = t.heap.insert(codec.enc_row(t.types, vals))
+        self.indexes.add_row(t, vals, rid)
+        return [], "OK %d:%d" % rid
 
     def cmd_scan(self, rest):
         toks = rest.split()
@@ -414,6 +430,90 @@ class Server:
             raise codec.syntax("usage: .scan <table>")
         rows = self.catalog.scan(self.catalog.get(toks[0]))
         return ["| " + "|".join(r) for r in rows], "OK %d rows" % len(rows)
+
+    # -- chapter 10 ------------------------------------------------------
+    def cmd_index(self, rest):
+        toks = rest.split()
+        if not toks:
+            raise codec.syntax("usage: .index create|drop|stats")
+        sub, args = toks[0], toks[1:]
+        ims = self.indexes
+        if sub == "create":
+            if len(args) not in (3, 4):
+                raise codec.syntax(".index create <name> <table> <col,...> [unique]")
+            if len(args) == 4 and args[3] != "unique":
+                raise codec.syntax("the optional last argument is the word unique")
+            cols = args[2].split(",")
+            if not all(cols) or len(set(cols)) != len(cols):
+                raise codec.syntax("a column list is col,col,... without repeats")
+            self.catalog.check_ident(args[0], "an index name")
+            t = self.catalog.get(args[1])
+            ims.create(args[0], t, cols, ixmod.UNIQUE if len(args) == 4 else 0)
+            return [], "OK"
+        if sub in ("drop", "stats"):
+            if len(args) != 1:
+                raise codec.syntax(".index %s takes 1 argument" % sub)
+            if sub == "drop":
+                ims.drop(args[0])
+                return [], "OK"
+            h, n, l, k = ims.stats(ims.get(args[0]))
+            return ["| height=%d" % h, "| nodes=%d" % n, "| leaves=%d" % l, "| entries=%d" % k], "OK"
+        raise codec.syntax("unknown .index subcommand: %s" % sub[:40])
+
+    def _literals(self, toks):
+        lits, bad = [], None
+        for x in toks:
+            try:
+                lits.append(codec.parse_literal(x))
+            except codec.CodecError as e:
+                if e.category != "type":
+                    raise
+                bad = bad or e
+        return lits, bad
+
+    def cmd_lookup(self, rest):
+        toks = codec.tokenize(rest)
+        if len(toks) < 3:
+            raise codec.syntax("usage: .lookup <table> <index> <values...>")
+        lits, bad = self._literals(toks[2:])
+        t = self.catalog.get(toks[0])
+        ix = self.indexes.get(toks[1])
+        if ix.table_id != t.id:
+            raise codec.CodecError("name", "index %s is not on table %s" % (ix.name, t.name))
+        if bad:
+            raise bad
+        res = self.indexes.lookup(t, ix, lits)
+        return ["| %d:%d|%s" % (rid[0], rid[1], "|".join(cells)) for rid, cells in res], "OK %d rows" % len(res)
+
+    def _live_row(self, t, rid):
+        return codec.dec_row(t.types, t.heap.get(rid))
+
+    def cmd_delete(self, rest):
+        toks = rest.split()
+        if len(toks) != 2:
+            raise codec.syntax("usage: .delete <table> <rid>")
+        rid = self._rid(toks[1])
+        t = self.catalog.get(toks[0])
+        old = self._live_row(t, rid)
+        t.heap.delete(rid)
+        self.indexes.remove_row(t, old, rid)
+        return [], "OK"
+
+    def cmd_update(self, rest):
+        toks = codec.tokenize(rest)
+        if len(toks) < 3:
+            raise codec.syntax("usage: .update <table> <rid> <values...>")
+        rid = self._rid(toks[1])
+        lits, bad = self._literals(toks[2:])
+        t = self.catalog.get(toks[0])
+        old = self._live_row(t, rid)
+        if bad:
+            raise bad
+        new = self.catalog.check_row(t, lits)
+        self.indexes.check_update(t, old, new, rid)
+        t.heap.update(rid, codec.enc_row(t.types, new))
+        self.indexes.change_row(t, old, new, rid)
+        return [], "OK"
 
     # -- chapter 8 -------------------------------------------------------
     def cmd_btree(self, rest):
@@ -528,6 +628,7 @@ def main():
     srv.heap = heap.Heap(pool)
     srv.catalog = catmod.Catalog(pool)
     srv.btrees = btmod.Registry(pool)
+    srv.indexes = ixmod.IndexManager(pool, srv.catalog)
     try:
         srv.run(sys.stdin.buffer)
     finally:

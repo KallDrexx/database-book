@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="t d">
+  <title id="t">One insert, many writes</title>
+  <desc id="d">A single insert statement fans out: one row is written to a heap page, and then one entry is inserted into each of three indexes (the primary key, an index on name, and a composite index on city and age). Each index costs a descent of its own height in reads and usually one leaf page write. The table with no index writes one heap page; with three indexes about four pages plus the occasional split.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .rid { stroke: #5B9A3C; stroke-width: 1.5; fill: none; marker-end: url(#arrowg); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+    <marker id="arrowg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5B9A3C"/>
+    </marker>
+  </defs>
+  <rect width="900" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">INSERT INTO people VALUES (...) with three indexes</text>
+  <rect x="24" y="150" width="190" height="56" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="2.5"/>
+  <text class="n" x="119" y="174" text-anchor="middle">.insert</text>
+  <text class="ms" x="119" y="194" text-anchor="middle">people 8 'eve' 29 'oslo'</text>
+  <rect x="400" y="52" width="200" height="56" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="500" y="76" text-anchor="middle">heap page 7</text>
+  <text class="s" x="500" y="96" text-anchor="middle">1 write</text>
+  <path class="ar" d="M210,178 C300,178 310,80 398,80"/>
+  <rect x="400" y="132" width="200" height="56" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="n" x="500" y="156" text-anchor="middle">people_pk leaf</text>
+  <text class="s" x="500" y="176" text-anchor="middle">descent + 1 write</text>
+  <path class="ar" d="M210,178 C300,178 310,160 398,160"/>
+  <rect x="400" y="212" width="200" height="56" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="n" x="500" y="236" text-anchor="middle">by_name leaf</text>
+  <text class="s" x="500" y="256" text-anchor="middle">descent + 1 write</text>
+  <path class="ar" d="M210,178 C300,178 310,240 398,240"/>
+  <rect x="400" y="292" width="200" height="56" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="n" x="500" y="316" text-anchor="middle">by_city_age leaf</text>
+  <text class="s" x="500" y="336" text-anchor="middle">descent + 1 write</text>
+  <path class="ar" d="M210,178 C300,178 310,320 398,320"/>
+  <text class="s" x="630" y="80" text-anchor="start">row of the table</text>
+  <text class="s" x="630" y="160" text-anchor="start">unique check on the same path</text>
+  <text class="s" x="630" y="240" text-anchor="start">NULL or not, every row has an entry</text>
+  <text class="s" x="630" y="320" text-anchor="start">key = columns + RID</text>
+  <text class="s" x="40" y="360" text-anchor="start">Cold cost: about 2 + sum(height_i + 1) reads and 1 + (indexes) page writes, plus splits. Reads are cheap when upper levels are hot.</text>
+</svg>

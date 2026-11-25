@@ -1,0 +1,181 @@
+# Ch 10: request classification (Project P.4). Commands are classified syntax first, then name, then type,
+# then constraint, then capacity. Nothing here may change a table or an index.
+@flags --page-size 1024
+> .table create t id:INTEGER:pk a:INTEGER s:TEXT
+OK
+> .insert t 1 10 'x'
+OK <rid>
+> .insert t 2 20 'y'
+OK <rid>
+> .index create ia t a
+OK
+
+# --- .table create with :pk -------------------------------------------------------------------
+> .table create bad id:INTEGER:primary
+@error syntax
+> .table create bad id:INTEGER:PK
+@error syntax
+> .table create bad id:INTEGER:pk:pk
+@error syntax
+> .table create bad id:NOPE:pk
+@error type
+# an index already called <table>_pk makes the table name unusable for a table with a primary key
+> .table create other a:INTEGER
+OK
+> .index create u_pk other a
+OK
+> .table create u id:INTEGER:pk
+@error name
+> .table list
+| other
+| t
+OK 2 rows
+
+# --- .index create ------------------------------------------------------------------------------
+> .index
+@error syntax
+> .index bogus
+@error syntax
+> .index create
+@error syntax
+> .index create i1
+@error syntax
+> .index create i1 t
+@error syntax
+> .index create i1 t a b c d
+@error syntax
+> .index create i1 t a nope
+@error syntax
+> .index create i1 t a,,s
+@error syntax
+> .index create i1 t ,a
+@error syntax
+> .index create 1x t a
+@error syntax
+> .index create i1 t a,a
+@error syntax
+> .index create i1 nosuch a
+@error name
+> .index create i1 t nosuch
+@error name
+> .index create i1 t a,nosuch
+@error name
+> .index create ia t s
+@error name
+> .index create t_pk t s
+@error name
+
+# --- .index drop and .index stats -----------------------------------------------------------------
+> .index drop
+@error syntax
+> .index drop a b
+@error syntax
+> .index drop nosuch
+@error name
+> .index drop t_pk
+@error constraint
+> .index stats
+@error syntax
+> .index stats nosuch
+@error name
+
+# --- .lookup ----------------------------------------------------------------------------------------
+> .lookup
+@error syntax
+> .lookup t
+@error syntax
+> .lookup t ia
+@error syntax
+> .lookup t ia 'unterminated
+@error syntax
+> .lookup t ia nonsense
+@error syntax
+> .lookup nosuch ia 1
+@error name
+> .lookup t nosuch 1
+@error name
+# an index belongs to one table
+> .lookup other ia 1
+@error name
+> .lookup t u_pk 1
+@error name
+> .lookup t ia 1 2
+@error type
+> .lookup t ia 'text'
+@error type
+> .lookup t t_pk 1 2
+@error type
+# the order: syntax before name, name before type
+> .index create 1x nosuch a
+@error syntax
+> .lookup nosuch ia 'unterminated
+@error syntax
+> .lookup nosuch ia 'text'
+@error name
+> .lookup other ia 'text'
+@error name
+
+# --- .insert, .update, .delete -------------------------------------------------------------------------
+> .insert t 1 99 'z'
+@error constraint
+> .insert t NULL 99 'z'
+@error constraint
+> .insert t 3 99
+@error type
+> .insert t 3 'x' 'y'
+@error type
+# type before constraint: the primary key 1 exists, but the row is refused for its types first
+> .insert t 1 'x' 'y'
+@error type
+> .update nosuch 1:0 1 'x' 'y'
+@error name
+> .delete
+@error syntax
+> .delete t
+@error syntax
+> .delete t 1
+@error syntax
+> .delete t a:b
+@error syntax
+> .delete t 1:2:3
+@error syntax
+> .delete nosuch 1:0
+@error name
+> .delete t 99999:0
+@error name
+> .update
+@error syntax
+> .update t
+@error syntax
+> .update t 1:0
+@error syntax
+> .update t 1 1 1 'x'
+@error syntax
+> .update nosuch 1:0 1 1 'x'
+@error name
+> .update t 99999:0 1 1 'x'
+@error name
+
+# --- after all that, nothing changed -------------------------------------------------------------------
+@rowsort
+> .scan t
+| 1|10|x
+| 2|20|y
+OK 2 rows
+> .index stats ia
+| height=1
+| nodes=1
+| leaves=1
+| entries=2
+OK
+> .index stats t_pk
+| height=1
+| nodes=1
+| leaves=1
+| entries=2
+OK
+> .lookup t ia 10
+| <rid>|1|10|x
+OK 1 rows
+> .lookup t ia 99
+OK 0 rows

@@ -205,7 +205,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 10 — Secondary and Composite Indexes
 - **Concept:** Primary (clustered-by-RID) versus secondary indexes; index entries as `(key, RID)`; non-unique keys; composite keys and the leftmost-prefix rule; unique constraints; keeping every index in sync on insert/update/delete; covering indexes.
-- **Reader builds:** Table-attached indexes. Meta-commands: `.index create <name> <table> <col,...> [unique]`, `.index drop`, `.lookup <table> <index> <values...>` (equality, or a leftmost prefix), `.delete <table> <rid>`, `.update <table> <rid> <values...>`. `PRIMARY KEY` columns from `.table create` get a unique index automatically.
+- **Reader builds:** Table-attached indexes. Meta-commands: `.index create <name> <table> <col,...> [unique]`, `.index drop`, `.index stats`, `.lookup <table> <index> <values...>` (equality, or a leftmost prefix), `.delete <table> <rid>`, `.update <table> <rid> <values...>`. Columns marked `:pk` in `.table create` (`<col>:<TYPE>:pk`) get a unique index automatically, named `<table>_pk`.
 - **Performance focus:** Write amplification (each index adds I/O per write); index-only lookups versus heap fetches (`.stats` gains `heap_reads`); choosing the column order in a composite index.
 - **Validation:** `--chapter 10`. Checks: indexes match a full-scan model after randomized DML; unique violations → `ERR constraint` and leave **no** partial state (no heap row, no entries in other indexes); prefix lookups on composite indexes are correct; an index built over an existing table equals one maintained incrementally; a lookup on a 100k-row table costs ≤ `height + matches` page reads; covering lookups report `heap_reads=0`.
 
@@ -396,7 +396,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 6 | `.pool pin <id>\|unpin <id> [dirty]\|flush\|clear` |
 | 7 | `.table create\|list\|describe\|drop ...`, `.insert <t> <lits..>`, `.scan <t>` |
 | 8–9 | `.btree create\|insert\|get\|delete\|range\|bulkload\|stats\|check ...` |
-| 10 | `.index create <name> <t> <cols> [unique\|hash]\|drop`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>` |
+| 10 | `.index create <name> <t> <cols> [unique\|hash]\|drop <name>\|stats <name>`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>`; `.table create` accepts `<col>:<TYPE>:pk` |
 | 11 | `.hash create\|insert\|get\|delete\|stats ...` |
 | 12 | `.tokens <sql>` |
 | 13 | `.ast <sql>` |

@@ -1,0 +1,128 @@
+# Ch 10: primary key, secondary, composite and unique indexes (Project P.2 to P.4).
+# `<rid>` stands for the RID the database chose; rows are listed in the order the index promises
+# (key order, then RID) and @rowsort is used where several rows share a key.
+> .table create people id:INTEGER:pk name:TEXT age:INTEGER city:TEXT
+OK
+> .insert people 1 'ann' 30 'oslo'
+OK <rid>
+> .insert people 2 'bob' 25 'rome'
+OK <rid>
+> .insert people 3 'cy' 30 'oslo'
+OK <rid>
+> .insert people 4 'dee' NULL 'rome'
+OK <rid>
+> .insert people 5 'bob' 41 'oslo'
+OK <rid>
+> .index create by_name people name
+OK
+> .index create by_age people age
+OK
+> .index create by_city_age people city,age
+OK
+> .index create by_name_u people name,age unique
+OK
+
+# the primary key's own index is named <table>_pk
+> .lookup people people_pk 3
+| <rid>|3|cy|30|oslo
+OK 1 rows
+> .lookup people people_pk 99
+OK 0 rows
+
+# equality on a non-unique index: all matches, any order within equal keys
+@rowsort
+> .lookup people by_name 'bob'
+| <rid>|2|bob|25|rome
+| <rid>|5|bob|41|oslo
+OK 2 rows
+@rowsort
+> .lookup people by_age 30
+| <rid>|1|ann|30|oslo
+| <rid>|3|cy|30|oslo
+OK 2 rows
+
+# a NULL never equals anything, so looking one up finds nothing, though the row has an entry
+> .lookup people by_age NULL
+OK 0 rows
+> .index stats by_age
+| height=1
+| nodes=1
+| leaves=1
+| entries=5
+OK
+
+# leftmost prefix of a composite index, then the full key
+@rowsort
+> .lookup people by_city_age 'oslo'
+| <rid>|1|ann|30|oslo
+| <rid>|3|cy|30|oslo
+| <rid>|5|bob|41|oslo
+OK 3 rows
+@rowsort
+> .lookup people by_city_age 'oslo' 30
+| <rid>|1|ann|30|oslo
+| <rid>|3|cy|30|oslo
+OK 2 rows
+> .lookup people by_city_age 'oslo' 41
+| <rid>|5|bob|41|oslo
+OK 1 rows
+> .lookup people by_city_age 'paris'
+OK 0 rows
+
+# index order: the rows of an equal prefix come back in key order of the remaining columns (NULL first)
+> .lookup people by_city_age 'rome'
+| <rid>|4|dee|\N|rome
+| <rid>|2|bob|25|rome
+OK 2 rows
+
+# a unique index treats NULL as "no value": two rows with a NULL in the key do not conflict
+> .insert people 6 'bob' NULL 'x'
+OK <rid>
+> .insert people 7 'bob' NULL 'y'
+OK <rid>
+> .insert people 8 'bob' 25 'z'
+@error constraint
+> .scan people
+@rowsort
+| 1|ann|30|oslo
+| 2|bob|25|rome
+| 3|cy|30|oslo
+| 4|dee|\N|rome
+| 5|bob|41|oslo
+| 6|bob|\N|x
+| 7|bob|\N|y
+OK 7 rows
+
+# a covering lookup (the index holds every column of the table) answers from the index alone
+> .table create pairs a:INTEGER b:TEXT
+OK
+> .insert pairs 1 'x'
+OK <rid>
+> .insert pairs 1 'y'
+OK <rid>
+> .insert pairs 2 'x'
+OK <rid>
+> .index create pairs_ba pairs b,a
+OK
+> .stats reset
+OK
+> .lookup pairs pairs_ba 'x'
+| <rid>|1|x
+| <rid>|2|x
+OK 2 rows
+@stats heap_reads == 0
+> .lookup pairs pairs_ba 'x' 2
+| <rid>|2|x
+OK 1 rows
+@stats heap_reads == 0
+# a lookup that must fetch rows from the heap counts one fetch per match
+> .stats reset
+OK
+> .lookup people by_name 'bob'
+@rowsort
+| <rid>|2|bob|25|rome
+| <rid>|5|bob|41|oslo
+| <rid>|6|bob|\N|x
+| <rid>|7|bob|\N|y
+OK 4 rows
+@stats heap_reads == 4

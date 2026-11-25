@@ -22,6 +22,7 @@ MAX_NAME = 64
 class Table:
     def __init__(self, tid, name, root, cols):
         self.id, self.name, self.root, self.cols = tid, name, root, cols
+        self.pk = []          # primary-key column names (chapter 10), in column order
         self.heap = None
         self.row_rid = None
         self.col_rids = []
@@ -53,6 +54,9 @@ class Catalog:
             cols.setdefault(tid, []).append((ordinal, name, typ, rid))
         for tid, t in by_id.items():
             for ordinal, name, typ, rid in sorted(cols.get(tid, [])):
+                typ, _sep, flag = typ.partition(":")
+                if flag == "pk":
+                    t.pk.append(name)
                 t.cols.append((name, typ))
                 t.col_rids.append(rid)
         self.tables = {t.name: t for t in by_id.values()}
@@ -76,7 +80,7 @@ class Catalog:
         self.load()
         return sorted(self.tables, key=lambda n: n.encode("utf-8"))
 
-    def create(self, name, cols):
+    def create(self, name, cols, pk=()):
         self.load()
         self.check_ident(name, "a table name")
         if name.lower().startswith("sys_"):
@@ -92,9 +96,11 @@ class Catalog:
         tid = max([t.id for t in self.tables.values()], default=0) + 1
         h = heapmod.Heap.create(self.pool)
         t = Table(tid, name, h.root, list(cols))
+        t.pk = [c for c, _t in cols if c in pk]
         t.heap = h
         for i, (cname, typ) in enumerate(cols):
-            t.col_rids.append(self.sys_columns.insert(codec.enc_row(C_TYPES, [tid, i, cname, typ])))
+            stored = typ + ":pk" if cname in pk else typ
+            t.col_rids.append(self.sys_columns.insert(codec.enc_row(C_TYPES, [tid, i, cname, stored])))
         t.row_rid = self.sys_tables.insert(codec.enc_row(T_TYPES, [tid, name, h.root]))
         self.tables[name] = t
         return t

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+  <title id="t">A secondary index points at heap rows</title>
+  <desc id="d">Two heap pages hold four rows addressed by RID. A secondary index on the name column is a sorted list of entries, each a name and a RID: ann 7:1, bob 7:0, bob 9:1, cy 9:0. Arrows run from each entry to the heap row its RID names. The two entries for bob sit next to each other, ordered by RID.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .rid { stroke: #5B9A3C; stroke-width: 1.5; fill: none; marker-end: url(#arrowg); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+    <marker id="arrowg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5B9A3C"/>
+    </marker>
+  </defs>
+  <rect width="900" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">A secondary index: sorted (key, RID) entries over an unsorted heap</text>
+  <text class="n" x="40" y="72" text-anchor="start">Heap pages of table people (unordered)</text>
+  <rect x="40" y="92" width="340" height="104" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="52" y="112" text-anchor="start">page 7</text>
+  <rect x="52" y="124" width="316" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="62" y="143" text-anchor="start">7:0</text>
+  <text class="m" x="120" y="143" text-anchor="start">(4, bob, 25)</text>
+  <rect x="52" y="158" width="316" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="62" y="177" text-anchor="start">7:1</text>
+  <text class="m" x="120" y="177" text-anchor="start">(1, ann, 30)</text>
+  <rect x="40" y="212" width="340" height="104" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="52" y="232" text-anchor="start">page 9</text>
+  <rect x="52" y="244" width="316" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="62" y="263" text-anchor="start">9:0</text>
+  <text class="m" x="120" y="263" text-anchor="start">(2, cy, 30)</text>
+  <rect x="52" y="278" width="316" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="62" y="297" text-anchor="start">9:1</text>
+  <text class="m" x="120" y="297" text-anchor="start">(3, bob, 41)</text>
+  <text class="n" x="520" y="72" text-anchor="start">Index by_name on people(name): a B+tree leaf</text>
+  <rect x="520" y="92" width="340" height="224" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5"/>
+  <rect x="536" y="108" width="308" height="36" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="550" y="132" text-anchor="start">'ann'</text>
+  <text class="m" x="640" y="132" text-anchor="start">RID 7:1</text>
+  <path class="rid" d="M536,126 C470,126 450,172 382,172"/>
+  <rect x="536" y="156" width="308" height="36" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="550" y="180" text-anchor="start">'bob'</text>
+  <text class="m" x="640" y="180" text-anchor="start">RID 7:0</text>
+  <path class="rid" d="M536,174 C470,174 450,138 382,138"/>
+  <rect x="536" y="204" width="308" height="36" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="550" y="228" text-anchor="start">'bob'</text>
+  <text class="m" x="640" y="228" text-anchor="start">RID 9:1</text>
+  <path class="rid" d="M536,222 C470,222 450,292 382,292"/>
+  <rect x="536" y="252" width="308" height="36" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="550" y="276" text-anchor="start">'cy'</text>
+  <text class="m" x="640" y="276" text-anchor="start">RID 9:0</text>
+  <path class="rid" d="M536,270 C470,270 450,258 382,258"/>
+  <text class="s" x="536" y="340" text-anchor="start">Equal keys are ordered by RID, so every entry is distinct.</text>
+  <text class="s" x="40" y="340" text-anchor="start">Rows sit wherever the heap had room; the RID is their only address.</text>
+  <text class="s" x="40" y="372" text-anchor="start">A lookup of 'bob' descends the tree, reads two adjacent entries, then fetches 7:0 and 9:1 from the heap.</text>
+</svg>

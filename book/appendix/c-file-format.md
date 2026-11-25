@@ -114,3 +114,13 @@ in a third catalog heap whose directory page is a 4-byte little-endian page ID a
 tree is created). The only numbers the harness relies on are the capacity budget of chapter 8, P.3.4: a leaf holds at
 least `floor((P - 32) / (k + 16))` entries and an internal node at least `floor((P - 32) / (k + 12))` separators for
 encoded keys of `k` bytes.
+
+## C.9 Indexes (chapter 10)
+
+Nothing about index pages is byte-exact; the harness never reads an index. Chapter 10 recommends an index catalog in a
+fourth heap whose directory page is a 4-byte little-endian page ID at offset 48 of page 0 (0 until the first index is
+created), one row per index: name, table ID, the column names, a flags word (unique, primary key) and the root page.
+An entry's key is the chapter 2 key encoding of the indexed columns followed by the RID as a 4-byte big-endian page and
+a 2-byte big-endian slot. The numbers the harness relies on are the budget of chapter 10, Performance 1: with `k_c` the
+encoded bytes of the indexed columns, `k = k_c + 8`, a leaf holds at least `floor((P - 32) / (k + 16))` entries and an
+internal node at least `floor((P - 32) / (k + 12))` separators.
