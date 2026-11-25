@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="t d">
+  <title id="t">The four stored forms of a heap record</title>
+  <desc id="d">Every record stored in a heap slot starts with a kind byte. A normal record is the kind byte, the payload, and padding to at least nine bytes. A forward stub holds the target page and slot. A moved record holds the home page and slot and then the payload. An overflow stub holds the total length and the first chunk page.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">What a heap page stores in a slot (one kind byte first, then the body)</text>
+  <text class="n" x="24" y="84" text-anchor="start">normal</text>
+  <rect x="120" y="60" width="100" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="s" x="170.0" y="84.0" text-anchor="middle">kind 0x10|pad</text>
+  <rect x="220" y="60" width="400" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="s" x="420.0" y="84.0" text-anchor="middle">payload (n bytes)</text>
+  <rect x="620" y="60" width="100" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="s" x="670.0" y="84.0" text-anchor="middle">pad 0..7</text>
+  <text class="s" x="120" y="122" text-anchor="start">payload, plus zero padding so the stored record is at least 9 bytes</text>
+  <text class="n" x="24" y="168" text-anchor="start">forward</text>
+  <rect x="120" y="144" width="100" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="s" x="170.0" y="168.0" text-anchor="middle">kind 0x20</text>
+  <rect x="220" y="144" width="150" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="s" x="295.0" y="168.0" text-anchor="middle">target page u32</text>
+  <rect x="370" y="144" width="150" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="s" x="445.0" y="168.0" text-anchor="middle">target slot u32</text>
+  <text class="s" x="120" y="206" text-anchor="start">9 bytes: left at the home slot when the record moved</text>
+  <text class="n" x="24" y="252" text-anchor="start">moved</text>
+  <rect x="120" y="228" width="100" height="40" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="s" x="170.0" y="252.0" text-anchor="middle">kind 0x30</text>
+  <rect x="220" y="228" width="150" height="40" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="s" x="295.0" y="252.0" text-anchor="middle">home page u32</text>
+  <rect x="370" y="228" width="150" height="40" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="s" x="445.0" y="252.0" text-anchor="middle">home slot u32</text>
+  <rect x="520" y="228" width="250" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="s" x="645.0" y="252.0" text-anchor="middle">payload</text>
+  <text class="s" x="120" y="290" text-anchor="start">the relocated record; the home RID lets a scan report it under its stable RID</text>
+  <text class="n" x="24" y="336" text-anchor="start">overflow</text>
+  <rect x="120" y="312" width="100" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="s" x="170.0" y="336.0" text-anchor="middle">kind 0x40</text>
+  <rect x="220" y="312" width="150" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="s" x="295.0" y="336.0" text-anchor="middle">total length u32</text>
+  <rect x="370" y="312" width="150" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="s" x="445.0" y="336.0" text-anchor="middle">first chunk page u32</text>
+  <text class="s" x="120" y="374" text-anchor="start">9 bytes: the payload lives in a chain of chunk pages</text>
+  <text class="s" x="24" y="408" text-anchor="start">All integers little-endian. The layouts are a recommendation: the harness checks behavior, never these bytes.</text>
+</svg>

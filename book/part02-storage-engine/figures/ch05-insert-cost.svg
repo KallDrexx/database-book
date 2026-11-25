@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="t d">
+  <title id="t">Insert cost with and without a free-space map</title>
+  <desc id="d">A line chart of page reads per insert against the number of heap pages. Without a free-space map the cost grows linearly because the insert may probe every page. With a map the cost is a constant of about one read.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Page reads per insert as the table grows</text>
+  <path d="M90,330 L90,90" class="ln"/>
+  <path d="M90,330 L790,330" class="ln"/>
+  <text class="s" x="440.0" y="366" text-anchor="middle">heap pages in the table</text>
+  <text class="s" x="30" y="210.0" text-anchor="start">reads</text>
+  <path d="M90.0,330 L90.0,335" class="ln"/>
+  <text class="s" x="90.0" y="350" text-anchor="middle">0</text>
+  <path d="M265.0,330 L265.0,335" class="ln"/>
+  <text class="s" x="265.0" y="350" text-anchor="middle">250</text>
+  <path d="M440.0,330 L440.0,335" class="ln"/>
+  <text class="s" x="440.0" y="350" text-anchor="middle">500</text>
+  <path d="M615.0,330 L615.0,335" class="ln"/>
+  <text class="s" x="615.0" y="350" text-anchor="middle">750</text>
+  <path d="M790.0,330 L790.0,335" class="ln"/>
+  <text class="s" x="790.0" y="350" text-anchor="middle">1000</text>
+  <path d="M90,316 L790,316" class="ln"/>
+  <path d="M90,316 L790,316" stroke="#2A9D8F" stroke-width="2.5" fill="none"/>
+  <path d="M90,316 L790,100" stroke="#C0392B" stroke-width="2.5" fill="none" stroke-dasharray="6 4"/>
+  <path d="M130,67 L168,67" stroke="#C0392B" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <text class="s" x="176" y="72" text-anchor="start">no map: probe pages until one has room (O(pages) worst case)</text>
+  <path d="M130,92 L168,92" stroke="#2A9D8F" stroke-width="2.5"/>
+  <text class="s" x="176" y="97" text-anchor="start">free-space map: one page read, constant</text>
+  <text class="s" x="796" y="316" text-anchor="start">1</text>
+  <text class="s" x="24" y="408" text-anchor="start">Illustrative shape, not measured data. The harness measures the right-hand claim: average reads per insert stay flat as the table grows.</text>
+</svg>

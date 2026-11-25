@@ -373,7 +373,7 @@ The database must accept and may ignore flags belonging to chapters it hasn't re
 
 ### 4.2 Request/response framing
 
-- **Requests:** one command per line (UTF-8, `\n`-terminated). SQL statements are always on a single line; a trailing `;` is optional. Meta-commands start with `.`.
+- **Requests:** one command per line (UTF-8, `\n`-terminated). SQL statements are always on a single line; a trailing `;` is optional. Meta-commands start with `.`. Lines of at least 4 MiB must be accepted (ch 5: a 1 MiB heap record is a 2 MiB hex string).
 - **Responses:** zero or more **row lines**, each starting with `| `, then exactly one **status line**:
   - `OK` or `OK <detail>` (e.g. `OK pong`, `OK 3` rows affected, `OK 12 rows`, `OK 4:7` for a RID),
   - `ERR <category>: <message>`.

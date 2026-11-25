@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+  <title id="t">An overflow chain for a large record</title>
+  <desc id="d">A heap slot holds a nine-byte overflow stub with the record's total length and the first chunk page. Each chunk page holds an eight-byte header with the next page and the chunk length, then up to page-size minus eight bytes of the record. The last chunk has next page zero.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">A 1 MiB record: one stub in the heap, 257 chunk pages elsewhere (page size 4096)</text>
+  <rect x="24" y="70" width="190" height="110" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="119" y="90" text-anchor="middle">heap page 9</text>
+  <rect x="34" y="104" width="170" height="60" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="2.5"/>
+  <text class="s" x="119.0" y="135.0" text-anchor="middle">slot 3: overflow stub</text>
+  <text class="ms" x="119.0" y="148.0" text-anchor="middle">len 1048576, first 40</text>
+  <text class="s" x="24" y="204" text-anchor="start">RID 9:3 never changes while the record lives</text>
+  <rect x="270" y="70" width="160" height="110" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="350" y="90" text-anchor="middle">page 40</text>
+  <rect x="280" y="100" width="140" height="24" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="350.0" y="116.0" text-anchor="middle">next 41, len 4088</text>
+  <rect x="280" y="130" width="140" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="s" x="350.0" y="154.0" text-anchor="middle">record bytes</text>
+  <rect x="440" y="70" width="160" height="110" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="520" y="90" text-anchor="middle">page 41</text>
+  <rect x="450" y="100" width="140" height="24" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="520.0" y="116.0" text-anchor="middle">next 42, len 4088</text>
+  <rect x="450" y="130" width="140" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="s" x="520.0" y="154.0" text-anchor="middle">record bytes</text>
+  <rect x="610" y="70" width="160" height="110" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="690" y="90" text-anchor="middle">page 296</text>
+  <rect x="620" y="100" width="140" height="24" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="690.0" y="116.0" text-anchor="middle">next 0, len 2048</text>
+  <rect x="620" y="130" width="140" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="s" x="690.0" y="154.0" text-anchor="middle">record bytes</text>
+  <text class="t" x="790" y="130" text-anchor="middle">...</text>
+  <path d="M204,134 L270,134" class="ar"/>
+  <path d="M430,134 L440,134" class="ar"/>
+  <path d="M600,134 L610,134" class="ar"/>
+  <text class="n" x="24" y="250" text-anchor="start">Cost model (page size P, chunk overhead 8 bytes):</text>
+  <text class="m" x="24" y="274" text-anchor="start">chunks(n) = ceil(n / (P - 8));   read = 1 + chunks(n) reads;   write = chunks(n) + 1 page writes plus allocation.</text>
+  <text class="s" x="24" y="308" text-anchor="start">Why not keep medium records inline? A record just under a quarter of a page still packs 3 to a page;</text>
+  <text class="s" x="24" y="328" text-anchor="start">above that, one record per page wastes up to half of it, so large records go to dedicated chunk pages.</text>
+  <text class="s" x="24" y="358" text-anchor="start">Deleting or shrinking the record walks the chain and hands every chunk page back to the disk manager (.page free).</text>
+</svg>

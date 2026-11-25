@@ -5,6 +5,7 @@ Chapter 1: process skeleton, flag parsing, line protocol, .ping/.echo/.exit.
 Chapter 2: value, row and key codecs (.encode, .decode, .encode_row, .decode_row, .encode_key).
 Chapter 3: disk manager over DATA_DIR/db.byo (.page ..., .stats, .stats reset).
 Chapter 4: slotted pages (.slot init|insert|get|update|delete|free|compact).
+Chapter 5: heap files, RIDs, free-space map, overflow chains (.heap insert|get|update|delete|scan).
 """
 import argparse
 import os
@@ -16,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import codec  # noqa: E402
 import pager  # noqa: E402
 import slotted  # noqa: E402
+import heap  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -77,6 +79,12 @@ class Server:
             try:
                 rows, status = self.cmd_slot(rest if sep else "")
             except (pager.PagerError, slotted.SlotError, codec.CodecError) as e:
+                return self.emit("ERR %s: %s" % (e.category, e.message))
+            return self.emit(*rows, status)
+        if name == ".heap":
+            try:
+                rows, status = self.cmd_heap(rest if sep else "")
+            except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
         if name in self.CODEC_COMMANDS:
@@ -249,6 +257,44 @@ class Server:
         d.write(pid, 0, bytes(page))             # one whole-page write, only after success
         return [], ("OK %d" % s) if sub == "insert" else "OK"
 
+    # -- chapter 5 -------------------------------------------------------
+    @staticmethod
+    def _rid(tok):
+        m = re.fullmatch(r"([0-9]+):([0-9]+)", tok)
+        if not m:
+            raise codec.syntax("a RID is <page>:<slot>, two decimal numbers")
+        return int(m.group(1)), int(m.group(2))
+
+    def cmd_heap(self, rest):
+        toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
+        if not toks:
+            raise codec.syntax("usage: .heap insert|get|update|delete|scan")
+        sub, args = toks[0], toks[1:]
+        arities = {"insert": 1, "get": 1, "update": 2, "delete": 1, "scan": 0}
+        if sub not in arities:
+            raise codec.syntax("unknown .heap subcommand: %s" % sub[:40])
+        if len(args) != arities[sub]:
+            raise codec.syntax(".heap %s takes %d argument(s)" % (sub, arities[sub]))
+        rid = self._rid(args[0]) if sub in ("get", "update", "delete") else None
+        data = None
+        if sub in ("insert", "update"):
+            data = codec.parse_hex(args[-1])
+            if not data:
+                raise codec.syntax("a record needs at least one byte")
+        h = self.heap
+        if sub == "insert":
+            return [], "OK %d:%d" % h.insert(data)
+        if sub == "get":
+            return ["| " + h.get(rid).hex()], "OK"
+        if sub == "update":
+            h.update(rid, data)
+            return [], "OK"
+        if sub == "delete":
+            h.delete(rid)
+            return [], "OK"
+        recs = h.scan()
+        return ["| %d:%d|%s" % (p, s, d.hex()) for (p, s), d in recs], "OK %d rows" % len(recs)
+
     def run(self, stdin):
         for raw in stdin:
             if raw.endswith(b"\n"):
@@ -283,6 +329,7 @@ def main():
         return 1
     srv = Server(args, sys.stdout)
     srv.disk = disk
+    srv.heap = heap.Heap(disk)
     try:
         srv.run(sys.stdin.buffer)
     finally:

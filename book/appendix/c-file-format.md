@@ -92,3 +92,10 @@ behavior and an **overhead budget**: at most **64 bytes per page** and **8 bytes
 entry** (so a page of `P` bytes holds at least `floor((P - 64) / (n + 8))` records of `n` bytes).
 Chapter 4 recommends a 16-byte header and 4-byte slot entries, and chapter 21 adds the 12-byte prefix
 of C.3, so leave room for it inside the 64 bytes.
+
+## C.6 Heap files (chapter 5)
+
+Nothing about heap pages, directory pages or overflow chunks is byte-exact. The harness checks the heap through
+behavior and page-count bounds (chapter 5, P.4). Chapter 5 recommends storing the heap's root (the first directory
+page) as a 4-byte little-endian value at offset 32 of page 0, in the space after the 20-byte header that C.2 leaves
+to you. A large-record chunk page may spend at most 64 bytes on overhead.

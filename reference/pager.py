@@ -112,6 +112,12 @@ class DiskManager:
         self._check_range(pid, off, len(data))
         self._pwrite(pid, off, data)
 
+    def write_root(self, off, data):
+        """Write bytes of page 0 beyond the 20-byte header (the heap's root pointer, chapter 5)."""
+        if off < HEADER.size:
+            raise io_err("the file header is not writable")
+        self._pwrite(0, off, data)
+
     def alloc(self):
         if self.free_head:
             pid = self.free_head

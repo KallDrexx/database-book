@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-labelledby="t d">
+  <title id="t">A heap file: directory, heap pages and overflow pages</title>
+  <desc id="d">Page 0 holds a pointer to the first directory page. Directory pages list every heap page with a free-space class. Heap pages are slotted pages holding records; a record whose slot is 7:2 is found by reading page 7 and following slot 2. Records larger than a quarter page live in a chain of overflow pages that a small stub in a heap page points to.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="520" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">One heap file inside db.byo</text>
+  <rect x="24" y="56" width="150" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="99.0" y="89.0" text-anchor="middle">page 0</text>
+  <text class="ms" x="99.0" y="102.0" text-anchor="middle">header + heap root</text>
+  <rect x="24" y="150" width="150" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="s" x="99.0" y="174.0" text-anchor="middle">other pages</text>
+  <rect x="230" y="56" width="250" height="140" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="355" y="78" text-anchor="middle">directory page</text>
+  <rect x="246" y="90" width="218" height="22" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="256" y="106" text-anchor="start">page 4</text>
+  <text class="ms" x="454" y="106" text-anchor="end">class 21</text>
+  <rect x="246" y="116" width="218" height="22" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="256" y="132" text-anchor="start">page 7</text>
+  <text class="ms" x="454" y="132" text-anchor="end">class 3</text>
+  <rect x="246" y="142" width="218" height="22" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="256" y="158" text-anchor="start">page 9</text>
+  <text class="ms" x="454" y="158" text-anchor="end">class 0</text>
+  <rect x="246" y="168" width="218" height="22" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="256" y="184" text-anchor="start">page 12</text>
+  <text class="ms" x="454" y="184" text-anchor="end">class 30</text>
+  <text class="s" x="494" y="146" text-anchor="start">free-space map: one class</text>
+  <text class="s" x="494" y="162" text-anchor="start">per heap page</text>
+  <path d="M174,88 L230,88" class="ar"/>
+  <text class="s" x="180" y="80" text-anchor="start">root</text>
+  <text class="n" x="24" y="262" text-anchor="start">Heap pages (slotted pages of chapter 4)</text>
+  <rect x="24" y="276" width="200" height="110" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="124" y="296" text-anchor="middle">page 4</text>
+  <rect x="34" y="308" width="40" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="54.0" y="329.0" text-anchor="middle">s0</text>
+  <rect x="80" y="308" width="40" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="100.0" y="329.0" text-anchor="middle">s1</text>
+  <rect x="126" y="308" width="40" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="146.0" y="329.0" text-anchor="middle">s2</text>
+  <rect x="172" y="308" width="42" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <text class="s" x="193.0" y="329.0" text-anchor="middle">free</text>
+  <text class="s" x="124" y="366" text-anchor="middle">slots live: 3</text>
+  <rect x="244" y="276" width="200" height="110" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="344" y="296" text-anchor="middle">page 7</text>
+  <rect x="254" y="308" width="40" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="274.0" y="329.0" text-anchor="middle">s0</text>
+  <rect x="300" y="308" width="40" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="320.0" y="329.0" text-anchor="middle">s1</text>
+  <rect x="346" y="308" width="40" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="366.0" y="329.0" text-anchor="middle">s2</text>
+  <rect x="392" y="308" width="42" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <text class="s" x="413.0" y="329.0" text-anchor="middle">free</text>
+  <text class="s" x="344" y="366" text-anchor="middle">slots live: 3</text>
+  <rect x="464" y="276" width="200" height="110" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="564" y="296" text-anchor="middle">page 12</text>
+  <rect x="474" y="308" width="40" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="494.0" y="329.0" text-anchor="middle">s0</text>
+  <rect x="520" y="308" width="40" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="540.0" y="329.0" text-anchor="middle">s1</text>
+  <rect x="566" y="308" width="88" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <text class="s" x="610.0" y="329.0" text-anchor="middle">free</text>
+  <text class="s" x="564" y="366" text-anchor="middle">slots live: 2</text>
+  <rect x="684" y="276" width="192" height="110" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="780" y="296" text-anchor="middle">overflow chunks</text>
+  <rect x="694" y="308" width="52" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1"/>
+  <text class="m" x="720.0" y="329.0" text-anchor="middle">p40</text>
+  <rect x="754" y="308" width="52" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1"/>
+  <text class="m" x="780.0" y="329.0" text-anchor="middle">p41</text>
+  <rect x="814" y="308" width="52" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1"/>
+  <text class="m" x="840.0" y="329.0" text-anchor="middle">p42</text>
+  <text class="s" x="780" y="366" text-anchor="middle">next-page links</text>
+  <rect x="24" y="424" width="200" height="56" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+  <text class="m" x="124.0" y="453.0" text-anchor="middle">RID 7:2</text>
+  <text class="ms" x="124.0" y="466.0" text-anchor="middle">page 7, slot 2</text>
+  <path d="M124,424 L124,410 L352,410 L352,342" class="ar"/>
+  <text class="s" x="236" y="404" text-anchor="start">read page 7, take slot 2</text>
+  <text class="s" x="24" y="504" text-anchor="start">Overflow stubs and forwarding stubs are ordinary records; see the next figures.</text>
+  <path d="M300,196 L300,232 L124,232 L124,276" class="ar"/>
+  <path d="M355,196 L355,276" class="ar"/>
+  <path d="M410,196 L410,232 L564,232 L564,276" class="ar"/>
+</svg>

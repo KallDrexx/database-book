@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" role="img" aria-labelledby="t d">
+  <title id="t">Choosing a page for an insert with a free-space map</title>
+  <desc id="d">Six heap pages with their free-space class shown as a bar. An insert of a record that needs class 2 skips pages of class 0 and 1 and takes the page with the smallest class that is at least 2, which is class 3. After the insert the page's class drops, and the directory entry is rewritten only because the class changed.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="470" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Insert: look up a class, read one page, write one page</text>
+  <text class="s" x="24" y="62" text-anchor="start">page size 4096, step = 128 bytes, class = floor(free / 128)</text>
+  <rect x="24" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="88" y="100" text-anchor="middle">page 4</text>
+  <rect x="44" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <rect x="44" y="146" width="40" height="59" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
+  <text class="s" x="124" y="150" text-anchor="middle">class</text>
+  <text class="m" x="124" y="172" text-anchor="middle">21</text>
+  <rect x="168" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#B8860B" stroke-width="3"/>
+  <text class="n" x="232" y="100" text-anchor="middle">page 7</text>
+  <rect x="188" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <rect x="188" y="197" width="40" height="8" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
+  <text class="s" x="268" y="150" text-anchor="middle">class</text>
+  <text class="m" x="268" y="172" text-anchor="middle">3</text>
+  <rect x="312" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="376" y="100" text-anchor="middle">page 9</text>
+  <rect x="332" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <text class="s" x="412" y="150" text-anchor="middle">class</text>
+  <text class="m" x="412" y="172" text-anchor="middle">0</text>
+  <rect x="456" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="520" y="100" text-anchor="middle">page 12</text>
+  <rect x="476" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <rect x="476" y="121" width="40" height="84" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
+  <text class="s" x="556" y="150" text-anchor="middle">class</text>
+  <text class="m" x="556" y="172" text-anchor="middle">30</text>
+  <rect x="600" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="664" y="100" text-anchor="middle">page 15</text>
+  <rect x="620" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <rect x="620" y="203" width="40" height="2" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
+  <text class="s" x="700" y="150" text-anchor="middle">class</text>
+  <text class="m" x="700" y="172" text-anchor="middle">1</text>
+  <rect x="744" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="808" y="100" text-anchor="middle">page 18</text>
+  <rect x="764" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <rect x="764" y="175" width="40" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
+  <text class="s" x="844" y="150" text-anchor="middle">class</text>
+  <text class="m" x="844" y="172" text-anchor="middle">11</text>
+  <text class="n" x="24" y="252" text-anchor="start">Need: a 230-byte record + its slot entry = 234 bytes, so class ceil(234 / 128) = 2</text>
+  <text class="s" x="24" y="276" text-anchor="start">Pages of class 0 and 1 (9 and 15) cannot be sure to fit it. Of the pages with class &gt;= 2, best fit takes the smallest: page 7 (class 3).</text>
+  <rect x="24" y="304" width="164" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="106.0" y="337.0" text-anchor="middle">1. in-memory map</text>
+  <text class="ms" x="106.0" y="350.0" text-anchor="middle">pick page 7: no I/O</text>
+  <rect x="200" y="304" width="164" height="64" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="282.0" y="337.0" text-anchor="middle">2. read page 7</text>
+  <text class="ms" x="282.0" y="350.0" text-anchor="middle">disk_reads +1</text>
+  <path d="M188,336 L200,336" class="ar"/>
+  <rect x="376" y="304" width="164" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="458.0" y="337.0" text-anchor="middle">3. slotted insert</text>
+  <text class="ms" x="458.0" y="350.0" text-anchor="middle">compacts if needed</text>
+  <path d="M364,336 L376,336" class="ar"/>
+  <rect x="552" y="304" width="164" height="64" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="634.0" y="337.0" text-anchor="middle">4. write page 7</text>
+  <text class="ms" x="634.0" y="350.0" text-anchor="middle">disk_writes +1</text>
+  <path d="M540,336 L552,336" class="ar"/>
+  <rect x="728" y="304" width="164" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="810.0" y="337.0" text-anchor="middle">5. class 3 to 1?</text>
+  <text class="ms" x="810.0" y="350.0" text-anchor="middle">yes: rewrite entry</text>
+  <path d="M716,336 L728,336" class="ar"/>
+  <text class="s" x="24" y="404" text-anchor="start">Because the map stores a lower bound of the free space, the chosen page always has room: no probing, no second read.</text>
+  <text class="s" x="24" y="426" text-anchor="start">Classes change only when a page crosses a 128-byte boundary, so most inserts into a page write the page and nothing else.</text>
+  <text class="s" x="24" y="448" text-anchor="start">If no page qualifies, allocate a new page (.page alloc), register it in the directory, and insert there.</text>
+</svg>

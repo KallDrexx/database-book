@@ -1,0 +1,104 @@
+# Ch 5: request classification (P.5): syntax first, then name. Nothing here needs a RID that was handed out.
+# Scanning a heap that was never written is fine and empty.
+> .heap scan
+OK 0 rows
+
+# --- syntax: subcommand and argument count -------------------------------------------------
+> .heap
+@error syntax
+> .heap bogus
+@error syntax
+> .heap INSERT aa
+@error syntax
+> .heap insert
+@error syntax
+> .heap insert aa bb
+@error syntax
+> .heap get
+@error syntax
+> .heap get 1:0 1:1
+@error syntax
+> .heap update
+@error syntax
+> .heap update 1:0
+@error syntax
+> .heap update 1:0 aa bb
+@error syntax
+> .heap delete
+@error syntax
+> .heap delete 1:0 1:1
+@error syntax
+> .heap scan now
+@error syntax
+
+# --- syntax: hex arguments ------------------------------------------------------------------
+> .heap insert zz
+@error syntax
+> .heap insert ABCD
+@error syntax
+> .heap insert 0xabcd
+@error syntax
+> .heap insert abc
+@error syntax
+> .heap update 1:0 zz
+@error syntax
+> .heap update 1:0 abc
+@error syntax
+
+# --- syntax: RIDs ---------------------------------------------------------------------------
+> .heap get 1
+@error syntax
+> .heap get 1:
+@error syntax
+> .heap get :1
+@error syntax
+> .heap get a:b
+@error syntax
+> .heap get -1:0
+@error syntax
+> .heap get 1:-1
+@error syntax
+> .heap get 1.5:0
+@error syntax
+> .heap get +1:0
+@error syntax
+> .heap get 1:2:3
+@error syntax
+> .heap get 1,0
+@error syntax
+> .heap delete x
+@error syntax
+> .heap update 1 aa
+@error syntax
+
+# syntax wins over name: this RID names nothing, but it is malformed
+> .heap get 9:x
+@error syntax
+
+# --- name: well-formed RIDs that name no live record -----------------------------------------
+> .heap get 1:0
+@error name
+> .heap get 0:0
+@error name
+> .heap get 7:3
+@error name
+> .heap get 4294967295:0
+@error name
+> .heap get 99999999999999999999999999:0
+@error name
+> .heap get 1:99999999999999999999999999
+@error name
+> .heap delete 1:0
+@error name
+> .heap delete 0:0
+@error name
+> .heap update 1:0 aa
+@error name
+> .heap update 0:0 aa
+@error name
+
+# --- failures leave the heap empty and the process running ---------------------------
+> .heap scan
+OK 0 rows
+> .ping
+OK pong

@@ -30,7 +30,7 @@ harness appends flags:
 **Requests**: one command per line, UTF-8, terminated by `\n`. SQL statements are always on a single
 line; a trailing `;` is optional. Meta-commands start with `.`. Blank lines (empty, or only spaces and
 tabs) are ignored (no output). A `\r` just before the `\n` is part of the terminator. A final request
-without `\n` before EOF is still executed. Lines of at least 1 MiB must be accepted. A line that is not
+without `\n` before EOF is still executed. Lines of at least 1 MiB must be accepted (chapter 5 raises this to 4 MiB, so a 1 MiB record fits in a `.heap insert`). A line that is not
 valid UTF-8 gets `ERR syntax`. Meta-command names are matched exactly (case-sensitive); until chapter 15 a
 line that does not start with `.` gets `ERR syntax`.
 
@@ -100,6 +100,11 @@ range outside the file, write or free of page 0). Chapter 3 gives the exact rule
 `.slot` commands operate on one page and answer `OK <slot>` (insert), `OK <bytes>` (free), a row line of
 hex (get) or `OK`. Requests are classified `ERR syntax`, then `ERR io` (page missing or page 0), then
 `ERR name` (slot not live), then `ERR capacity` (record does not fit). Chapter 4 gives the exact rules.
+
+`.heap` commands answer `OK <page>:<slot>` (insert), a row line of hex then `OK` (get), `OK` (update, delete),
+and one row line `| <rid>|<hex>` per live record followed by `OK <n> rows` (scan, any order). Requests are classified
+`ERR syntax`, then `ERR name` (a RID that names no live record). A heap never answers `ERR capacity`. Chapter 5 gives the
+exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.

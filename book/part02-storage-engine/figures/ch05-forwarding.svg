@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-labelledby="t d">
+  <title id="t">Forwarding keeps a RID stable when a record outgrows its page</title>
+  <desc id="d">Before: RID 7:2 names a normal record in page 7, which is full. After an update that makes the record larger than the free space, the record is stored in page 12 as a moved record that remembers its home RID, and slot 2 of page 7 now holds a nine-byte forward stub. The RID is still 7:2. A second growth moves the record again by rewriting the stub, so a lookup never follows more than one hop.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="520" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">An update that does not fit: the RID stays, a stub points to the record</text>
+  <text class="n" x="24" y="62" text-anchor="start">(a) before</text>
+  <rect x="24" y="72" width="300" height="90" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="174" y="92" text-anchor="middle">page 7 (full)</text>
+  <rect x="34" y="104" width="70" height="44" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="s" x="69.0" y="127.0" text-anchor="middle">slot 1</text>
+  <text class="ms" x="69.0" y="140.0" text-anchor="middle">80 bytes</text>
+  <rect x="110" y="104" width="90" height="44" rx="6" fill="#E1F0D6" stroke="#B8860B" stroke-width="1"/>
+  <text class="s" x="155.0" y="127.0" text-anchor="middle">slot 2</text>
+  <text class="ms" x="155.0" y="140.0" text-anchor="middle">100 bytes</text>
+  <rect x="206" y="104" width="108" height="44" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="s" x="260.0" y="127.0" text-anchor="middle">slot 3</text>
+  <text class="ms" x="260.0" y="140.0" text-anchor="middle">80 bytes</text>
+  <rect x="424" y="82" width="200" height="64" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+  <text class="m" x="524.0" y="118.0" text-anchor="middle">reader holds 7:2</text>
+  <path d="M424,118 L326,118" class="ar"/>
+  <text class="s" x="24" y="188" text-anchor="start">update 7:2 to 900 bytes: the page has 12 bytes free, so the new copy does not fit on page 7</text>
+  <text class="n" x="24" y="228" text-anchor="start">(b) after</text>
+  <rect x="24" y="238" width="300" height="120" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="174" y="258" text-anchor="middle">page 7 (full)</text>
+  <rect x="34" y="270" width="70" height="44" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="s" x="69.0" y="293.0" text-anchor="middle">slot 1</text>
+  <text class="ms" x="69.0" y="306.0" text-anchor="middle">80 bytes</text>
+  <rect x="110" y="270" width="90" height="44" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5"/>
+  <text class="s" x="155.0" y="293.0" text-anchor="middle">slot 2</text>
+  <text class="ms" x="155.0" y="306.0" text-anchor="middle">forward 12:5</text>
+  <rect x="206" y="270" width="108" height="44" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="s" x="260.0" y="293.0" text-anchor="middle">slot 3</text>
+  <text class="ms" x="260.0" y="306.0" text-anchor="middle">80 bytes</text>
+  <text class="s" x="174" y="346" text-anchor="middle">slot 2 shrank to a 9-byte stub</text>
+  <rect x="560" y="238" width="316" height="120" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="718" y="258" text-anchor="middle">page 12 (had room)</text>
+  <rect x="570" y="270" width="296" height="44" rx="6" fill="#FBE3D0" stroke="#D9822B" stroke-width="1.5"/>
+  <text class="s" x="718.0" y="293.0" text-anchor="middle">slot 5: moved record</text>
+  <text class="ms" x="718.0" y="306.0" text-anchor="middle">home 7:2 + 900 bytes</text>
+  <text class="s" x="718" y="336" text-anchor="middle">found through the stub, never by its own RID</text>
+  <path d="M154,314 L154,372 L500,372 L500,330 L570,330" class="ar"/>
+  <text class="s" x="330" y="366" text-anchor="middle">one hop</text>
+  <rect x="24" y="392" width="200" height="40" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+  <text class="m" x="124.0" y="416.0" text-anchor="middle">reader still holds 7:2</text>
+  <text class="s" x="24" y="462" text-anchor="start">get 7:2 costs 2 page reads: page 7 for the stub, page 12 for the record.</text>
+  <text class="s" x="24" y="484" text-anchor="start">A later growth that does not fit on page 12 inserts a new moved record elsewhere, rewrites the stub, and deletes the old copy.</text>
+  <text class="s" x="24" y="506" text-anchor="start">The stub always points straight at the record, so the hop count is at most one however often the record is updated.</text>
+</svg>

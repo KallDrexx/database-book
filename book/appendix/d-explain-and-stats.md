@@ -44,6 +44,23 @@ There is still no cache, so each command reads and writes its page directly. No 
 | `.slot insert`, `.slot update`, `.slot delete`, `.slot compact`, `.slot init` | at most 1 | at most 1 |
 | any `.slot` command that returns an error | at most 1 | 0 |
 
+### Counting rules for `.heap` commands (ch 5)
+
+No new `.stats` keys; there is still no cache. `P` is the page size, `n` a record's length.
+
+| Command | `disk_reads` | `disk_writes` |
+|---|---|---|
+| `.heap get`, record in its page | at most 1 | 0 |
+| `.heap get`, forwarded record | at most 2 | 0 |
+| `.heap get`, overflow record | at most `ceil(n / (P - 64)) + 2` | 0 |
+| `.heap update` to a shorter record, `.heap delete` of a normal record | at most 1 | at most 2 |
+| `.heap update` / `.heap delete` of a forwarded record | at most 3 / 2 | at most 6 / 4 |
+| `.heap insert` | average at most 2 | average at most 4 |
+| `.heap scan` | at most `page count - 1` (twice that with moved records) | 0 |
+| any `.heap` command that returns an error | at most 1 | 0 |
+
+The harness issues one `.heap get` after each start before measuring, so loading the heap's directory may cost extra reads then.
+
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)
 ### Operator names

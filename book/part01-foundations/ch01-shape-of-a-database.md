@@ -340,7 +340,7 @@ Launching with any combination of these flags must not change the behavior speci
 - A request is a sequence of bytes ending in `\n`. If the final request before end-of-file has no `\n`, it is still a request.
 - One `\r` immediately before the `\n` is part of the terminator and is not part of the request text.
 - A request must be valid UTF-8. Otherwise the response is `ERR syntax: <message>`.
-- Requests of at least 1 MiB (1,048,576 bytes) must be accepted.
+- Requests of at least 1 MiB (1,048,576 bytes) must be accepted. (Chapter 5 raises the limit to 4 MiB, because a 1 MiB record is a 2 MiB hex string.)
 - A request that is empty, or consists only of spaces and tabs, is ignored: nothing is written in response.
 - Every other request produces exactly one response, written and flushed before the next request is read. Responses appear in request order, and requests may arrive faster than the client reads responses (pipelining).
 
