@@ -1,0 +1,96 @@
+# Ch 9: .btree bulkload on small trees (Project P.2): keys start .. start+count-1, value = key.
+@flags --page-size 1024
+> .btree create t INTEGER
+OK
+> .btree bulkload t 10 0
+OK 0
+> .btree stats t
+| height=1
+| nodes=1
+| leaves=1
+| keys=0
+OK
+> .btree bulkload t 5 3
+OK 3
+> .btree range t * *
+| 5|5
+| 6|6
+| 7|7
+OK 3 rows
+> .btree stats t
+| height=1
+| nodes=1
+| leaves=1
+| keys=3
+OK
+> .btree check t
+OK
+# the tree is an ordinary tree afterwards
+> .btree insert t 6 -1
+ERR constraint
+> .btree insert t 100 1
+OK
+> .btree delete t 5
+OK 1
+> .btree range t * *
+| 6|6
+| 7|7
+| 100|1
+OK 3 rows
+# negative starts, and a run that ends at INT64_MAX
+> .btree create n INTEGER
+OK
+> .btree bulkload n -3 6
+OK 6
+> .btree range n * *
+| -3|-3
+| -2|-2
+| -1|-1
+| 0|0
+| 1|1
+| 2|2
+OK 6 rows
+> .btree create m INTEGER
+OK
+> .btree bulkload m 9223372036854775806 2
+OK 2
+> .btree range m * *
+| 9223372036854775806|9223372036854775806
+| 9223372036854775807|9223372036854775807
+OK 2 rows
+> .btree create lo INTEGER
+OK
+> .btree bulkload lo -9223372036854775808 2
+OK 2
+> .btree get lo -9223372036854775808
+| -9223372036854775808
+OK 1 rows
+# 2000 keys at page size 1024: more than one level, every key present
+> .btree create big INTEGER
+OK
+> .btree bulkload big 1 2000
+OK 2000
+> .btree check big
+OK
+> .btree get big 1
+| 1
+OK 1 rows
+> .btree get big 1000
+| 1000
+OK 1 rows
+> .btree get big 2000
+| 2000
+OK 1 rows
+> .btree get big 2001
+OK 0 rows
+> .btree range big 1998 *
+| 1998|1998
+| 1999|1999
+| 2000|2000
+OK 3 rows
+> .btree insert big 2001 2001
+OK
+> .btree insert big 0 0
+OK
+> .btree check big
+OK

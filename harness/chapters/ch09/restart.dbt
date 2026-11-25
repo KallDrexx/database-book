@@ -1,0 +1,75 @@
+# Ch 9: deletes and bulk loads survive graceful restarts (Project P.3.1).
+@flags --page-size 1024
+> .btree create a INTEGER
+OK
+> .btree bulkload a 1 1500
+OK 1500
+> .btree delete a 10
+OK 1
+> .btree delete a 1500
+OK 1
+> .btree create b TEXT
+OK
+> .btree insert b 'x' 1
+OK
+> .btree insert b 'y' 2
+OK
+> .btree delete b 'x'
+OK 1
+@restart
+> .btree get a 10
+OK 0 rows
+> .btree get a 11
+| 11
+OK 1 rows
+> .btree get a 1500
+OK 0 rows
+> .btree get a 1499
+| 1499
+OK 1 rows
+> .btree range a 8 12
+| 8|8
+| 9|9
+| 11|11
+| 12|12
+OK 4 rows
+> .btree range b * *
+| y|2
+OK 1 rows
+> .btree check a
+OK
+> .btree check b
+OK
+> .btree delete a 11
+OK 1
+@restart
+> .btree get a 11
+OK 0 rows
+> .btree range a 9 12
+| 9|9
+| 12|12
+OK 2 rows
+# a bulk-loaded tree that was emptied again is an empty tree: it can be bulk loaded a second time
+> .btree create c INTEGER
+OK
+> .btree bulkload c 1 3
+OK 3
+> .btree delete c 1
+OK 1
+> .btree delete c 2
+OK 1
+> .btree delete c 3
+OK 1
+@restart
+> .btree stats c
+| height=1
+| nodes=1
+| leaves=1
+| keys=0
+OK
+> .btree bulkload c 50 2
+OK 2
+> .btree range c * *
+| 50|50
+| 51|51
+OK 2 rows

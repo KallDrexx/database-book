@@ -1,0 +1,88 @@
+# Ch 9: .btree delete on a small tree (Project P.2): OK 1 when removed, OK 0 when absent.
+> .btree create t INTEGER
+OK
+> .btree delete t 5
+OK 0
+> .btree insert t 5 50
+OK
+> .btree insert t 6 60
+OK
+> .btree insert t -7 -70
+OK
+> .btree delete t 6
+OK 1
+> .btree delete t 6
+OK 0
+> .btree get t 6
+OK 0 rows
+> .btree get t 5
+| 50
+OK 1 rows
+> .btree stats t
+| height=1
+| nodes=1
+| leaves=1
+| keys=2
+OK
+# a deleted key can be inserted again, with a new value
+> .btree insert t 6 61
+OK
+> .btree get t 6
+| 61
+OK 1 rows
+> .btree delete t 5
+OK 1
+> .btree delete t 6
+OK 1
+> .btree delete t -7
+OK 1
+> .btree stats t
+| height=1
+| nodes=1
+| leaves=1
+| keys=0
+OK
+> .btree check t
+OK
+> .btree range t * *
+OK 0 rows
+> .btree delete t 5
+OK 0
+# every key type; type names and keys follow chapter 8
+> .btree create r REAL
+OK
+> .btree insert r 0.0 1
+OK
+> .btree insert r 2.5 2
+OK
+> .btree delete r -0.0
+OK 1
+> .btree delete r 0
+OK 0
+> .btree delete r 2.5
+OK 1
+> .btree create w TEXT
+OK
+> .btree insert w 'a|b' 1
+OK
+> .btree insert w '' 2
+OK
+> .btree insert w 'it''s' 3
+OK
+> .btree delete w 'a|b'
+OK 1
+> .btree delete w ''
+OK 1
+> .btree delete w 'it''s'
+OK 1
+> .btree create b BOOLEAN
+OK
+> .btree insert b true 1
+OK
+> .btree delete b false
+OK 0
+> .btree delete b true
+OK 1
+# a key that is over a quarter page cannot be in the tree: nothing to delete, no error
+> .btree delete w 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+OK 0

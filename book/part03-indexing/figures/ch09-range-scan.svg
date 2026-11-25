@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" role="img" aria-labelledby="t d">
+  <title id="t">A range scan: one descent, then the leaf chain</title>
+  <desc id="d">A three-level tree with root 60, internal nodes 20 40 and 80, and five leaves. The scan for keys 45 to 70 reads the root, the left internal node and the leaf 41 49 55 (a descent of three reads), then follows the next-leaf pointer to the leaf 60 66 70 74, a fourth read, sees 74 is above the upper bound and stops. The other leaves and the right internal node are never read.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="360" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Range 45 .. 70: descend once, then follow the leaf chain</text>
+  <rect x="372" y="66" width="24" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5" />
+  <text class="m" x="384.0" y="87.0" text-anchor="middle">60</text>
+  <rect x="224" y="136" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5" />
+  <text class="m" x="236.0" y="157.0" text-anchor="middle">20</text>
+  <line x1="248" y1="136" x2="248" y2="168" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="260.0" y="157.0" text-anchor="middle">40</text>
+  <rect x="528" y="136" width="24" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="540.0" y="157.0" text-anchor="middle">80</text>
+  <path class="ar" d="M384.0,98 L248.0,136"/>
+  <path class="ar" d="M384.0,98 L540.0,136"/>
+  <rect x="100" y="226" width="72" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="112.0" y="247.0" text-anchor="middle">5</text>
+  <line x1="124" y1="226" x2="124" y2="258" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="136.0" y="247.0" text-anchor="middle">12</text>
+  <line x1="148" y1="226" x2="148" y2="258" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="160.0" y="247.0" text-anchor="middle">17</text>
+  <rect x="212" y="226" width="72" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="224.0" y="247.0" text-anchor="middle">22</text>
+  <line x1="236" y1="226" x2="236" y2="258" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="248.0" y="247.0" text-anchor="middle">30</text>
+  <line x1="260" y1="226" x2="260" y2="258" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="272.0" y="247.0" text-anchor="middle">36</text>
+  <rect x="324" y="226" width="72" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5" />
+  <text class="m" x="336.0" y="247.0" text-anchor="middle">41</text>
+  <line x1="348" y1="226" x2="348" y2="258" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="360.0" y="247.0" text-anchor="middle">49</text>
+  <line x1="372" y1="226" x2="372" y2="258" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="384.0" y="247.0" text-anchor="middle">55</text>
+  <rect x="436" y="226" width="96" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5" />
+  <text class="m" x="448.0" y="247.0" text-anchor="middle">60</text>
+  <line x1="460" y1="226" x2="460" y2="258" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="472.0" y="247.0" text-anchor="middle">66</text>
+  <line x1="484" y1="226" x2="484" y2="258" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="496.0" y="247.0" text-anchor="middle">70</text>
+  <line x1="508" y1="226" x2="508" y2="258" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="520.0" y="247.0" text-anchor="middle">74</text>
+  <rect x="572" y="226" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="584.0" y="247.0" text-anchor="middle">82</text>
+  <line x1="596" y1="226" x2="596" y2="258" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="608.0" y="247.0" text-anchor="middle">88</text>
+  <path class="ar" d="M248.0,168 L136.0,226"/>
+  <path class="ar" d="M248.0,168 L248.0,226"/>
+  <path class="ar" d="M248.0,168 L360.0,226"/>
+  <path class="ar" d="M540.0,168 L484.0,226"/>
+  <path class="ar" d="M540.0,168 L596.0,226"/>
+  <path class="ar" d="M172,252 L212,252"/>
+  <path class="ar" d="M284,252 L324,252"/>
+  <path class="ar" d="M396,252 L436,252"/>
+  <path class="ar" d="M532,252 L572,252"/>
+  <text class="s" x="414" y="84" text-anchor="start">read 1</text>
+  <text class="s" x="284" y="154" text-anchor="start">read 2</text>
+  <text class="s" x="324" y="286" text-anchor="start">read 3: first leaf</text>
+  <text class="s" x="436" y="304" text-anchor="start">read 4: sees 74 &gt; 70, stops</text>
+  <text class="s" x="24" y="326" text-anchor="start">Thick outlines are the pages this scan reads. The next-leaf pointers (horizontal arrows) carry the scan across</text>
+  <text class="s" x="24" y="344" text-anchor="start">leaves; the internal nodes are used once, to find the first leaf. A, B and E are never read.</text>
+</svg>

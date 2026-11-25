@@ -1,0 +1,138 @@
+# Ch 9: error classification for delete, range and bulkload (Project P.4), and that nothing changes.
+> .btree create t INTEGER
+OK
+> .btree create w TEXT
+OK
+> .btree insert t 1 10
+OK
+> .btree insert t 2 20
+OK
+> .btree insert w 'a' 1
+OK
+
+# --- syntax: wrong arity, missing subcommand arguments, arguments that are no literal --------
+> .btree delete
+@error syntax
+> .btree delete t
+@error syntax
+> .btree delete t 1 2
+@error syntax
+> .btree range t
+@error syntax
+> .btree range t 1
+@error syntax
+> .btree range t 1 2 3
+@error syntax
+> .btree bulkload t 1
+@error syntax
+> .btree bulkload t 1 2 3
+@error syntax
+> .btree bulkload t
+@error syntax
+# '*' is an open bound for range only
+> .btree delete t *
+@error syntax
+> .btree bulkload t * 5
+@error syntax
+> .btree bulkload t 5 *
+@error syntax
+> .btree range t abc 5
+@error syntax
+> .btree range t 5 abc
+@error syntax
+> .btree range t 'unterminated 5
+@error syntax
+> .btree delete t notaliteral
+@error syntax
+> .btree delete w 'unterminated
+@error syntax
+# syntax is decided before the tree is looked up
+> .btree delete nope notaliteral
+@error syntax
+> .btree range nope abc *
+@error syntax
+> .btree bulkload nope x 1
+@error syntax
+
+# --- name ----------------------------------------------------------------------------------
+> .btree delete nope 1
+@error name
+> .btree range nope * *
+@error name
+> .btree bulkload nope 1 1
+@error name
+# a well-formed literal of the wrong type is reported only after the tree is found
+> .btree delete nope x'ff'
+@error name
+> .btree range nope NULL 'x'
+@error name
+
+# --- type ----------------------------------------------------------------------------------
+> .btree delete t NULL
+@error type
+> .btree delete t 'text'
+@error type
+> .btree delete t 1.5
+@error type
+> .btree delete t 9223372036854775808
+@error type
+> .btree delete w 5
+@error type
+> .btree delete w x'ff'
+@error type
+> .btree range t NULL *
+@error type
+> .btree range t * 'x'
+@error type
+> .btree range t 1.5 *
+@error type
+> .btree range t * true
+@error type
+> .btree range w 1 *
+@error type
+> .btree range t 9223372036854775808 *
+@error type
+> .btree bulkload w 1 5
+@error type
+> .btree bulkload t 1.5 5
+@error type
+> .btree bulkload t 'x' 5
+@error type
+> .btree bulkload t 1 NULL
+@error type
+> .btree bulkload t 1 2.5
+@error type
+> .btree bulkload t 1 -1
+@error type
+> .btree bulkload t 9223372036854775807 2
+@error type
+> .btree bulkload t 9223372036854775808 1
+@error type
+# the tree type is checked before the emptiness (w is TEXT and not empty)
+> .btree bulkload w 1 5
+@error type
+
+# --- constraint: bulkload needs an empty tree, even for count 0 --------------------------------
+> .btree bulkload t 100 5
+@error constraint
+> .btree bulkload t 100 0
+@error constraint
+
+# --- nothing changed ------------------------------------------------------------------------
+> .btree range t * *
+| 1|10
+| 2|20
+OK 2 rows
+> .btree range w * *
+| a|1
+OK 1 rows
+> .btree check t
+OK
+# the largest run that fits is accepted on an empty tree
+> .btree create e INTEGER
+OK
+> .btree bulkload e 9223372036854775807 1
+OK 1
+> .btree range e * *
+| 9223372036854775807|9223372036854775807
+OK 1 rows

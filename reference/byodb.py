@@ -9,6 +9,7 @@ Chapter 5: heap files, RIDs, free-space map, overflow chains (.heap insert|get|u
 Chapter 6: buffer pool (.pool pin|unpin|flush|clear, pool counters in .stats; --pool-size, --eviction).
 Chapter 7: system catalog and typed tables (.table create|list|describe|drop, .insert, .scan).
 Chapter 8: B+trees (.btree create|insert|get|stats|check).
+Chapter 9: B+tree delete, range scans, bulk loading (.btree delete|range|bulkload).
 """
 import argparse
 import os
@@ -418,9 +419,9 @@ class Server:
     def cmd_btree(self, rest):
         toks = codec.tokenize(rest)
         if not toks:
-            raise codec.syntax("usage: .btree create|insert|get|stats|check")
+            raise codec.syntax("usage: .btree create|insert|get|delete|range|bulkload|stats|check")
         sub, args = toks[0], toks[1:]
-        arities = {"create": 2, "insert": 3, "get": 2, "stats": 1, "check": 1}
+        arities = {"create": 2, "insert": 3, "get": 2, "stats": 1, "check": 1, "delete": 2, "range": 3, "bulkload": 3}
         if sub not in arities:
             raise codec.syntax("unknown .btree subcommand: %s" % sub[:40])
         if len(args) != arities[sub]:
@@ -436,6 +437,9 @@ class Server:
             return [], "OK"
         lits, bad = [], None
         for x in args[1:]:
+            if sub == "range" and x == "*":
+                lits.append(None)
+                continue
             try:
                 lits.append(codec.parse_literal(x))
             except codec.CodecError as e:
@@ -451,7 +455,26 @@ class Server:
                 return [], "OK"
             h, n, l, k = t.stats()
             return ["| height=%d" % h, "| nodes=%d" % n, "| leaves=%d" % l, "| keys=%d" % k], "OK"
+        if sub == "bulkload":
+            (k1, start), (k2, count) = lits
+            if t.typ != "INTEGER":
+                raise codec.type_err("bulkload needs an INTEGER tree")
+            if k1 != "int" or k2 != "int" or count < 0 or not codec.INT64_MIN <= start <= codec.INT64_MAX \
+                    or (count and start + count - 1 > codec.INT64_MAX):
+                raise codec.type_err("bulkload takes an INTEGER start and a count with start + count - 1 in 64 bits")
+            if not t.is_empty():
+                raise codec.CodecError("constraint", "bulkload needs an empty tree")
+            if count:
+                t.bulkload(start, count)
+            return [], "OK %d" % count
+        if sub == "range":
+            bounds = [None if l is None else codec.enc_key([t.typ], [codec.coerce(t.typ, l, False)]) for l in lits]
+            rows = btmod.dec_key, t.range(*bounds)
+            out = ["| %s|%d" % (codec.fmt_cell(t.typ, btmod.dec_key(t.typ, k)), v) for k, v in rows[1]]
+            return out, "OK %d rows" % len(out)
         key = codec.enc_key([t.typ], [codec.coerce(t.typ, lits[0], False)])
+        if sub == "delete":
+            return [], "OK %d" % (1 if t.delete(key) else 0)
         if sub == "get":
             v = t.get(key)
             return (["| %d" % v], "OK 1 rows") if v is not None else ([], "OK 0 rows")

@@ -1,5 +1,5 @@
-"""Helpers for chapter 8 tests: a wrapper for the `.btree` commands, a dictionary model, and the
-fanout and height formulas of the chapter's Performance section (P.6 of the Project).
+"""Helpers for chapter 8 and 9 tests: a wrapper for the `.btree` commands, a dictionary model, and the
+fanout, height, fill and range-cost formulas of the chapters' Performance sections (P.6 of the Project).
 
 The model knows only what the book guarantees: a key maps to one INTEGER value, a duplicate key is
 refused, `.btree get` finds exactly the keys inserted, and `.btree stats` reports height, nodes,
@@ -7,7 +7,7 @@ leaves and keys. It knows nothing about page layout.
 """
 import math
 
-from . import gen
+from . import gen, protocol
 from .assertions import TestFailure
 from .heapmodel import expect, trunc
 from .models import SortedMapModel
@@ -37,9 +37,10 @@ def max_children(page_size, k):
     return (page_size - NODE_HEADER_BUDGET) // (k + CHILD_BYTES + ENTRY_BUDGET) + 1
 
 
-def height_bound(page_size, k, n):
-    """ceil(log_{f/2}(N)) + 1, at least 1 (AGENTS.md ch 8 validation)."""
-    half = max_children(page_size, k) / 2
+def height_bound(page_size, k, n, div=2):
+    """ceil(log_{f/2}(N)) + 1, at least 1 (AGENTS.md ch 8 validation). After deletes (chapter 9) nodes
+    are only guaranteed a third full, so the base is f/3 (div=3)."""
+    half = max_children(page_size, k) / div
     h = 0
     while half ** h < n:
         h += 1
@@ -49,6 +50,32 @@ def height_bound(page_size, k, n):
 def leaf_bound(page_size, k, n):
     """No more leaves than N / floor(c / 2) rounded up: every leaf but a lone root is at least half full."""
     return -(-n // max(1, leaf_capacity(page_size, k) // 2))
+
+
+def min_leaf_entries(page_size, k):
+    """Chapter 9, P.3.4: a non-root node uses at least a third of a page, so a leaf holds at least
+    max(1, floor((P/3 - 32) / (k + 16))) entries."""
+    return max(1, (page_size // 3 - NODE_HEADER_BUDGET) // (k + VALUE_BYTES + ENTRY_BUDGET))
+
+
+def bulk_leaf_entries(page_size, k):
+    """Chapter 9, P.3.5: all leaves of a bulk-loaded tree but the last two hold at least floor(0.8 c) entries."""
+    return max(1, int(0.8 * leaf_capacity(page_size, k)))
+
+
+def leaves_after_deletes(page_size, k, n):
+    """No more leaves than ceil(N / min_leaf_entries) (a lone root leaf is the one exception)."""
+    return max(1, -(-n // min_leaf_entries(page_size, k)))
+
+
+def leaves_after_bulkload(page_size, k, n):
+    """ceil(N / floor(0.8 c)) + 1 (chapter 9, P.3.5)."""
+    return max(1, -(-n // bulk_leaf_entries(page_size, k)) + 1)
+
+
+def range_read_bound(height, matches, per_leaf):
+    """Chapter 9, P.5: a cold range scan reads at most height + ceil(k / m), m the fewest entries of any leaf."""
+    return height + -(-matches // per_leaf)
 
 
 def lit(typ, v):
@@ -91,6 +118,55 @@ class Tree:
                ".btree get on a present key: one row line '| <value>', then OK 1 rows", "| <int>\nOK 1 rows",
                trunc(r.text()))
         return int(r.rows[0][2:])
+
+    def delete(self, k):
+        """Send `.btree delete`; return True if the key was present (OK 1) or False (OK 0)."""
+        r = self.db.send(".btree delete %s %s" % (self.name, lit(self.typ, k)))
+        return self.parse_delete(k, r)
+
+    @staticmethod
+    def parse_delete(k, r):
+        expect(r.status in ("OK 0", "OK 1") and not r.rows,
+               ".btree delete %s: one status line, OK 1 (removed) or OK 0 (absent)" % trunc(k),
+               "OK 1 / OK 0", trunc(r.text()))
+        return r.status == "OK 1"
+
+    def cmd_delete(self, k):
+        return ".btree delete %s %s" % (self.name, lit(self.typ, k))
+
+    def cmd_range(self, lo, hi):
+        f = lambda b: "*" if b is None else lit(self.typ, b)
+        return ".btree range %s %s %s" % (self.name, f(lo), f(hi))
+
+    def parse_key(self, cell):
+        if self.typ == "INTEGER":
+            return int(cell)
+        if self.typ == "REAL":
+            return float(cell)
+        if self.typ == "BOOLEAN":
+            expect(cell in ("true", "false"), "a BOOLEAN key prints as true or false", "true|false", cell)
+            return cell == "true"
+        return cell
+
+    def parse_range(self, r, what=""):
+        expect(r.ok and r.status == "OK %d rows" % len(r.rows),
+               ".btree range %s: row lines then 'OK <n> rows' with n the number of rows" % what,
+               "| <key>|<value> ... OK <n> rows", trunc(r.text()))
+        out = []
+        for line in r.rows:
+            cells = protocol.parse_row(line)
+            expect(len(cells) == 2 and cells[0] is not None and cells[1] is not None and
+                   cells[1].lstrip("-").isdigit(), "a range row is '| <key>|<value>'", "| <key>|<int>", trunc(line))
+            out.append((self.parse_key(cells[0]), int(cells[1])))
+        return out
+
+    def range(self, lo=None, hi=None):
+        return self.parse_range(self.db.send(self.cmd_range(lo, hi)), "%s %s" % (trunc(lo), trunc(hi)))
+
+    def bulkload(self, start, count):
+        r = self.db.send(".btree bulkload %s %d %d" % (self.name, start, count))
+        expect(r.status == "OK %d" % count and not r.rows, ".btree bulkload %d %d should answer OK %d" % (start, count, count),
+               "OK %d" % count, trunc(r.text()))
 
     def stats(self):
         r = self.db.send(".btree stats " + self.name)
@@ -147,12 +223,37 @@ class Tree:
                                       "%s" % ("(no row)" if want is None else want),
                                       "%s" % ("(no row)" if got is None else got))
 
-    def check_all(self, model, k_bytes, page_size, what, probes=None):
+    def bulk_delete(self, model, keys, batch=400):
+        """Pipelined deletes; every answer must agree with the model."""
+        for i in range(0, len(keys), batch):
+            chunk = keys[i:i + batch]
+            resps = self.db.send_pipelined([self.cmd_delete(k) for k in chunk])
+            for k, r in zip(chunk, resps):
+                was = model.delete(k)
+                got = self.parse_delete(k, r)
+                expect(got == was, ".btree delete %s: OK %d expected" % (trunc(k), int(was)), "OK %d" % int(was),
+                       trunc(r.text()))
+
+    def verify_ranges(self, model, bounds, what, batch=200):
+        """Every (lo, hi) pair (None = open) must return exactly the model's sorted slice."""
+        for i in range(0, len(bounds), batch):
+            chunk = bounds[i:i + batch]
+            resps = self.db.send_pipelined([self.cmd_range(lo, hi) for lo, hi in chunk])
+            for (lo, hi), r in zip(chunk, resps):
+                got = self.parse_range(r, "%s %s" % (trunc(lo), trunc(hi)))
+                want = model.range(lo, hi)
+                if got != want:
+                    raise TestFailure("%s: .btree range %s %s %s" % (what, self.name, trunc(lit(self.typ, lo) if lo is not None else "*"),
+                                                                     trunc(lit(self.typ, hi) if hi is not None else "*")),
+                                      "%d rows, first %s" % (len(want), trunc(want[:2])),
+                                      "%d rows, first %s" % (len(got), trunc(got[:2])))
+
+    def check_all(self, model, k_bytes, page_size, what, probes=None, div=2):
         """check, stats against the model and the formulas, and a sample of gets."""
         self.check(what)
         st = self.stats()
         expect(st["keys"] == len(model), "%s: .btree stats keys" % what, len(model), st["keys"])
-        hb = height_bound(page_size, k_bytes, len(model))
+        hb = height_bound(page_size, k_bytes, len(model), div)
         expect(1 <= st["height"] <= hb, "%s: height of a tree of %d keys at page size %d" % (what, len(model), page_size),
                "1 <= height <= %d" % hb, st["height"])
         expect(1 <= st["leaves"] <= st["nodes"], "%s: leaves and nodes" % what, "1 <= leaves <= nodes", st)

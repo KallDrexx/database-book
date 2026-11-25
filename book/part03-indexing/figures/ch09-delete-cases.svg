@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-labelledby="t d">
+  <title id="t">Three outcomes of deleting a key</title>
+  <desc id="d">Three panels, each showing a parent and its leaves before and after one delete. Panel one: deleting 22 leaves the leaf above its minimum, so only that leaf changes. Panel two: deleting 15 leaves a leaf with one key, its right sibling is too full to merge with, so the keys are redistributed and the separator changes from 40 to 50. Panel three: deleting 75 leaves the rightmost leaf with one key; it has no right sibling, so it pairs with its left sibling, the two fit in one page and merge, the separator 70 leaves the parent and the emptied page is freed.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="440" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Delete from a leaf (capacity 6 keys, minimum 2)</text>
+  <text class="n" x="24" y="62" text-anchor="start">1. Plain delete: 22</text>
+  <text class="s" x="24" y="80" text-anchor="start">the leaf stays at or above its minimum</text>
+  <text class="s" x="24" y="104" text-anchor="start">before</text>
+  <text class="n" x="320" y="62" text-anchor="start">2. Borrow: 15</text>
+  <text class="s" x="320" y="80" text-anchor="start">the sibling cannot merge, so keys move across</text>
+  <text class="s" x="320" y="104" text-anchor="start">before</text>
+  <text class="n" x="616" y="62" text-anchor="start">3. Merge: 75</text>
+  <text class="s" x="616" y="80" text-anchor="start">both leaves fit in one page</text>
+  <text class="s" x="616" y="104" text-anchor="start">before</text>
+  <text class="s" x="24" y="258" text-anchor="start">after</text>
+  <text class="s" x="320" y="258" text-anchor="start">after</text>
+  <text class="s" x="616" y="258" text-anchor="start">after</text>
+  <rect x="84" y="112" width="24" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="96.0" y="133.0" text-anchor="middle">40</text>
+  <rect x="24" y="174" width="120" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="36.0" y="195.0" text-anchor="middle">10</text>
+  <line x1="48" y1="174" x2="48" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="60.0" y="195.0" text-anchor="middle">15</text>
+  <line x1="72" y1="174" x2="72" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="84.0" y="195.0" text-anchor="middle">22</text>
+  <line x1="96" y1="174" x2="96" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="108.0" y="195.0" text-anchor="middle">28</text>
+  <line x1="120" y1="174" x2="120" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="132.0" y="195.0" text-anchor="middle">31</text>
+  <path class="ar" d="M96.0,144 L84.0,174"/>
+  <rect x="164" y="174" width="96" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="176.0" y="195.0" text-anchor="middle">40</text>
+  <line x1="188" y1="174" x2="188" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="200.0" y="195.0" text-anchor="middle">45</text>
+  <line x1="212" y1="174" x2="212" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="224.0" y="195.0" text-anchor="middle">50</text>
+  <line x1="236" y1="174" x2="236" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="248.0" y="195.0" text-anchor="middle">55</text>
+  <path class="ar" d="M96.0,144 L212.0,174"/>
+  <rect x="380" y="112" width="24" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="392.0" y="133.0" text-anchor="middle">40</text>
+  <rect x="320" y="174" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="332.0" y="195.0" text-anchor="middle">10</text>
+  <line x1="344" y1="174" x2="344" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="356.0" y="195.0" text-anchor="middle">15</text>
+  <path class="ar" d="M392.0,144 L344.0,174"/>
+  <rect x="388" y="174" width="144" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="400.0" y="195.0" text-anchor="middle">40</text>
+  <line x1="412" y1="174" x2="412" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="424.0" y="195.0" text-anchor="middle">45</text>
+  <line x1="436" y1="174" x2="436" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="448.0" y="195.0" text-anchor="middle">50</text>
+  <line x1="460" y1="174" x2="460" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="472.0" y="195.0" text-anchor="middle">55</text>
+  <line x1="484" y1="174" x2="484" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="496.0" y="195.0" text-anchor="middle">58</text>
+  <line x1="508" y1="174" x2="508" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="520.0" y="195.0" text-anchor="middle">61</text>
+  <path class="ar" d="M392.0,144 L460.0,174"/>
+  <rect x="676" y="112" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="688.0" y="133.0" text-anchor="middle">40</text>
+  <line x1="700" y1="112" x2="700" y2="144" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="712.0" y="133.0" text-anchor="middle">70</text>
+  <rect x="616" y="174" width="72" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="628.0" y="195.0" text-anchor="middle">10</text>
+  <line x1="640" y1="174" x2="640" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="652.0" y="195.0" text-anchor="middle">15</text>
+  <line x1="664" y1="174" x2="664" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="676.0" y="195.0" text-anchor="middle">18</text>
+  <path class="ar" d="M700.0,144 L652.0,174"/>
+  <rect x="702" y="174" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="714.0" y="195.0" text-anchor="middle">40</text>
+  <line x1="726" y1="174" x2="726" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="738.0" y="195.0" text-anchor="middle">45</text>
+  <path class="ar" d="M700.0,144 L726.0,174"/>
+  <rect x="764" y="174" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="776.0" y="195.0" text-anchor="middle">70</text>
+  <line x1="788" y1="174" x2="788" y2="206" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="800.0" y="195.0" text-anchor="middle">75</text>
+  <path class="ar" d="M700.0,144 L788.0,174"/>
+  <path class="ar" d="M124,206 L124,238"/>
+  <path class="ar" d="M420,206 L420,238"/>
+  <path class="ar" d="M716,206 L716,238"/>
+  <rect x="84" y="266" width="24" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="96.0" y="287.0" text-anchor="middle">40</text>
+  <rect x="24" y="328" width="96" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="36.0" y="349.0" text-anchor="middle">10</text>
+  <line x1="48" y1="328" x2="48" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="60.0" y="349.0" text-anchor="middle">15</text>
+  <line x1="72" y1="328" x2="72" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="84.0" y="349.0" text-anchor="middle">28</text>
+  <line x1="96" y1="328" x2="96" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="108.0" y="349.0" text-anchor="middle">31</text>
+  <path class="ar" d="M96.0,298 L72.0,328"/>
+  <rect x="140" y="328" width="96" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="152.0" y="349.0" text-anchor="middle">40</text>
+  <line x1="164" y1="328" x2="164" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="176.0" y="349.0" text-anchor="middle">45</text>
+  <line x1="188" y1="328" x2="188" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="200.0" y="349.0" text-anchor="middle">50</text>
+  <line x1="212" y1="328" x2="212" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="224.0" y="349.0" text-anchor="middle">55</text>
+  <path class="ar" d="M96.0,298 L188.0,328"/>
+  <rect x="380" y="266" width="24" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="392.0" y="287.0" text-anchor="middle">50</text>
+  <rect x="320" y="328" width="72" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="332.0" y="349.0" text-anchor="middle">10</text>
+  <line x1="344" y1="328" x2="344" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="356.0" y="349.0" text-anchor="middle">40</text>
+  <line x1="368" y1="328" x2="368" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="380.0" y="349.0" text-anchor="middle">45</text>
+  <path class="ar" d="M392.0,298 L356.0,328"/>
+  <rect x="412" y="328" width="96" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="424.0" y="349.0" text-anchor="middle">50</text>
+  <line x1="436" y1="328" x2="436" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="448.0" y="349.0" text-anchor="middle">55</text>
+  <line x1="460" y1="328" x2="460" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="472.0" y="349.0" text-anchor="middle">58</text>
+  <line x1="484" y1="328" x2="484" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="496.0" y="349.0" text-anchor="middle">61</text>
+  <path class="ar" d="M392.0,298 L460.0,328"/>
+  <rect x="676" y="266" width="24" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="688.0" y="287.0" text-anchor="middle">40</text>
+  <rect x="616" y="328" width="72" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="628.0" y="349.0" text-anchor="middle">10</text>
+  <line x1="640" y1="328" x2="640" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="652.0" y="349.0" text-anchor="middle">15</text>
+  <line x1="664" y1="328" x2="664" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="676.0" y="349.0" text-anchor="middle">18</text>
+  <path class="ar" d="M688.0,298 L652.0,328"/>
+  <rect x="704" y="328" width="72" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="716.0" y="349.0" text-anchor="middle">40</text>
+  <line x1="728" y1="328" x2="728" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="740.0" y="349.0" text-anchor="middle">45</text>
+  <line x1="752" y1="328" x2="752" y2="360" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="764.0" y="349.0" text-anchor="middle">70</text>
+  <path class="ar" d="M688.0,298 L740.0,328"/>
+  <rect x="796" y="328" width="88" height="32" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3" />
+  <text class="s" x="840.0" y="349.0" text-anchor="middle">page freed</text>
+  <text class="s" x="24" y="380" text-anchor="start">One page written.</text>
+  <text class="s" x="320" y="380" text-anchor="start">Two leaves and the parent written;</text>
+  <text class="s" x="320" y="398" text-anchor="start">the tree keeps its shape.</text>
+  <text class="s" x="616" y="380" text-anchor="start">One leaf and the parent written, one page</text>
+  <text class="s" x="616" y="398" text-anchor="start">freed; the parent now has one child fewer.</text>
+</svg>

@@ -124,6 +124,11 @@ reserved names) and live in their own namespace. Requests are classified `ERR sy
 then `ERR capacity` (inserting a key over a quarter page; a `get` of one answers `OK 0 rows`), then `ERR constraint` (a duplicate key; also what a failing `.btree check`
 answers). Chapter 8 gives the exact rules.
 
+`.btree delete`, `range` and `bulkload` (chapter 9) answer `OK 1` or `OK 0` (delete: removed or absent), `| <key>|<value>` per entry in
+ascending key order then `OK <n> rows` (range; `*` is an open bound, bounds are inclusive), and `OK <count>` (bulkload of the
+keys `start .. start+count-1`, value = key, into an empty INTEGER tree). Requests are classified `ERR syntax`, then `ERR name`,
+then `ERR type`, then `ERR constraint` (bulkload into a tree that is not empty). Chapter 9 gives the exact rules.
+
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.
 

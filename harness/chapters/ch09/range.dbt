@@ -1,0 +1,151 @@
+# Ch 9: .btree range on small trees (Project P.2): inclusive bounds, * = open, ascending key order.
+> .btree create t INTEGER
+OK
+> .btree range t * *
+OK 0 rows
+> .btree range t 1 5
+OK 0 rows
+> .btree insert t 30 300
+OK
+> .btree insert t -4 -40
+OK
+> .btree insert t 10 100
+OK
+> .btree insert t 20 200
+OK
+> .btree insert t 40 400
+OK
+> .btree range t * *
+| -4|-40
+| 10|100
+| 20|200
+| 30|300
+| 40|400
+OK 5 rows
+# both bounds are inclusive, and need not be keys
+> .btree range t 10 30
+| 10|100
+| 20|200
+| 30|300
+OK 3 rows
+> .btree range t 11 29
+| 20|200
+OK 1 rows
+> .btree range t 21 29
+OK 0 rows
+> .btree range t * 10
+| -4|-40
+| 10|100
+OK 2 rows
+> .btree range t 30 *
+| 30|300
+| 40|400
+OK 2 rows
+> .btree range t -100 -50
+OK 0 rows
+> .btree range t 100 200
+OK 0 rows
+> .btree range t 20 20
+| 20|200
+OK 1 rows
+# an empty interval is not an error
+> .btree range t 30 10
+OK 0 rows
+> .btree range t 40 -4
+OK 0 rows
+# range does not change the tree
+> .btree stats t
+| height=1
+| nodes=1
+| leaves=1
+| keys=5
+OK
+# INT64 extremes
+> .btree insert t -9223372036854775808 1
+OK
+> .btree insert t 9223372036854775807 2
+OK
+> .btree range t -9223372036854775808 -9223372036854775808
+| -9223372036854775808|1
+OK 1 rows
+> .btree range t 40 9223372036854775807
+| 40|400
+| 9223372036854775807|2
+OK 2 rows
+# REAL: INTEGER literals are accepted as bounds; -0.0 and 0.0 are one key (printed 0.0)
+> .btree create r REAL
+OK
+> .btree insert r -2.5 1
+OK
+> .btree insert r -0.0 2
+OK
+> .btree insert r 1.5 3
+OK
+> .btree insert r 100 4
+OK
+> .btree range r * *
+| -2.5|1
+| 0.0|2
+| 1.5|3
+| 100.0|4
+OK 4 rows
+> .btree range r -1 2
+| 0.0|2
+| 1.5|3
+OK 2 rows
+> .btree range r 0.0 0.0
+| 0.0|2
+OK 1 rows
+> .btree range r -0.0 -0.0
+| 0.0|2
+OK 1 rows
+# TEXT: byte order, escapes in the output; '*' in quotes is a text, not the open bound
+> .btree create w TEXT
+OK
+> .btree insert w 'ab' 1
+OK
+> .btree insert w 'abc' 2
+OK
+> .btree insert w 'a|b' 3
+OK
+> .btree insert w '' 4
+OK
+> .btree insert w 'é' 5
+OK
+> .btree insert w x'610a62' 6
+OK
+> .btree insert w '*' 7
+OK
+> .btree range w * *
+| |4
+| *|7
+| a\nb|6
+| ab|1
+| abc|2
+| a\|b|3
+| é|5
+OK 7 rows
+> .btree range w 'ab' 'abc'
+| ab|1
+| abc|2
+OK 2 rows
+> .btree range w '*' '*'
+| *|7
+OK 1 rows
+> .btree range w '' ''
+| |4
+OK 1 rows
+# BOOLEAN: false sorts before true
+> .btree create b BOOLEAN
+OK
+> .btree insert b true 1
+OK
+> .btree insert b false 2
+OK
+> .btree range b * *
+| false|2
+| true|1
+OK 2 rows
+> .btree range b true *
+| true|1
+OK 1 rows

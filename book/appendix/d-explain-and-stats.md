@@ -116,6 +116,26 @@ before the next `.pool flush`, and that flush writes at most `height + 6`.
 `.btree stats <name>` prints four row lines, in this order: `height=<n>`, `nodes=<n>`, `leaves=<n>`, `keys=<n>`, then `OK`.
 These are properties of a tree, not `.stats` counters.
 
+### Counting rules for B+tree delete, range and bulk load (ch 9)
+
+No new `.stats` keys. Same measuring conditions as chapter 8. `c = floor((P - 32) / (k + 16))`, `m_min = max(1, floor((P/3 - 32) / (k + 16)))`.
+
+| Command | `disk_reads` | `disk_writes` |
+|---|---|---|
+| `.btree range`, cold, `k` rows, both bounds keys of the tree | at most `height + ceil(k / m)`, with `m = floor(c/2)` (insert-built), `m_min` (after deletes), `floor(0.8 c)` (bulk-loaded) | 0 |
+| `.btree range * *`, cold | at most `height - 1 + leaves` | 0 |
+| `.btree range`, path resident | 0 | 0 |
+| `.btree delete`, present key, cold, average over 300 random deletes | at most `height + 2` | no bound |
+| `.btree delete`, absent key, cold | at most `height` | 0 |
+| `.btree bulkload` of `N` keys, then `.pool flush` | at most `nodes + 8` | at most `4 x nodes + 8` |
+| bulk load of 20,000 keys, `--pool-size 16` | | at most a quarter of 20,000 random-order inserts |
+| refused with `ERR syntax`, `name` or `type` | 0 | 0 |
+| `bulkload` refused with `ERR constraint` | at most 1 | 0 |
+
+Space: after deletes `leaves <= ceil(N / m_min)` and `height <= ceil(log_{f/3}(N)) + 1`; every non-root node uses at least
+a third of its page. After a bulk load `leaves <= ceil(N / floor(0.8 c)) + 1`. Pages freed by merges are reused before the
+file grows. `.btree range` prints `| <key>|<value>` per entry, then `OK <n> rows`.
+
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)
 ### Operator names

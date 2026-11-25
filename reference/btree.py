@@ -72,6 +72,20 @@ def unpack(pid, raw):
     return nd
 
 
+def dec_key(typ, b):
+    """Inverse of codec.enc_key for one value (chapter 2 encoding)."""
+    body = b[1:]
+    if typ == "INTEGER":
+        return struct.unpack(">Q", body)[0] - (1 << 63)
+    if typ == "REAL":
+        (bits,) = struct.unpack(">Q", body)
+        bits = bits ^ (1 << 63) if bits >> 63 else ~bits & 0xFFFFFFFFFFFFFFFF
+        return struct.unpack(">d", struct.pack(">Q", bits))[0]
+    if typ == "BOOLEAN":
+        return body == b"\x01"
+    return body[:-2].replace(b"\x00\xff", b"\x00").decode("utf-8")
+
+
 def err(cat, msg):
     return codec.CodecError(cat, msg)
 
@@ -132,7 +146,11 @@ class Tree:
             raise codec.CodecError("constraint", "duplicate key")
         leaf.keys.insert(i, key)
         leaf.vals.insert(i, value)
-        nd = leaf
+        self._grow(leaf, path)
+
+    def _grow(self, nd, path):
+        """Store `nd`, splitting it (and then its parent, and so on) while a node is too big."""
+        ps = self.pool.page_size
         while nd.size() > ps:
             sizes = ([2 + len(k) + 8 for k in nd.keys] if nd.kind == LEAF else [2 + len(k) + 4 for k in nd.keys])
             right = Node(self.pool.alloc(), nd.kind)
@@ -162,6 +180,134 @@ class Tree:
             parent.kids.insert(idx + 1, right.pid)
             nd = parent
         self.store(nd)
+
+    # -- chapter 9: delete ------------------------------------------------------------
+    def delete(self, key):
+        """Remove a key; rebalance so every non-root node keeps at least a third of a page in use."""
+        ps = self.pool.page_size
+        nd, path = self.find_leaf(key)
+        i = bisect.bisect_left(nd.keys, key)
+        if i >= len(nd.keys) or nd.keys[i] != key:
+            return False
+        del nd.keys[i]
+        del nd.vals[i]
+        while True:
+            if not path:
+                if nd.kind == INTERNAL and not nd.keys:       # the root lost its last separator
+                    self.root = nd.kids[0]
+                    self.mgr.set_root(self)
+                    self.pool.free(nd.pid)
+                    self.mgr.cache.pop(nd.pid, None)
+                else:
+                    self.store(nd)
+                return True
+            if nd.size() * 3 >= ps and nd.size() <= ps:
+                self.store(nd)
+                return True
+            if nd.size() > ps:                              # a longer separator overflowed this node
+                self._grow(nd, path)
+                return True
+            parent, idx = path.pop()
+            li = idx if idx + 1 < len(parent.kids) else idx - 1   # the left node of the pair
+            a = nd if li == idx else self.load(parent.kids[li])
+            b = self.load(parent.kids[li + 1]) if li == idx else nd
+            sep = parent.keys[li]
+            if a.kind == LEAF:
+                keys, vals = a.keys + b.keys, a.vals + b.vals
+                total = HDR + sum(2 + len(k) + 8 for k in keys)
+            else:
+                keys, kids = a.keys + [sep] + b.keys, a.kids + b.kids
+                total = HDR + 4 + sum(2 + len(k) + 4 for k in keys)
+            if total <= ps:                                 # merge b into a
+                if a.kind == LEAF:
+                    a.keys, a.vals, a.next = keys, vals, b.next
+                else:
+                    a.keys, a.kids = keys, kids
+                self.store(a)
+                self.pool.free(b.pid)
+                self.mgr.cache.pop(b.pid, None)
+                del parent.keys[li]
+                del parent.kids[li + 1]
+            else:                                           # borrow: redistribute evenly by bytes
+                if a.kind == LEAF:
+                    s = self._split_at([2 + len(k) + 8 for k in keys], total - HDR)
+                    a.keys, a.vals, b.keys, b.vals = keys[:s], vals[:s], keys[s:], vals[s:]
+                    parent.keys[li] = b.keys[0]
+                else:
+                    s = self._split_at([2 + len(k) + 4 for k in keys], total - HDR - 4)
+                    s = min(max(s, 1), len(keys) - 2)
+                    a.keys, a.kids = keys[:s], kids[:s + 1]
+                    b.keys, b.kids = keys[s + 1:], kids[s + 1:]
+                    parent.keys[li] = keys[s]
+                self.store(a)
+                self.store(b)
+            nd = parent
+
+    # -- chapter 9: range scan --------------------------------------------------------
+    def range(self, lo, hi):
+        """Entries with lo <= key <= hi in key order (None = unbounded)."""
+        if lo is not None and hi is not None and lo > hi:
+            return []
+        nd = self.load(self.root)
+        while nd.kind == INTERNAL:
+            nd = self.load(nd.kids[0 if lo is None else bisect.bisect_right(nd.keys, lo)])
+        out = []
+        while True:
+            i = 0 if lo is None else bisect.bisect_left(nd.keys, lo)
+            for k, v in zip(nd.keys[i:], nd.vals[i:]):
+                if hi is not None and k > hi:
+                    return out
+                out.append((k, v))
+            if not nd.next or (hi is not None and nd.keys and nd.keys[-1] >= hi):
+                return out
+            nd = self.load(nd.next)
+
+    # -- chapter 9: bulk load ---------------------------------------------------------
+    FILL = 0.9
+
+    def bulkload(self, start, count):
+        """Load the INTEGER keys start .. start+count-1 (value = key) into this empty tree, bottom up."""
+        ps = self.pool.page_size
+        target = int(ps * self.FILL)
+        per_leaf = max(2, (target - HDR) // (2 + 9 + 8))
+        per_node = max(3, (target - HDR - 4) // (2 + 9 + 4) + 1)       # children per internal node
+
+        def groups(n, m):
+            g = -(-n // m)
+            if g == 1:
+                return [n]
+            rest = n - (g - 2) * m
+            return [m] * (g - 2) + [rest - rest // 2, rest // 2]
+
+        sizes = groups(count, per_leaf)
+        pids = [self.root] + [self.pool.alloc() for _ in sizes[1:]]
+        level, k = [], start
+        for j, (pid, n) in enumerate(zip(pids, sizes)):
+            nd = Node(pid, LEAF)
+            nd.keys = [codec.enc_key(["INTEGER"], [x]) for x in range(k, k + n)]
+            nd.vals = list(range(k, k + n))
+            nd.next = pids[j + 1] if j + 1 < len(pids) else 0
+            self.store(nd)
+            level.append((pid, nd.keys[0]))
+            k += n
+        while len(level) > 1:
+            nxt, pos = [], 0
+            for n in groups(len(level), per_node):
+                chunk = level[pos:pos + n]
+                pos += n
+                nd = Node(self.pool.alloc(), INTERNAL)
+                nd.kids = [c[0] for c in chunk]
+                nd.keys = [c[1] for c in chunk[1:]]
+                self.store(nd)
+                nxt.append((nd.pid, chunk[0][1]))
+            level = nxt
+        if level[0][0] != self.root:
+            self.root = level[0][0]
+            self.mgr.set_root(self)
+
+    def is_empty(self):
+        root = self.load(self.root)
+        return root.kind == LEAF and not root.keys
 
     # -- inspection -------------------------------------------------------------
     def stats(self):

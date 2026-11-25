@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 410" role="img" aria-labelledby="t d">
+  <title id="t">A merge that cascades to the root</title>
+  <desc id="d">Left: a tree of height 3. The root holds separator 50 and has two internal children holding 20 and 70; their four leaves are 10 15, 20 25, 50 55 and 70 75. Deleting 15 leaves the first leaf under its minimum and it merges with its sibling, which removes separator 20 from the left internal node and leaves it with one child. That node merges with its sibling, pulling 50 down from the root. The root is left with one child and is freed. Right: the merged internal node is the root, holding 50 and 70 over three leaves 10 20 25, 50 55 and 70 75. The tree has height 2.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="410" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Delete 15: merges cascade upward and the old root is freed</text>
+  <text class="n" x="24" y="62" text-anchor="start">Before: height 3</text>
+  <text class="n" x="500" y="62" text-anchor="start">After: height 2</text>
+  <rect x="204" y="84" width="24" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="216.0" y="105.0" text-anchor="middle">50</text>
+  <rect x="100" y="154" width="24" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="112.0" y="175.0" text-anchor="middle">20</text>
+  <rect x="308" y="154" width="24" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="320.0" y="175.0" text-anchor="middle">70</text>
+  <path class="ar" d="M216.0,116 L112.0,154"/>
+  <path class="ar" d="M216.0,116 L320.0,154"/>
+  <rect x="24" y="234" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="36.0" y="255.0" text-anchor="middle">10</text>
+  <line x1="48" y1="234" x2="48" y2="266" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="60.0" y="255.0" text-anchor="middle">15</text>
+  <path class="ar" d="M112.0,186 L48.0,234"/>
+  <rect x="112" y="234" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="124.0" y="255.0" text-anchor="middle">20</text>
+  <line x1="136" y1="234" x2="136" y2="266" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="148.0" y="255.0" text-anchor="middle">25</text>
+  <path class="ar" d="M112.0,186 L136.0,234"/>
+  <rect x="232" y="234" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="244.0" y="255.0" text-anchor="middle">50</text>
+  <line x1="256" y1="234" x2="256" y2="266" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="268.0" y="255.0" text-anchor="middle">55</text>
+  <path class="ar" d="M320.0,186 L256.0,234"/>
+  <rect x="320" y="234" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="332.0" y="255.0" text-anchor="middle">70</text>
+  <line x1="344" y1="234" x2="344" y2="266" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="356.0" y="255.0" text-anchor="middle">75</text>
+  <path class="ar" d="M320.0,186 L344.0,234"/>
+  <text class="s" x="24" y="302" text-anchor="start">1. Leaf [10] is under its minimum and [20 25] is too small to lend:</text>
+  <text class="s" x="24" y="320" text-anchor="start">    merge them, and drop separator 20 from the parent.</text>
+  <text class="s" x="24" y="338" text-anchor="start">2. That parent now has one child and no key: merge it with its</text>
+  <text class="s" x="24" y="356" text-anchor="start">    sibling, pulling the root's separator 50 down between them.</text>
+  <text class="s" x="24" y="374" text-anchor="start">3. The root has one child and no key: free it. Its child is the root.</text>
+  <rect x="612" y="154" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="624.0" y="175.0" text-anchor="middle">50</text>
+  <line x1="636" y1="154" x2="636" y2="186" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="648.0" y="175.0" text-anchor="middle">70</text>
+  <rect x="500" y="234" width="72" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="512.0" y="255.0" text-anchor="middle">10</text>
+  <line x1="524" y1="234" x2="524" y2="266" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="536.0" y="255.0" text-anchor="middle">20</text>
+  <line x1="548" y1="234" x2="548" y2="266" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="560.0" y="255.0" text-anchor="middle">25</text>
+  <path class="ar" d="M636.0,186 L536.0,234"/>
+  <rect x="620" y="234" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="632.0" y="255.0" text-anchor="middle">50</text>
+  <line x1="644" y1="234" x2="644" y2="266" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="656.0" y="255.0" text-anchor="middle">55</text>
+  <path class="ar" d="M636.0,186 L644.0,234"/>
+  <rect x="716" y="234" width="48" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" />
+  <text class="m" x="728.0" y="255.0" text-anchor="middle">70</text>
+  <line x1="740" y1="234" x2="740" y2="266" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="752.0" y="255.0" text-anchor="middle">75</text>
+  <path class="ar" d="M636.0,186 L740.0,234"/>
+  <rect x="776" y="84" width="108" height="32" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3" />
+  <text class="s" x="830.0" y="105.0" text-anchor="middle">old root: freed</text>
+  <text class="s" x="500" y="302" text-anchor="start">Every leaf is still at the same depth; the whole tree</text>
+  <text class="s" x="500" y="320" text-anchor="start">became one level shorter. Three pages were freed:</text>
+  <text class="s" x="500" y="338" text-anchor="start">a leaf, an internal node and the old root.</text>
+</svg>
