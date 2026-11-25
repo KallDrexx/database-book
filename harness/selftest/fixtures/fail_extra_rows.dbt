@@ -1,0 +1,4 @@
+> .put k v
+OK
+> .rows
+OK 1 rows

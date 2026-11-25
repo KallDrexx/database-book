@@ -1,0 +1,72 @@
+# Appendix C: File Format (Byte-Exact Pieces)
+
+The harness checks only the pieces in this appendix at the byte level (AGENTS.md section 2.2).
+Everything else about the on-disk format is yours to design. All multi-byte integers in this
+appendix are **little-endian** unless stated otherwise. (The order-preserving *key* encoding of
+chapter 2 is big-endian by construction; that is a different encoding and is checked only
+through comparisons.)
+
+## C.1 Varint
+
+An unsigned **LEB128** variable-length integer.
+
+- Split the value into 7-bit groups, least significant group first.
+- Emit each group as one byte. Set the high bit (`0x80`) on every byte except the last.
+- The encoding is **canonical**: no redundant trailing zero groups (so `0` is `00`, never `80 00`).
+- Maximum for a 64-bit value: 10 bytes.
+
+| Value | Bytes (hex) |
+|---|---|
+| 0 | `00` |
+| 1 | `01` |
+| 127 | `7f` |
+| 128 | `80 01` |
+| 300 | `ac 02` |
+| 16383 | `ff 7f` |
+| 16384 | `80 80 01` |
+| 2^32 - 1 | `ff ff ff ff 0f` |
+| 2^63 | `80 80 80 80 80 80 80 80 80 01` |
+| 2^64 - 1 | `ff ff ff ff ff ff ff ff ff 01` |
+
+**Signed integers** (where chapter 2 uses a varint for an INTEGER) use **zigzag** first:
+`z = (n << 1) XOR (n >> 63)` using an arithmetic shift, then encode `z` as an unsigned varint.
+So `0 -> 0`, `-1 -> 1`, `1 -> 2`, `-2 -> 3`, `INT64_MIN -> 2^64 - 1`.
+
+A decoder must reject a varint longer than 10 bytes, a truncated varint, and (for 64-bit
+targets) a 10th byte greater than `01`.
+
+## C.2 File header (page 0)
+
+Page 0 of `DATA_DIR/db.byo` begins with a fixed header. Bytes after the header, up to the end
+of page 0, are yours (the catalog root pointer, for example, may go there).
+
+| Offset | Size | Field | Encoding |
+|---|---|---|---|
+| 0 | 8 | magic | the bytes `42 59 4f 44 42 00 00 01` (`BYODB`, `\0`, `\0`, `\1`) |
+| 8 | 4 | page size | unsigned 32-bit LE; a power of two from 1024 to 65536 |
+| 12 | 4 | page count | unsigned 32-bit LE; total pages in the file, **including** page 0 |
+| 16 | 4 | free-list head | unsigned 32-bit LE page ID of the first free page, or `0` if none |
+
+Notes:
+
+- The header is 20 bytes. The harness compares magic, page size, and page count exactly.
+  The free-list head has a fixed offset so tools can find it, but the harness checks the free
+  list only through behavior: a freed page is reused before the file grows.
+- Page 0 is never on the free list, so `0` is an unambiguous "none".
+- File size must equal `page count x page size` after any graceful shutdown.
+- Page IDs are unsigned 32-bit integers; page `n` lives at byte offset `n x page size`.
+- How free pages link to each other (for example, the next-free page ID in the first 4 bytes of
+  each free page) is your choice.
+
+## C.3 Page prefix (from chapter 21, provisional)
+
+From chapter 21, every data page starts with a 12-byte prefix. Chapter 21 finalizes this
+layout:
+
+| Offset | Size | Field | Encoding |
+|---|---|---|---|
+| 0 | 8 | page-LSN | unsigned 64-bit LE; LSN of the last log record applied to the page |
+| 8 | 4 | checksum | unsigned 32-bit LE; CRC-32 (IEEE 802.3, as in zlib) of the whole page with these 4 bytes treated as zero |
+
+Chapter 21 settles the open points: whether page 0 carries the prefix after its 20-byte header,
+the checksum of an all-zero never-written page, and the exact torn-write detection rules.

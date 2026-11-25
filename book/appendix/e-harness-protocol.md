@@ -1,0 +1,179 @@
+# Appendix E: Harness Protocol
+
+The complete contract between your database and the test harness. The chapter text, this
+appendix, and the harness agree; if you find a disagreement, the chapter's **Project** section wins.
+
+## E.1 Process invocation
+
+You supply a launch command, such as `./target/release/byodb` or `python3 mydb.py`. The
+harness appends flags:
+
+    <cmd> --data-dir DIR [--page-size B] [--pool-size N] [--eviction clock|lru]
+          [--work-mem N] [--fsync on|off] [--group-commit-us N]
+          [--listen PORT] [--replicate-from HOST:PORT] [--sync-commit]
+          [--concurrency locking|mvcc]
+          [--crash-after-page-writes N] [--crash-after-wal-flushes N] [--torn-write-at N]
+
+- Accept every flag from the start; ignore the ones belonging to chapters you have not reached.
+- An empty or missing `DIR` means "create a new database".
+- Defaults: page size 4096, pool size 256, eviction `clock`, work-mem 64 pages, concurrency `locking`.
+- Startup is complete when the database answers the first `.ping`. The harness waits up to
+  15 seconds for it.
+
+## E.2 Request and response framing
+
+**Requests**: one command per line, UTF-8, terminated by `\n`. SQL statements are always on a single
+line; a trailing `;` is optional. Meta-commands start with `.`. Blank lines are ignored (no output).
+
+**Responses**: zero or more **row lines**, each starting with `| `, then exactly one **status line**:
+
+| Status line | Meaning |
+|---|---|
+| `OK` or `OK <detail>` | success; detail examples: `OK pong`, `OK 3` (rows affected), `OK 12 rows`, `OK 4:7` (a RID) |
+| `ERR <category>: <message>` | failure |
+| `WAIT` | the statement is blocked on a lock (from chapter 25, section E.5) |
+
+**Row encoding**: columns are separated by `|`. The text after the `| ` prefix is the row body.
+
+| Value | Encoding |
+|---|---|
+| NULL | `\N` |
+| TEXT | UTF-8, with three escapes (below) |
+| INTEGER | decimal |
+| REAL | shortest round-trip decimal; compared with relative tolerance 1e-9 |
+| BOOLEAN | `true` / `false` |
+| binary output | lowercase hex |
+
+TEXT escapes: a backslash is written as two backslashes (`\\`), a pipe as backslash-pipe
+(`\|`), and a newline as backslash-n (`\n`). A cell that is exactly `\N` is NULL; the text
+`\N` is written `\\N`.
+
+**Error categories** (fixed set): `syntax`, `name`, `type`, `constraint`, `capacity`, `io`,
+`readonly`, `txn`, `deadlock`, `conflict`, `replication`. The harness matches the category only,
+never the message text.
+
+**Streams**: stdout carries only protocol output. Anything else (logs, debug) goes to stderr, which
+the harness captures and shows when a test fails. Flush stdout after every response.
+
+**Shutdown**: EOF on stdin or `.exit` means flush and exit with code 0.
+
+## E.3 Meta-command catalogue
+
+Once a meta-command is introduced it must stay supported; `--through N` runs reuse earlier tests.
+
+| Chapter | Meta-commands |
+|---|---|
+| 1 | `.ping`, `.echo <text>`, `.exit` |
+| 2 | `.encode <TYPE> <literal>`, `.decode <TYPE> <hex>`, `.encode_row <T1,T2,..> <lits..>`, `.decode_row <T1,T2,..> <hex>`, `.encode_key <T1,..> <lits..>` |
+| 3 | `.page alloc\|free <id>\|write <id> <off> <hex>\|read <id> <off> <len>\|count`, `.stats`, `.stats reset` |
+| 4 | `.slot init\|insert\|get\|update\|delete\|free\|compact ...` |
+| 5 | `.heap insert <hex>\|get <rid>\|update <rid> <hex>\|delete <rid>\|scan` |
+| 6 | `.pool pin <id>\|unpin <id> [dirty]\|flush\|clear` |
+| 7 | `.table create\|list\|describe\|drop ...`, `.insert <t> <lits..>`, `.scan <t>` |
+| 8-9 | `.btree create\|insert\|get\|delete\|range\|bulkload\|stats\|check ...` |
+| 10 | `.index create <name> <t> <cols> [unique\|hash]\|drop`, `.lookup <t> <idx> <lits..>`, `.delete <t> <rid>`, `.update <t> <rid> <lits..>` |
+| 11 | `.hash create\|insert\|get\|delete\|stats ...` |
+| 12 | `.tokens <sql>` |
+| 13 | `.ast <sql>` |
+| 14 | `.bind <sql>` |
+| 17 | `.set join nested\|block\|index\|hash\|auto` |
+| 19 | `.stats table <t>` |
+| 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |
+| 21 | `.checkpoint`, `.recovery stats` |
+| 22-23 | `.replication status`, `.promote` |
+| 25 | `.session <n>` |
+
+`.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
+Keys a chapter has not reached yet may be omitted.
+
+## E.4 Literal syntax in meta-commands
+
+Meta-commands use SQL literal syntax: `42`, `-3.5`, `'text with ''quote'''`, `NULL`, `true`,
+`false`. Hex arguments are bare lowercase hex (`deadbeef`). RIDs are `page:slot`.
+
+## E.5 Sessions and deterministic concurrency (from chapter 25)
+
+- `.session <n>` switches the current logical session (session 1 is the default). Each session has
+  its own transaction state. All commands travel over the same stdin, so interleavings are deterministic.
+- A statement that must wait for a lock prints the status line `WAIT`; the harness moves on to commands
+  for other sessions.
+- When a later command unblocks a waiting statement, the database prints the waiter's output **after**
+  the unblocking command's own response, each line prefixed `[s<n>] ` (for example `[s2] | 5|bob`
+  then `[s2] OK 1 rows`).
+- Sending a command to a session that is currently waiting returns `ERR txn: session busy`.
+
+The harness reads the unblocking command's own response first, then keeps reading for a short grace
+period (about 250 ms of silence) to collect `[s<n>]` lines while any session is known to be waiting.
+Print the waiter's complete output promptly and flush.
+
+## E.6 Test script format (`.dbt`)
+
+Tests are plain text; you can read them in `harness/chapters/chNN/`. A line starting with `>` is
+a command; the lines after it are its expected output; lines starting with `@` are directives.
+
+    # comment
+    @flags --pool-size 8
+    > CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)
+    OK
+    > INSERT INTO users VALUES (1, 'ann'), (2, NULL)
+    OK 2
+    @rowsort
+    > SELECT id, name FROM users
+    | 1|ann
+    | 2|\N
+    OK 2 rows
+    > SELECT nope FROM users
+    @error name
+    @restart
+    @stats disk_reads <= 12
+
+A two-session lock wait (chapter 25):
+
+    > BEGIN
+    OK
+    > UPDATE users SET name = 'bob' WHERE id = 2
+    OK 1
+    @session 2
+    > BEGIN
+    OK
+    > SELECT name FROM users WHERE id = 2
+    @expect-wait
+    @session 1
+    > COMMIT
+    OK
+    [s2] | bob
+    [s2] OK 1 rows
+
+| Directive | Meaning |
+|---|---|
+| `@flags <flags>` | launch flags for this script; only before the first command |
+| `@rowsort` | the next command's rows are compared as a multiset |
+| `@error <category>` | the previous command must fail with this error category |
+| `@expect-wait` | the previous command must print `WAIT` |
+| `@restart [flags]` | graceful restart: close stdin, expect exit 0, relaunch on the same data dir |
+| `@crash [flags]` | SIGKILL the database's process group, relaunch on the same data dir |
+| `@session <n>` | same as sending `.session <n>` and expecting `OK` |
+| `@stats <key> <op> <n>` | run `.stats` and compare one key (`<`, `<=`, `==`, `!=`, `>=`, `>`) |
+| `[s<n>] <line>` | expected deferred output of session n, printed after the previous command |
+
+Rules:
+
+- A command with no listed status must return some `OK...` status. A listed `OK` status must
+  match exactly; `@error <category>` matches the category only.
+- When a command returns `OK`, the listed rows must equal the returned rows exactly, in order
+  (REAL cells within 1e-9 relative tolerance). `@rowsort` drops the order requirement.
+- Every `[s<n>]` line the database prints after a command must be listed under that command, and
+  every listed one must appear.
+- Flags after `@restart` or `@crash` are added to the script's `@flags` for that launch only.
+  After relaunching, the harness sends `.ping` and requires `OK pong`.
+- Lines starting with `#` are comments. A directive (`@...`) may also end with ` # comment`.
+  Command lines (`>`) and expected output lines may not, because `#` can be part of the data.
+
+## E.7 Running the harness
+
+    python3 harness/run.py --cmd "<launch command>" --chapter N
+    python3 harness/run.py --cmd "<launch command>" --through N
+    python3 harness/run.py --cmd "..." --chapter N --test <name> [--seed S] [--timeout SEC]
+                                       [--keep-data] [--verbose]
+
+Each test gets a fresh temporary `--data-dir`. Exit code 0 means everything passed.

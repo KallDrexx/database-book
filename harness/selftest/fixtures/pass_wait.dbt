@@ -1,0 +1,10 @@
+> .lock
+OK
+@session 2
+> .lock
+@expect-wait
+@session 1
+> .unlock
+OK
+[s2] | got-lock
+[s2] OK 1 rows

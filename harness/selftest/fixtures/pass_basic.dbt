@@ -1,0 +1,10 @@
+# basic pass: rows, NULL, REAL tolerance, comments
+> .ping
+OK pong
+> .echo a|b
+| a\|b
+OK
+> .nulls
+| 1|\N
+| 2|2.5000000000001
+OK 2 rows

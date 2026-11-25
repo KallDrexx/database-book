@@ -1,0 +1,5 @@
+@flags --page-size 4096 --sync-commit
+> .fail name
+@error name
+> .bogus
+@error syntax

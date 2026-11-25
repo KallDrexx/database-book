@@ -1,0 +1,9 @@
+> .put b 2
+OK
+> .put a 1
+OK
+@rowsort
+> .rows
+| a|1
+| b|2
+OK 2 rows

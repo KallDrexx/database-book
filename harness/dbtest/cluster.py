@@ -1,0 +1,83 @@
+"""Multi-process primary/secondary orchestration for replication tests (ch 22-23)."""
+import os
+import shutil
+import socket
+import tempfile
+import time
+
+from .driver import DB
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class Node:
+    def __init__(self, name, db, port=None):
+        self.name, self.db, self.port = name, db, port
+
+
+class Cluster:
+    def __init__(self, cmd, timeout=5.0, base_dir=None, common_flags=()):
+        self.cmd, self.timeout = cmd, timeout
+        self.base = base_dir or tempfile.mkdtemp(prefix="byodb-cluster-")
+        self._own_base = base_dir is None
+        self.common = list(common_flags)
+        self.nodes = {}
+
+    def _dir(self, name):
+        d = os.path.join(self.base, name)
+        os.makedirs(d, exist_ok=True)
+        return d
+
+    def start_primary(self, name="primary", flags=()):
+        port = free_port()
+        db = DB(self.cmd, self._dir(name), self.common + ["--listen", str(port)] + list(flags),
+                self.timeout).start()
+        self.nodes[name] = Node(name, db, port)
+        return self.nodes[name]
+
+    def start_secondary(self, name, primary="primary", flags=()):
+        p = self.nodes[primary]
+        port = free_port()
+        db = DB(self.cmd, self._dir(name),
+                self.common + ["--listen", str(port),
+                               "--replicate-from", "127.0.0.1:%d" % p.port] + list(flags),
+                self.timeout).start()
+        self.nodes[name] = Node(name, db, port)
+        return self.nodes[name]
+
+    def restart(self, name, crash=False):
+        n = self.nodes[name]
+        n.db.crash() if crash else n.db.restart()
+
+    def replication_status(self, name):
+        r = self.nodes[name].db.send(".replication status")
+        out = {}
+        for c in r.cells():
+            k, _, v = c[0].partition("=")
+            out[k] = v
+        return out
+
+    def wait_until(self, pred, timeout=15.0, interval=0.05, what="condition"):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if pred():
+                return True
+            time.sleep(interval)
+        raise TimeoutError("timed out waiting for %s" % what)
+
+    def wait_applied(self, replica, primary="primary", timeout=15.0):
+        """Wait until replica applied_lsn >= primary's current lsn."""
+        st = self.replication_status(primary)
+        target = int(st.get("primary_lsn", st.get("applied_lsn", 0)))
+        self.wait_until(lambda: int(self.replication_status(replica).get("applied_lsn", -1)) >= target,
+                        timeout, what="%s to apply lsn %d" % (replica, target))
+
+    def close(self):
+        for n in self.nodes.values():
+            n.db.close()
+        if self._own_base:
+            shutil.rmtree(self.base, ignore_errors=True)

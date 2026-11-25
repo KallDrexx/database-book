@@ -86,7 +86,7 @@ These decisions are fixed so the chapters build on one another and the harness c
 
 - **Files:** one data file `DATA_DIR/db.byo` plus a write-ahead log `DATA_DIR/wal/` (segment files). Temporary spill files go in `DATA_DIR/tmp/`.
 - **Pages:** fixed size, default **4096 bytes**, configurable with `--page-size` (any power of two from 1024 to 65536). Page 0 is the file header. Page IDs are unsigned 32-bit integers.
-- **Byte-exact pieces** (specified in Appendix C; the harness checks these bytes directly): the varint encoding, the 16-byte file header (magic `BYODB\0\0\1`, page size, page count, free-list head), and the 8-byte page-LSN plus 4-byte checksum at the start of every page from ch 21 on. Everything else about the on-disk format is the reader's choice, guided by the book.
+- **Byte-exact pieces** (specified in Appendix C; the harness checks these bytes directly): the varint encoding, the 20-byte file header (magic `BYODB\0\0\1`, page size, page count, free-list head), and the 8-byte page-LSN plus 4-byte checksum at the start of every page from ch 21 on. Everything else about the on-disk format is the reader's choice, guided by the book.
 - **Record layout:** slotted pages; records are addressed by a **RID** = `page_id:slot`.
 - **Large records:** overflow page chains for records larger than ¼ page.
 - **Buffer pool:** fixed number of frames (`--pool-size`, default 256); eviction policy chosen with `--eviction clock|lru` (default `clock`).

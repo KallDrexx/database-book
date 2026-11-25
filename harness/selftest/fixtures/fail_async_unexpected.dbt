@@ -1,0 +1,9 @@
+# session 2's deferred output is printed but the script does not list it
+> .lock
+OK
+@session 2
+> .lock
+@expect-wait
+@session 1
+> .unlock
+OK

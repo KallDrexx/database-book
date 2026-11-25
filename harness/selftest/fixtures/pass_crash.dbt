@@ -1,0 +1,8 @@
+> .put k v
+OK
+@crash
+> .rows
+| k|v
+OK 1 rows
+@stats disk_reads >= 1
+@stats disk_writes == 0

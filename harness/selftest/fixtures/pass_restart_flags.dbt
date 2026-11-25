@@ -1,0 +1,15 @@
+@flags --pool-size 8
+> .put k v
+OK
+@restart --eviction lru
+> .flags
+| --pool-size
+| 8
+| --eviction
+| lru
+OK
+@restart
+> .flags
+| --pool-size
+| 8
+OK

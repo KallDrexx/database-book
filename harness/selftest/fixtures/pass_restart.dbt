@@ -1,0 +1,6 @@
+> .put k v
+OK
+@restart          # graceful restart
+> .rows
+| k|v
+OK 1 rows
