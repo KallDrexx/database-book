@@ -1,0 +1,47 @@
+# Ch 7: dropping and re-creating (Project P.3).
+> .table create t a:INTEGER b:TEXT
+OK
+> .insert t 1 'one'
+OK <rid>
+> .insert t 2 'two'
+OK <rid>
+> .table create keep k:INTEGER
+OK
+> .insert keep 10
+OK <rid>
+> .table drop t
+OK
+> .table list
+| keep
+OK 1 rows
+> .scan t
+@error name
+> .insert t 3 'three'
+@error name
+> .table drop t
+@error name
+
+# The same name again, with a different schema and no old rows.
+> .table create t x:REAL
+OK
+> .table describe t
+| x|REAL
+OK 1 rows
+> .scan t
+OK 0 rows
+> .insert t 1 'one'
+@error type
+> .insert t 1
+OK <rid>
+> .scan t
+| 1.0
+OK 1 rows
+> .scan keep
+| 10
+OK 1 rows
+> .table drop keep
+OK
+> .table drop t
+OK
+> .table list
+OK 0 rows

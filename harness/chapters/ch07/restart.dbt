@@ -1,0 +1,60 @@
+# Ch 7: tables, schemas and rows persist across a graceful restart (Project P.3).
+> .table create a id:INTEGER s:TEXT
+OK
+> .table create b x:REAL y:BOOLEAN
+OK
+> .insert a 1 'one'
+OK <rid>
+> .insert a 2 NULL
+OK <rid>
+> .insert b 0.5 true
+OK <rid>
+> .table create gone g:INTEGER
+OK
+> .insert gone 1
+OK <rid>
+> .table drop gone
+OK
+@restart
+> .table list
+| a
+| b
+OK 2 rows
+> .table describe a
+| id|INTEGER
+| s|TEXT
+OK 2 rows
+> .table describe b
+| x|REAL
+| y|BOOLEAN
+OK 2 rows
+@rowsort
+> .scan a
+| 1|one
+| 2|\N
+OK 2 rows
+> .scan b
+| 0.5|true
+OK 1 rows
+> .insert a 3 'three'
+OK <rid>
+> .table create c z:TEXT
+OK
+> .insert c 'late'
+OK <rid>
+> .table drop b
+OK
+@restart
+> .table list
+| a
+| c
+OK 2 rows
+@rowsort
+> .scan a
+| 1|one
+| 2|\N
+| 3|three
+OK 3 rows
+> .scan c
+| late
+OK 1 rows

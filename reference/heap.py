@@ -42,25 +42,58 @@ def total_free(page):
 
 
 class Heap:
-    def __init__(self, disk):
+    def __init__(self, disk, root_off=ROOT_OFF, root=0):
+        """root_off: where in page 0 this heap's root pointer lives (chapter 5's lone heap and the
+        catalog heaps). Or root: the directory page id of a heap whose root the catalog stores."""
         self.d = disk
+        self.root_off = None if root else root_off
         self.ps = disk.page_size
         self.step = max(1, self.ps // 32)
         self.limit = self.ps // 4            # largest payload kept inside a heap page
         self.cap = (self.ps - 4) // ENTRY    # directory entries per directory page
         self.loaded = False
-        self.root = 0
+        self.root = root
         self.fsm = {}                        # heap page id -> class
         self.where = {}                      # heap page id -> (directory page, byte offset)
         self.dir_last = 0
         self.dir_used = 0
         self.cache, self.dirty = {}, set()
 
+    @classmethod
+    def create(cls, pool):
+        """A new, empty heap whose root the caller records (a table's heap, chapter 7)."""
+        return cls(pool, root=pool.alloc())
+
+    def destroy(self):
+        """Free every page the heap owns: heap pages, overflow chains, directory pages."""
+        self.begin()
+        try:
+            for hp in sorted(self.fsm):
+                page = self.page(hp)
+                for s in range(slotted.slot_count(page)):
+                    off, ln = slotted._entry(page, s)
+                    if off and page[off] & 0xF0 == OVERFLOW:
+                        self.free_chain(struct.unpack_from("<I", page, off + 5)[0])
+                self.cache.pop(hp, None)
+            dirs, pid = [], self.root
+            while pid:
+                dirs.append(pid)
+                pid = struct.unpack("<I", self.d.read(pid, 0, 4))[0]
+            for hp in sorted(self.fsm):
+                self.d.free(hp)
+            for dp in dirs:
+                self.d.free(dp)
+        finally:
+            self.abort()
+        self.fsm, self.where, self.root, self.loaded = {}, {}, 0, True
+        self.d.write_root(self.root_off, bytes(4)) if self.root_off is not None else None
+
     # -- directory / free-space map ------------------------------------------------
     def load(self):
         if self.loaded:
             return
-        self.root = struct.unpack("<I", self.d.read(0, ROOT_OFF, 4))[0]
+        if self.root_off is not None:
+            self.root = struct.unpack("<I", self.d.read(0, self.root_off, 4))[0]
         pid = self.root
         while pid:
             raw = self.d.read(pid, 0, self.ps)
@@ -81,7 +114,7 @@ class Heap:
         if self.root:
             return
         self.root = self.d.alloc()
-        self.d.write_root(ROOT_OFF, struct.pack("<I", self.root))
+        self.d.write_root(self.root_off, struct.pack("<I", self.root))
         self.dir_last, self.dir_used = self.root, 0
 
     def _register(self, pid, cls):

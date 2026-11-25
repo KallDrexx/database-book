@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 440" role="img" aria-labelledby="t d">
+  <title id="t">Bootstrapping the catalog from page 0</title>
+  <desc id="d">Page 0 holds two fixed root pointers. One leads to the directory of the sys_tables heap, the other to the sys_columns heap. A row of sys_tables stores the root of a user table's own heap, so every table is reached from page 0 in a fixed number of steps.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="920" height="440" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Everything is reachable from page 0</text>
+  <rect x="24" y="56" width="200" height="150" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="2.5"/>
+  <text class="n" x="124" y="78" text-anchor="middle">page 0</text>
+  <rect x="36" y="90" width="176" height="24" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1"/>
+  <text class="m" x="44" y="107" text-anchor="start">0..19</text>
+  <text class="s" x="92" y="107" text-anchor="start">file header (App. C)</text>
+  <rect x="36" y="118" width="176" height="24" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1"/>
+  <text class="m" x="44" y="135" text-anchor="start">32</text>
+  <text class="s" x="92" y="135" text-anchor="start">ch 5 heap root</text>
+  <rect x="36" y="146" width="176" height="24" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="44" y="163" text-anchor="start">36</text>
+  <text class="s" x="92" y="163" text-anchor="start">sys_tables root</text>
+  <rect x="36" y="174" width="176" height="24" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="44" y="191" text-anchor="start">40</text>
+  <text class="s" x="92" y="191" text-anchor="start">sys_columns root</text>
+  <rect x="300" y="48" width="250" height="170" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="425" y="70" text-anchor="middle">sys_tables heap</text>
+  <text class="s" x="425" y="86" text-anchor="middle">directory page, then heap pages</text>
+  <rect x="316" y="100" width="218" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="324" y="119" text-anchor="start">id=1  users  root=12</text>
+  <rect x="316" y="134" width="218" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="324" y="153" text-anchor="start">id=2  orders  root=15</text>
+  <text class="s" x="425" y="192" text-anchor="middle">one row per table</text>
+  <rect x="300" y="252" width="250" height="170" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="425" y="274" text-anchor="middle">sys_columns heap</text>
+  <text class="s" x="425" y="290" text-anchor="middle">directory page, then heap pages</text>
+  <rect x="316" y="302" width="218" height="26" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="324" y="320" text-anchor="start">1, 0, id, INTEGER</text>
+  <rect x="316" y="334" width="218" height="26" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="324" y="352" text-anchor="start">1, 1, name, TEXT</text>
+  <rect x="316" y="366" width="218" height="26" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="m" x="324" y="384" text-anchor="start">2, 0, oid, INTEGER</text>
+  <text class="s" x="425" y="418" text-anchor="middle">one row per column</text>
+  <rect x="640" y="90" width="250" height="90" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="765" y="112" text-anchor="middle">page 12: directory of users</text>
+  <text class="s" x="765" y="132" text-anchor="middle">lists heap pages 13, 14, ...</text>
+  <rect x="656" y="144" width="100" height="24" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="s" x="706" y="161" text-anchor="middle">rows</text>
+  <rect x="764" y="144" width="110" height="24" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="s" x="819" y="161" text-anchor="middle">more rows</text>
+  <rect x="640" y="220" width="250" height="70" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="765" y="242" text-anchor="middle">page 15: directory of orders</text>
+  <text class="s" x="765" y="262" text-anchor="middle">its own heap pages</text>
+  <path class="ar" d="M212,158 L262,158 L262,120 L300,120"/>
+  <path class="ar" d="M212,186 L250,186 L250,330 L300,330"/>
+  <path class="ar" d="M534,119 L600,119 L600,112 L640,112"/>
+  <path class="ar" d="M534,153 L590,153 L590,245 L640,245"/>
+  <text class="ms" x="560" y="108" text-anchor="start">root=12</text>
+  <text class="ms" x="550" y="232" text-anchor="start">root=15</text>
+  <text class="n" x="640" y="330" text-anchor="start">Read order at startup:</text>
+  <text class="s" x="640" y="352" text-anchor="start">1. read the two root pointers in page 0</text>
+  <text class="s" x="640" y="370" text-anchor="start">2. scan sys_tables and sys_columns</text>
+  <text class="s" x="640" y="388" text-anchor="start">3. cache the schemas in memory</text>
+  <text class="s" x="640" y="406" text-anchor="start">4. open a table by its root page</text>
+</svg>

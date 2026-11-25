@@ -47,6 +47,8 @@ def status_matches(expected, actual):
     ak, ac, _ = protocol.parse_status(actual)
     if ek == "ERR":
         return ak == "ERR" and (ec == "" or ec == ac)
+    if expected.strip() == "OK <rid>":      # a RID the database chose: OK <page>:<slot>
+        return re.fullmatch(r"OK [0-9]+:[0-9]+", actual.strip()) is not None
     return expected.strip() == actual.strip()
 
 

@@ -99,3 +99,9 @@ Nothing about heap pages, directory pages or overflow chunks is byte-exact. The 
 behavior and page-count bounds (chapter 5, P.4). Chapter 5 recommends storing the heap's root (the first directory
 page) as a 4-byte little-endian value at offset 32 of page 0, in the space after the 20-byte header that C.2 leaves
 to you. A large-record chunk page may spend at most 64 bytes on overhead.
+
+## C.7 The catalog (chapter 7)
+
+Nothing about the catalog is byte-exact. Chapter 7 recommends two more 4-byte little-endian page IDs in page 0, at
+offsets 36 (directory page of the `sys_tables` heap) and 40 (the `sys_columns` heap), each 0 until the first table is
+created. The harness checks the catalog through behavior only: persistence, `.page count` and `.stats`.

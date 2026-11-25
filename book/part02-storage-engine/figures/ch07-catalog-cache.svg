@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="t d">
+  <title id="t">Catalog lookups with and without a cache</title>
+  <desc id="d">Without a cache every command that names a table scans the catalog heaps and pays page reads. With the catalog cached in memory a lookup costs nothing, and only DDL touches the catalog pages, updating the cache in the same step.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="920" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">What a table lookup costs</text>
+  <rect x="24" y="56" width="420" height="250" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="234" y="80" text-anchor="middle">Uncached: every command</text>
+  <rect x="48" y="100" width="120" height="40" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="108.0" y="125.0" text-anchor="middle">.insert users</text>
+  <rect x="240" y="100" width="180" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="s" x="330.0" y="122.0" text-anchor="middle">sys_tables pages</text>
+  <rect x="240" y="150" width="180" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="s" x="330.0" y="172.0" text-anchor="middle">sys_columns pages</text>
+  <rect x="240" y="200" width="180" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="s" x="330.0" y="222.0" text-anchor="middle">users heap page</text>
+  <path class="ar" d="M168,120 L240,118"/>
+  <path class="ar" d="M168,124 L200,124 L200,168 L240,168"/>
+  <path class="ar" d="M168,130 L210,130 L210,218 L240,218"/>
+  <text class="s" x="234" y="262" text-anchor="middle">reads: all catalog pages + the data page</text>
+  <text class="s" x="234" y="282" text-anchor="middle">grows with the number of tables</text>
+  <rect x="476" y="56" width="420" height="250" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="686" y="80" text-anchor="middle">Cached: after the first command</text>
+  <rect x="500" y="100" width="120" height="40" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="560.0" y="125.0" text-anchor="middle">.insert users</text>
+  <rect x="680" y="100" width="190" height="60" rx="6" fill="#FFFFFF" stroke="#52606D" stroke-width="2.5"/>
+  <text class="n" x="775" y="122" text-anchor="middle">in-memory catalog</text>
+  <text class="s" x="775" y="142" text-anchor="middle">name -&gt; id, root, columns</text>
+  <rect x="680" y="200" width="190" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="s" x="775.0" y="222.0" text-anchor="middle">users heap page</text>
+  <path class="ar" d="M620,118 L680,118"/>
+  <path class="ar" d="M775,160 L775,200"/>
+  <text class="s" x="686" y="262" text-anchor="middle">reads: the data page only</text>
+  <text class="s" x="686" y="282" text-anchor="middle">independent of the number of tables</text>
+  <rect x="24" y="322" width="872" height="74" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1"/>
+  <text class="s" x="40" y="346" text-anchor="start">DDL is the only writer: .table create and .table drop change the catalog pages and the cache together.</text>
+  <text class="s" x="40" y="366" text-anchor="start">The cache is rebuilt from the two catalog heaps at the first command that needs it, so it is never the source of truth.</text>
+  <text class="s" x="40" y="386" text-anchor="start">Ch 7 keeps one process and one copy; later chapters that run several sessions must invalidate it on DDL.</text>
+</svg>

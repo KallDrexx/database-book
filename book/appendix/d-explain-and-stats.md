@@ -84,6 +84,19 @@ the page is evicted, flushed or cleared. Page 0 and the disk manager's own alloc
 For `--eviction lru` every counter of a sequence of `.pool` commands is determined (recency is stamped by
 `pin`, never by `unpin`). For `--eviction clock` the harness checks only the policy-independent bounds in chapter 6, P.7.
 
+### Counting rules for tables (ch 7)
+
+No new `.stats` keys. Tables, like `.heap`, go through the buffer pool. The catalog is cached in memory after the
+first command that needs it. `owned` is the number of pages a table owns (heap pages, directory pages, overflow chunks).
+Measured after `.pool clear` and `.stats reset`, with a warm catalog:
+
+| Command | `disk_reads` | `disk_writes` |
+|---|---|---|
+| `.table list`, `.table describe`, any table command failing with `ERR name` | 0 | 0 |
+| `.insert` into an existing table | at most 2 | no bound |
+| `.scan`, first / again with the table resident | at most `owned` / 0 | 0 |
+| `.table drop` | reads + writes at most `5 x owned + 12` | |
+
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)
 ### Operator names

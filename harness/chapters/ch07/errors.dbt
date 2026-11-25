@@ -1,0 +1,128 @@
+# Ch 7: request classification (Project P.5): syntax first, then type, then name for .table create;
+# syntax, then name, then type for .insert. Nothing here may change the catalog.
+> .table create t id:INTEGER name:TEXT
+OK
+> .insert t 1 'a'
+OK <rid>
+
+# --- syntax -------------------------------------------------------------------------------
+> .table
+@error syntax
+> .table bogus
+@error syntax
+> .table CREATE x a:INTEGER
+@error syntax
+> .table create
+@error syntax
+> .table create x
+@error syntax
+> .table create x a
+@error syntax
+> .table create x a:
+@error syntax
+> .table create x :INTEGER
+@error syntax
+> .table create x a:INTEGER:TEXT
+@error syntax
+> .table create 1x a:INTEGER
+@error syntax
+> .table create x 1a:INTEGER
+@error syntax
+> .table create x a-b:INTEGER
+@error syntax
+> .table create x é:INTEGER
+@error syntax
+> .table create aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa a:INTEGER
+@error syntax
+> .table list extra
+@error syntax
+> .table describe
+@error syntax
+> .table describe t t
+@error syntax
+> .table drop
+@error syntax
+> .table drop t t
+@error syntax
+> .insert
+@error syntax
+> .insert t 1 'unterminated
+@error syntax
+> .insert t 1 notaliteral
+@error syntax
+> .insert nope 1 notaliteral
+@error syntax
+> .scan
+@error syntax
+> .scan t t
+@error syntax
+
+# --- type ---------------------------------------------------------------------------------
+> .table create x a:INT
+@error type
+> .table create x a:INTEGER b:VARCHAR
+@error type
+# a bad type is reported before a taken name
+> .table create t a:BLOB
+@error type
+> .insert t 1
+@error type
+> .insert t
+@error type
+> .insert t 1 'a' 2
+@error type
+> .insert t 'x' 'a'
+@error type
+> .insert t 1 2
+@error type
+> .insert t 1.5 'a'
+@error type
+> .insert t true 'a'
+@error type
+> .insert t 99999999999999999999 'a'
+@error type
+> .insert t 1 x'ff'
+@error type
+
+# --- name ---------------------------------------------------------------------------------
+> .table create t a:INTEGER
+@error name
+> .table create x a:INTEGER a:TEXT
+@error name
+> .table create sys_tables a:INTEGER
+@error name
+> .table create SYS_x a:INTEGER
+@error name
+> .table describe nope
+@error name
+> .table describe T
+@error name
+> .table drop nope
+@error name
+> .scan nope
+@error name
+> .insert nope 1
+@error name
+# a value that would be a type error does not hide an unknown table
+> .insert nope 99999999999999999999
+@error name
+> .insert nope x'ff'
+@error name
+> .insert T 1 'a'
+@error name
+
+# --- nothing changed ------------------------------------------------------------------------
+> .table list
+| t
+OK 1 rows
+> .table describe t
+| id|INTEGER
+| name|TEXT
+OK 2 rows
+> .scan t
+| 1|a
+OK 1 rows
+> .table drop t
+OK
+> .table list
+OK 0 rows

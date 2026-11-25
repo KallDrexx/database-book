@@ -7,6 +7,7 @@ Chapter 3: disk manager over DATA_DIR/db.byo (.page ..., .stats, .stats reset).
 Chapter 4: slotted pages (.slot init|insert|get|update|delete|free|compact).
 Chapter 5: heap files, RIDs, free-space map, overflow chains (.heap insert|get|update|delete|scan).
 Chapter 6: buffer pool (.pool pin|unpin|flush|clear, pool counters in .stats; --pool-size, --eviction).
+Chapter 7: system catalog and typed tables (.table create|list|describe|drop, .insert, .scan).
 """
 import argparse
 import os
@@ -20,6 +21,7 @@ import pager  # noqa: E402
 import slotted  # noqa: E402
 import heap  # noqa: E402
 import pool as poolmod  # noqa: E402
+import catalog as catmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -92,6 +94,12 @@ class Server:
         if name == ".heap":
             try:
                 rows, status = self.cmd_heap(rest if sep else "")
+            except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
+                return self.emit("ERR %s: %s" % (e.category, e.message))
+            return self.emit(*rows, status)
+        if name in (".table", ".insert", ".scan"):
+            try:
+                rows, status = getattr(self, "cmd_" + name[1:])(rest if sep else "")
             except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
@@ -336,6 +344,68 @@ class Server:
         os.fsync(self.disk.fd)
         return [], "OK %d" % dropped
 
+    # -- chapter 7 -------------------------------------------------------
+    def cmd_table(self, rest):
+        toks = rest.split()
+        if not toks:
+            raise codec.syntax("usage: .table create|list|describe|drop")
+        sub, args = toks[0], toks[1:]
+        cat = self.catalog
+        if sub == "list":
+            if args:
+                raise codec.syntax(".table list takes no arguments")
+            names = cat.names()
+            return ["| " + n for n in names], "OK %d rows" % len(names)
+        if sub in ("describe", "drop"):
+            if len(args) != 1:
+                raise codec.syntax(".table %s takes 1 argument" % sub)
+            if sub == "drop":
+                cat.drop(args[0])
+                return [], "OK"
+            t = cat.get(args[0])
+            return ["| %s|%s" % (n, ty) for n, ty in t.cols], "OK %d rows" % len(t.cols)
+        if sub == "create":
+            if len(args) < 2:
+                raise codec.syntax(".table create needs a name and at least one column")
+            cat.check_ident(args[0], "a table name")
+            cols = []
+            for a in args[1:]:
+                parts = a.split(":")
+                if len(parts) != 2 or not parts[1]:
+                    raise codec.syntax("a column is <name>:<TYPE>, got %s" % a[:40])
+                cat.check_ident(parts[0], "a column name")
+                cols.append((parts[0], parts[1]))
+            cols = [(n, t.upper()) for n, t in cols]
+            for _n, t in cols:
+                codec.parse_types(t)
+            cat.create(args[0], cols)
+            return [], "OK"
+        raise codec.syntax("unknown .table subcommand: %s" % sub[:40])
+
+    def cmd_insert(self, rest):
+        toks = codec.tokenize(rest)
+        if not toks:
+            raise codec.syntax("usage: .insert <table> <values...>")
+        lits, bad = [], None
+        for x in toks[1:]:
+            try:
+                lits.append(codec.parse_literal(x))
+            except codec.CodecError as e:   # x'..' that is not UTF-8: a type error, reported after the name
+                if e.category != "type":
+                    raise
+                bad = bad or e
+        t = self.catalog.get(toks[0])
+        if bad:
+            raise bad
+        return [], "OK %d:%d" % self.catalog.insert(t, lits)
+
+    def cmd_scan(self, rest):
+        toks = rest.split()
+        if len(toks) != 1:
+            raise codec.syntax("usage: .scan <table>")
+        rows = self.catalog.scan(self.catalog.get(toks[0]))
+        return ["| " + "|".join(r) for r in rows], "OK %d rows" % len(rows)
+
     def run(self, stdin):
         for raw in stdin:
             if raw.endswith(b"\n"):
@@ -378,6 +448,7 @@ def main():
     srv.disk = disk
     srv.pool = pool = poolmod.BufferPool(disk, pool_size, eviction)
     srv.heap = heap.Heap(pool)
+    srv.catalog = catmod.Catalog(pool)
     try:
         srv.run(sys.stdin.buffer)
     finally:

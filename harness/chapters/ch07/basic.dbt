@@ -1,0 +1,86 @@
+# Ch 7: create, describe, list, insert, scan (Project P.3, P.4). In a script, the status "OK <rid>"
+# stands for any RID the database picks.
+> .table list
+OK 0 rows
+> .page count
+OK 1
+> .table create users id:INTEGER name:TEXT score:REAL ok:BOOLEAN
+OK
+> .table create Users a:INTEGER
+OK
+> .table list
+| Users
+| users
+OK 2 rows
+> .table describe users
+| id|INTEGER
+| name|TEXT
+| score|REAL
+| ok|BOOLEAN
+OK 4 rows
+> .table describe Users
+| a|INTEGER
+OK 1 rows
+> .scan users
+OK 0 rows
+
+> .insert users 1 'ann' 2.5 true
+OK <rid>
+> .insert users -7 'bob|the \ builder' 3 false
+OK <rid>
+> .insert users 9223372036854775807 NULL NULL NULL
+OK <rid>
+> .insert users -9223372036854775808 '' -0.0 true
+OK <rid>
+> .insert users 5 'it''s' 1e3 false
+OK <rid>
+> .insert users 6 x'6c696e65310a6c696e6532' 0.1 NULL
+OK <rid>
+@rowsort
+> .scan users
+| 1|ann|2.5|true
+| -7|bob\|the \\ builder|3.0|false
+| 9223372036854775807|\N|\N|\N
+| -9223372036854775808||-0.0|true
+| 5|it's|1000.0|false
+| 6|line1\nline2|0.1|\N
+OK 6 rows
+
+# Tables are independent, and the other table's schema is untouched.
+> .insert Users 42
+OK <rid>
+> .scan Users
+| 42
+OK 1 rows
+@rowsort
+> .scan users
+| 1|ann|2.5|true
+| -7|bob\|the \\ builder|3.0|false
+| 9223372036854775807|\N|\N|\N
+| -9223372036854775808||-0.0|true
+| 5|it's|1000.0|false
+| 6|line1\nline2|0.1|\N
+OK 6 rows
+
+# Type names are accepted in any letter case; describe prints them upper case.
+> .table create mixed a:integer b:Text c:real d:boolean
+OK
+> .table describe mixed
+| a|INTEGER
+| b|TEXT
+| c|REAL
+| d|BOOLEAN
+OK 4 rows
+> .insert mixed 1 'x' 2 true
+OK <rid>
+> .scan mixed
+| 1|x|2.0|true
+OK 1 rows
+
+# A REAL must be finite; a BOOLEAN column takes only true, false or NULL.
+> .insert mixed 1 'x' 1e999 true
+@error type
+> .insert mixed 1 'x' 2 1
+@error type
+> .insert mixed 1 'x' 2 'true'
+@error type

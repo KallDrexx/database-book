@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 480" role="img" aria-labelledby="t d">
+  <title id="t">Creating and dropping a table</title>
+  <desc id="d">Create allocates the table's directory page, then writes the column rows and finally the table row to the catalog. Drop removes the catalog rows first, then returns every page of the table, including its overflow chains, to the free list.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="920" height="480" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Create and drop touch the catalog and the free list</text>
+  <text class="n" x="24" y="62" text-anchor="start">.table create t a:INTEGER b:TEXT</text>
+  <rect x="24" y="76" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="36" y="98" text-anchor="start">1  validate names and types</text>
+  <path class="ar" d="M189,110 L189,120"/>
+  <rect x="24" y="120" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="36" y="142" text-anchor="start">2  allocate directory page (root R)</text>
+  <path class="ar" d="M189,154 L189,164"/>
+  <rect x="24" y="164" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="36" y="186" text-anchor="start">3  insert 2 rows into sys_columns</text>
+  <path class="ar" d="M189,198 L189,208"/>
+  <rect x="24" y="208" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="2.5"/>
+  <text class="s" x="36" y="230" text-anchor="start">4  insert 1 row (t, R) into sys_tables</text>
+  <path class="ar" d="M189,242 L189,252"/>
+  <rect x="24" y="252" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="36" y="274" text-anchor="start">5  update the in-memory cache</text>
+  <text class="s" x="24" y="322" text-anchor="start">The table row is written last: a crash earlier leaves</text>
+  <text class="s" x="24" y="340" text-anchor="start">an unreferenced page, never a table without pages.</text>
+  <text class="n" x="470" y="62" text-anchor="start">.table drop t</text>
+  <rect x="470" y="76" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="482" y="98" text-anchor="start">1  look up t in the cache</text>
+  <path class="ar" d="M635,110 L635,120"/>
+  <rect x="470" y="120" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="482" y="142" text-anchor="start">2  delete its row from sys_tables</text>
+  <path class="ar" d="M635,154 L635,164"/>
+  <rect x="470" y="164" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="482" y="186" text-anchor="start">3  delete its rows from sys_columns</text>
+  <path class="ar" d="M635,198 L635,208"/>
+  <rect x="470" y="208" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="2.5"/>
+  <text class="s" x="482" y="230" text-anchor="start">4  free heap pages, chain pages, directory</text>
+  <path class="ar" d="M635,242 L635,252"/>
+  <rect x="470" y="252" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="482" y="274" text-anchor="start">5  remove t from the cache</text>
+  <text class="s" x="470" y="322" text-anchor="start">Free list (chapter 3): header.free_head -&gt; p -&gt; q -&gt; r -&gt; 0</text>
+  <rect x="470" y="340" width="56" height="30" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="m" x="498.0" y="359.0" text-anchor="middle">head</text>
+  <path class="ar" d="M526,355 L540,355"/>
+  <rect x="540" y="340" width="56" height="30" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="568.0" y="359.0" text-anchor="middle">p</text>
+  <path class="ar" d="M596,355 L610,355"/>
+  <rect x="610" y="340" width="56" height="30" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="638.0" y="359.0" text-anchor="middle">q</text>
+  <path class="ar" d="M666,355 L680,355"/>
+  <rect x="680" y="340" width="56" height="30" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="708.0" y="359.0" text-anchor="middle">r</text>
+  <text class="s" x="470" y="396" text-anchor="start">The next table or row that needs a page takes p first,</text>
+  <text class="s" x="470" y="414" text-anchor="start">so the file does not grow when tables come and go.</text>
+</svg>

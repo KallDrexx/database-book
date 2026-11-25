@@ -111,6 +111,13 @@ classified `ERR syntax`, then `ERR io` (page 0 or a page past the end), then `ER
 pinned), then `ERR capacity` (pin when every frame is pinned). Chapter 6 gives the exact rules, including how `.page`,
 `.slot` and `.heap` behave with the pool in place.
 
+`.table`, `.insert` and `.scan` (chapter 7) answer `OK` (create, drop), one row line per table or column then
+`OK <n> rows` (list, describe, scan) and `OK <page>:<slot>` (insert, the new row's RID). Table names match
+`[A-Za-z_][A-Za-z0-9_]*`, are case-sensitive, and `sys_` is reserved. `.table create` requests are classified
+`ERR syntax`, then `ERR type` (unknown column type), then `ERR name` (reserved, duplicate); `.insert` requests
+`ERR syntax` (including bad literals), then `ERR name` (unknown table), then `ERR type` (arity or value type).
+Chapter 7 gives the exact rules.
+
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.
 
@@ -196,6 +203,8 @@ Rules:
   every listed one must appear.
 - Flags after `@restart` or `@crash` are added to the script's `@flags` for that launch only.
   After relaunching, the harness sends `.ping` and requires `OK pong`.
+- The status line `OK <rid>` stands for any `OK <page>:<slot>`; scripts use it for commands whose RID the
+  database chooses (`.insert`, chapter 7).
 - Lines starting with `#` are comments. A directive (`@...`) may also end with ` # comment`.
   Command lines (`>`) and expected output lines may not, because `#` can be part of the data.
 

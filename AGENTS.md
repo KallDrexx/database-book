@@ -489,6 +489,7 @@ Options: `--timeout`, `--keep-data` (keeps temp data dirs on failure), `--verbos
    @stats disk_reads <= 12  # assert on .stats after the previous command
    @flags --pool-size 8     # (file header) launch flags for this script
    ```
+   A listed status `OK <rid>` matches any `OK <page>:<slot>`, for commands whose RID the database chooses (`.insert`, ch 7).
 2. **Python tests** (`test_*.py`) for things scripts can't express: randomized workloads checked against `models.py`, crash loops with fault-injection flags, torn-write checks that inspect `db.byo` bytes directly, multi-process replication with `cluster.py`, and serializability checks over randomized multi-session interleavings. They use a tiny in-house runner (`run.py` discovers `test_*` functions), not pytest.
 
 ### 5.5 Assertion principles
