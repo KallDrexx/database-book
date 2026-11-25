@@ -1,0 +1,141 @@
+# Ch 8: request classification (Project P.5). Syntax first, then name, then type, then capacity,
+# then constraint. A failing command changes nothing.
+> .btree create t INTEGER
+OK
+> .btree insert t 1 10
+OK
+
+# --- syntax -------------------------------------------------------------------------------
+> .btree
+@error syntax
+> .btree bogus
+@error syntax
+> .btree CREATE x INTEGER
+@error syntax
+> .btree create
+@error syntax
+> .btree create x
+@error syntax
+> .btree create x INTEGER extra
+@error syntax
+> .btree create 1x INTEGER
+@error syntax
+> .btree create a-b INTEGER
+@error syntax
+> .btree create aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa INTEGER
+@error syntax
+> .btree insert t
+@error syntax
+> .btree insert t 1
+@error syntax
+> .btree insert t 1 2 3
+@error syntax
+> .btree insert t foo 1
+@error syntax
+> .btree insert t 1 foo
+@error syntax
+> .btree insert t 'unterminated 1
+@error syntax
+> .btree insert nope notaliteral 1
+@error syntax
+> .btree get
+@error syntax
+> .btree get t
+@error syntax
+> .btree get t 1 2
+@error syntax
+> .btree get t notaliteral
+@error syntax
+> .btree stats
+@error syntax
+> .btree stats t extra
+@error syntax
+> .btree check
+@error syntax
+> .btree check t extra
+@error syntax
+
+# --- name ---------------------------------------------------------------------------------
+> .btree create t TEXT
+@error name
+# For create, the type is checked before the name.
+> .btree create t BLOB
+@error type
+> .btree create T INTEGER
+OK
+> .btree insert nope 1 1
+@error name
+> .btree get nope 1
+@error name
+> .btree stats nope
+@error name
+> .btree check nope
+@error name
+# The name is looked up before the literal's type is checked.
+> .btree insert nope x'ff' 1
+@error name
+> .btree get nope x'ff'
+@error name
+
+# --- type ---------------------------------------------------------------------------------
+> .btree create u BLOB
+@error type
+> .btree create u INTEGER,TEXT
+@error type
+> .btree insert t NULL 1
+@error type
+> .btree insert t 'text' 1
+@error type
+> .btree insert t 1.5 1
+@error type
+> .btree insert t true 1
+@error type
+> .btree insert t 9223372036854775808 1
+@error type
+> .btree insert t x'ff' 1
+@error type
+> .btree insert t 2 NULL
+@error type
+> .btree insert t 2 2.5
+@error type
+> .btree insert t 2 'x'
+@error type
+> .btree insert t 2 true
+@error type
+> .btree insert t 2 9223372036854775808
+@error type
+> .btree get t NULL
+@error type
+> .btree get t 'text'
+@error type
+> .btree get t 1.5
+@error type
+
+# --- nothing changed -------------------------------------------------------------------------
+> .btree get t 2
+OK 0 rows
+> .btree stats t
+| height=1
+| nodes=1
+| leaves=1
+| keys=1
+OK
+> .btree get t 1
+| 10
+OK 1 rows
+> .btree check t
+OK
+# An INTEGER literal is a fine key for a REAL tree, a REAL literal is not a fine key for an INTEGER tree.
+> .btree create r REAL
+OK
+> .btree insert r 3 1
+OK
+> .btree insert r NULL 1
+@error type
+> .btree insert r 'x' 1
+@error type
+> .btree insert r 1e999 1
+@error type
+> .btree get r 3.0
+| 1
+OK 1 rows

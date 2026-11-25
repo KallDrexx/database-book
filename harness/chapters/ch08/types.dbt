@@ -1,0 +1,138 @@
+# Ch 8: keys of every type compare by their chapter 2 encoding (Project P.2). Equal keys collide.
+> .btree create r REAL
+OK
+> .btree insert r 0.0 1
+OK
+# -0.0 and 0.0 are the same key (chapter 2).
+> .btree insert r -0.0 2
+@error constraint
+> .btree get r -0.0
+| 1
+OK 1 rows
+> .btree insert r 5e-324 3
+OK
+> .btree insert r -5e-324 4
+OK
+> .btree insert r 1e300 5
+OK
+> .btree insert r 1 6
+OK
+# 1 and 1.0 are the same REAL key.
+> .btree insert r 1.0 7
+@error constraint
+> .btree get r 1e0
+| 6
+OK 1 rows
+> .btree stats r
+| height=1
+| nodes=1
+| leaves=1
+| keys=5
+OK
+
+> .btree create i INTEGER
+OK
+> .btree insert i -9223372036854775808 1
+OK
+> .btree insert i 9223372036854775807 2
+OK
+> .btree insert i 0 3
+OK
+> .btree insert i -1 4
+OK
+> .btree insert i 128 5
+OK
+> .btree insert i 127 6
+OK
+> .btree get i -9223372036854775808
+| 1
+OK 1 rows
+> .btree get i 9223372036854775807
+| 2
+OK 1 rows
+> .btree get i 127
+| 6
+OK 1 rows
+> .btree get i 129
+OK 0 rows
+
+# TEXT keys: the empty string, a prefix of another key, an embedded NUL (as hex), quotes and bars.
+> .btree create s TEXT
+OK
+> .btree insert s 'ab' 1
+OK
+> .btree insert s x'616200' 2
+OK
+> .btree insert s 'abc' 3
+OK
+> .btree insert s '' 4
+OK
+> .btree insert s 'é' 5
+OK
+> .btree insert s '日本' 6
+OK
+> .btree insert s '🙂' 7
+OK
+> .btree insert s 'a''b' 8
+OK
+> .btree insert s 'a|b' 9
+OK
+> .btree insert s 'a\b' 10
+OK
+> .btree insert s x'0a' 11
+OK
+> .btree insert s 'ab' 99
+@error constraint
+> .btree get s 'ab'
+| 1
+OK 1 rows
+> .btree get s x'616200'
+| 2
+OK 1 rows
+> .btree get s 'abc'
+| 3
+OK 1 rows
+> .btree get s ''
+| 4
+OK 1 rows
+> .btree get s 'a''b'
+| 8
+OK 1 rows
+> .btree get s 'a|b'
+| 9
+OK 1 rows
+> .btree get s 'a\b'
+| 10
+OK 1 rows
+> .btree get s x'0a'
+| 11
+OK 1 rows
+> .btree get s 'a'
+OK 0 rows
+> .btree get s 'abd'
+OK 0 rows
+> .btree get s 'AB'
+OK 0 rows
+> .btree check s
+OK
+
+> .btree create b BOOLEAN
+OK
+> .btree insert b true 1
+OK
+> .btree insert b false 2
+OK
+> .btree insert b true 3
+@error constraint
+> .btree get b true
+| 1
+OK 1 rows
+> .btree get b false
+| 2
+OK 1 rows
+> .btree stats b
+| height=1
+| nodes=1
+| leaves=1
+| keys=2
+OK

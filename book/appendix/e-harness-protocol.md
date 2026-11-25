@@ -118,6 +118,12 @@ pinned), then `ERR capacity` (pin when every frame is pinned). Chapter 6 gives t
 `ERR syntax` (including bad literals), then `ERR name` (unknown table), then `ERR type` (arity or value type).
 Chapter 7 gives the exact rules.
 
+`.btree` (chapter 8) answers `OK` (create, insert, check), `| <value>` then `OK 1 rows` or just `OK 0 rows` (get), and four
+row lines `height=`, `nodes=`, `leaves=`, `keys=` then `OK` (stats). Tree names follow the identifier rules of tables (no
+reserved names) and live in their own namespace. Requests are classified `ERR syntax`, then `ERR name`, then `ERR type`,
+then `ERR capacity` (inserting a key over a quarter page; a `get` of one answers `OK 0 rows`), then `ERR constraint` (a duplicate key; also what a failing `.btree check`
+answers). Chapter 8 gives the exact rules.
+
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.
 

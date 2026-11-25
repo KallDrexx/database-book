@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 380" role="img" aria-labelledby="t d">
+  <title id="t">Tree height by page size and key count</title>
+  <desc id="d">Grouped bars showing the height of a B+tree with 9-byte keys at average fill, for page sizes 1024, 4096 and 16384 bytes and for 1 thousand, 100 thousand, 10 million and 1 billion keys. At 4096 bytes the heights are 2, 3, 4 and 5; at 16384 they are 2, 2, 3 and 4; at 1024 they are 3, 4, 5 and 6.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .w { fill: #FFFFFF; font-weight: 700; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="860" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Height (= page reads per cold lookup) for 9-byte keys at about 69% fill</text>
+  <rect x="60" y="198" width="40" height="102" rx="4" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="80" y="192" text-anchor="middle">3</text>
+  <text class="ms" x="80" y="316" text-anchor="middle">1024</text>
+  <rect x="108" y="232" width="40" height="68" rx="4" fill="#B9D2EA" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="128" y="226" text-anchor="middle">2</text>
+  <text class="ms" x="128" y="316" text-anchor="middle">4096</text>
+  <rect x="156" y="232" width="40" height="68" rx="4" fill="#8FB5DB" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="176" y="226" text-anchor="middle">2</text>
+  <text class="ms" x="176" y="316" text-anchor="middle">16384</text>
+  <text class="n" x="132" y="338" text-anchor="middle">10^3 keys</text>
+  <rect x="250" y="164" width="40" height="136" rx="4" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="270" y="158" text-anchor="middle">4</text>
+  <text class="ms" x="270" y="316" text-anchor="middle">1024</text>
+  <rect x="298" y="198" width="40" height="102" rx="4" fill="#B9D2EA" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="318" y="192" text-anchor="middle">3</text>
+  <text class="ms" x="318" y="316" text-anchor="middle">4096</text>
+  <rect x="346" y="232" width="40" height="68" rx="4" fill="#8FB5DB" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="366" y="226" text-anchor="middle">2</text>
+  <text class="ms" x="366" y="316" text-anchor="middle">16384</text>
+  <text class="n" x="322" y="338" text-anchor="middle">10^5 keys</text>
+  <rect x="440" y="130" width="40" height="170" rx="4" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="460" y="124" text-anchor="middle">5</text>
+  <text class="ms" x="460" y="316" text-anchor="middle">1024</text>
+  <rect x="488" y="164" width="40" height="136" rx="4" fill="#B9D2EA" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="508" y="158" text-anchor="middle">4</text>
+  <text class="ms" x="508" y="316" text-anchor="middle">4096</text>
+  <rect x="536" y="198" width="40" height="102" rx="4" fill="#8FB5DB" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="556" y="192" text-anchor="middle">3</text>
+  <text class="ms" x="556" y="316" text-anchor="middle">16384</text>
+  <text class="n" x="512" y="338" text-anchor="middle">10^7 keys</text>
+  <rect x="630" y="96" width="40" height="204" rx="4" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="650" y="90" text-anchor="middle">6</text>
+  <text class="ms" x="650" y="316" text-anchor="middle">1024</text>
+  <rect x="678" y="130" width="40" height="170" rx="4" fill="#B9D2EA" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="698" y="124" text-anchor="middle">5</text>
+  <text class="ms" x="698" y="316" text-anchor="middle">4096</text>
+  <rect x="726" y="164" width="40" height="136" rx="4" fill="#8FB5DB" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="746" y="158" text-anchor="middle">4</text>
+  <text class="ms" x="746" y="316" text-anchor="middle">16384</text>
+  <text class="n" x="702" y="338" text-anchor="middle">10^9 keys</text>
+  <line x1="40" y1="300" x2="840" y2="300" stroke="#9AA5B1" stroke-width="1"/>
+  <text class="s" x="24" y="358" text-anchor="start">Page size in bytes under each bar. Heights from the overhead budget of section 4: a 4 KiB leaf holds at least 162 entries.</text>
+  </svg>

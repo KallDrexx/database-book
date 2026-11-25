@@ -1,0 +1,249 @@
+# Ch 8: the smallest page size. Ninety keys cannot fit one 1024-byte leaf, so the root splits; the tree must stay
+# valid and every key must be found (Project P.2, P.7).
+@flags --page-size 1024
+> .btree create t INTEGER
+OK
+> .btree insert t 232 2320
+OK
+> .btree insert t 379 3790
+OK
+> .btree insert t 985 9850
+OK
+> .btree insert t 384 3840
+OK
+> .btree insert t 129 1290
+OK
+> .btree insert t 197 1970
+OK
+> .btree insert t 721 7210
+OK
+> .btree insert t 44 440
+OK
+> .btree insert t 87 870
+OK
+> .btree insert t 140 1400
+OK
+> .btree insert t 253 2530
+OK
+> .btree insert t 830 8300
+OK
+> .btree insert t 518 5180
+OK
+> .btree insert t 214 2140
+OK
+> .btree insert t 410 4100
+OK
+> .btree insert t 657 6570
+OK
+> .btree insert t 31 310
+OK
+> .btree insert t 470 4700
+OK
+> .btree insert t 499 4990
+OK
+> .btree insert t 464 4640
+OK
+> .btree insert t 399 3990
+OK
+> .btree insert t 506 5060
+OK
+> .btree insert t 586 5860
+OK
+> .btree insert t 196 1960
+OK
+> .btree insert t 918 9180
+OK
+> .btree insert t 850 8500
+OK
+> .btree insert t 412 4120
+OK
+> .btree insert t 91 910
+OK
+> .btree insert t 496 4960
+OK
+> .btree insert t 239 2390
+OK
+> .btree insert t 777 7770
+OK
+> .btree insert t 20 200
+OK
+> .btree insert t 717 7170
+OK
+> .btree insert t 273 2730
+OK
+> .btree insert t 532 5320
+OK
+> .btree insert t 417 4170
+OK
+> .btree insert t 485 4850
+OK
+> .btree insert t 923 9230
+OK
+> .btree insert t 933 9330
+OK
+> .btree insert t 388 3880
+OK
+> .btree insert t 743 7430
+OK
+> .btree insert t 116 1160
+OK
+> .btree insert t 678 6780
+OK
+> .btree insert t 264 2640
+OK
+> .btree insert t 99 990
+OK
+> .btree insert t 833 8330
+OK
+> .btree insert t 64 640
+OK
+> .btree insert t 395 3950
+OK
+> .btree insert t 635 6350
+OK
+> .btree insert t 849 8490
+OK
+> .btree insert t 386 3860
+OK
+> .btree insert t 110 1100
+OK
+> .btree insert t 676 6760
+OK
+> .btree insert t 59 590
+OK
+> .btree insert t 346 3460
+OK
+> .btree insert t 240 2400
+OK
+> .btree insert t 707 7070
+OK
+> .btree insert t 88 880
+OK
+> .btree insert t 509 5090
+OK
+> .btree insert t 925 9250
+OK
+> .btree insert t 665 6650
+OK
+> .btree insert t 529 5290
+OK
+> .btree insert t 962 9620
+OK
+> .btree insert t 212 2120
+OK
+> .btree insert t 595 5950
+OK
+> .btree insert t 827 8270
+OK
+> .btree insert t 145 1450
+OK
+> .btree insert t 621 6210
+OK
+> .btree insert t 65 650
+OK
+> .btree insert t 552 5520
+OK
+> .btree insert t 38 380
+OK
+> .btree insert t 500 5000
+OK
+> .btree insert t 718 7180
+OK
+> .btree insert t 198 1980
+OK
+> .btree insert t 151 1510
+OK
+> .btree insert t 880 8800
+OK
+> .btree insert t 592 5920
+OK
+> .btree insert t 467 4670
+OK
+> .btree insert t 746 7460
+OK
+> .btree insert t 598 5980
+OK
+> .btree insert t 902 9020
+OK
+> .btree insert t 455 4550
+OK
+> .btree insert t 292 2920
+OK
+> .btree insert t 570 5700
+OK
+> .btree insert t 365 3650
+OK
+> .btree insert t 875 8750
+OK
+> .btree insert t 899 8990
+OK
+> .btree insert t 436 4360
+OK
+> .btree insert t 138 1380
+OK
+> .btree insert t 162 1620
+OK
+> .btree check t
+OK
+> .btree get t 232
+| 2320
+OK 1 rows
+> .btree get t 140
+| 1400
+OK 1 rows
+> .btree get t 499
+| 4990
+OK 1 rows
+> .btree get t 91
+| 910
+OK 1 rows
+> .btree get t 485
+| 4850
+OK 1 rows
+> .btree get t 833
+| 8330
+OK 1 rows
+> .btree get t 346
+| 3460
+OK 1 rows
+> .btree get t 212
+| 2120
+OK 1 rows
+> .btree get t 718
+| 7180
+OK 1 rows
+> .btree get t 455
+| 4550
+OK 1 rows
+> .btree insert t 232 0
+@error constraint
+@restart
+> .btree check t
+OK
+> .btree get t 379
+| 3790
+OK 1 rows
+> .btree get t 518
+| 5180
+OK 1 rows
+> .btree get t 196
+| 1960
+OK 1 rows
+> .btree get t 532
+| 5320
+OK 1 rows
+> .btree get t 833
+| 8330
+OK 1 rows
+> .btree get t 707
+| 7070
+OK 1 rows
+> .btree get t 621
+| 6210
+OK 1 rows
+> .btree get t 746
+| 7460
+OK 1 rows
+> .btree get t 162
+| 1620
+OK 1 rows

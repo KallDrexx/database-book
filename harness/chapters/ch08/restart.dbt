@@ -1,0 +1,47 @@
+# Ch 8: trees survive graceful restarts (Project P.3).
+> .btree create a INTEGER
+OK
+> .btree create b TEXT
+OK
+> .btree insert a 1 10
+OK
+> .btree insert a 2 20
+OK
+> .btree insert b 'x' 5
+OK
+@restart
+> .btree get a 1
+| 10
+OK 1 rows
+> .btree get a 2
+| 20
+OK 1 rows
+> .btree get b 'x'
+| 5
+OK 1 rows
+> .btree stats a
+| height=1
+| nodes=1
+| leaves=1
+| keys=2
+OK
+> .btree create a INTEGER
+@error name
+> .btree insert a 1 11
+@error constraint
+> .btree insert a 3 30
+OK
+> .btree insert b 'y' 6
+OK
+@restart
+@restart
+> .btree get a 3
+| 30
+OK 1 rows
+> .btree get b 'y'
+| 6
+OK 1 rows
+> .btree check a
+OK
+> .btree check b
+OK

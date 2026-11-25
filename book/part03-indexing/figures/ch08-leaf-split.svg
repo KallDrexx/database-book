@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+  <title id="t">Splitting a full leaf</title>
+  <desc id="d">Three panels. First, a parent with separator 35 above a full leaf holding 20, 25, 31 and 33, and the new key 28 arriving. Second, the same keys sorted in memory as five entries, cut after the third. Third, two leaves holding 20, 25, 28 and 31, 33, with the parent now holding separators 31 and 35 and the next-leaf pointers rewired.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .w { fill: #FFFFFF; font-weight: 700; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Insert 28 into a full leaf (capacity 4)</text>
+  <text class="n" x="24" y="62" text-anchor="start">1. The leaf is full</text>
+  <rect x="80" y="80" width="40" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="100.0" y="101.0" text-anchor="middle">35</text>
+  <text class="s" x="130" y="100" text-anchor="start">parent</text>
+  <rect x="40" y="160" width="160" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="60.0" y="181.0" text-anchor="middle">20</text>
+  <line x1="80" y1="160" x2="80" y2="192" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="100.0" y="181.0" text-anchor="middle">25</text>
+  <line x1="120" y1="160" x2="120" y2="192" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="140.0" y="181.0" text-anchor="middle">31</text>
+  <line x1="160" y1="160" x2="160" y2="192" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="180.0" y="181.0" text-anchor="middle">33</text>
+  <path class="ar" d="M100,112 L100,160"/>
+  <text class="s" x="40" y="214" text-anchor="start">28 belongs here (28 &lt; 35)</text>
+  <text class="n" x="300" y="62" text-anchor="start">2. Sort in memory, cut in half</text>
+  <rect x="300" y="130" width="200" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="320.0" y="151.0" text-anchor="middle">20</text>
+  <line x1="340" y1="130" x2="340" y2="162" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="360.0" y="151.0" text-anchor="middle">25</text>
+  <line x1="380" y1="130" x2="380" y2="162" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="400.0" y="151.0" text-anchor="middle">28</text>
+  <line x1="420" y1="130" x2="420" y2="162" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="440.0" y="151.0" text-anchor="middle">31</text>
+  <line x1="460" y1="130" x2="460" y2="162" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="480.0" y="151.0" text-anchor="middle">33</text>
+  <path d="M380,122 L380,170" stroke="#52606D" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+  <text class="s" x="300" y="190" text-anchor="start">left keeps 20 25 28</text>
+  <text class="s" x="300" y="208" text-anchor="start">right gets 31 33</text>
+  <text class="s" x="300" y="226" text-anchor="start">separator = first key of the right: 31</text>
+  <text class="n" x="560" y="62" text-anchor="start">3. Two leaves, one new separator</text>
+  <rect x="600" y="80" width="80" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="620.0" y="101.0" text-anchor="middle">31</text>
+  <line x1="640" y1="80" x2="640" y2="112" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="660.0" y="101.0" text-anchor="middle">35</text>
+  <rect x="540" y="160" width="120" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="560.0" y="181.0" text-anchor="middle">20</text>
+  <line x1="580" y1="160" x2="580" y2="192" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="600.0" y="181.0" text-anchor="middle">25</text>
+  <line x1="620" y1="160" x2="620" y2="192" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="640.0" y="181.0" text-anchor="middle">28</text>
+  <rect x="700" y="160" width="80" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="720.0" y="181.0" text-anchor="middle">31</text>
+  <line x1="740" y1="160" x2="740" y2="192" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="760.0" y="181.0" text-anchor="middle">33</text>
+  <path class="ar" d="M600,112 L600,160"/>
+  <path class="ar" d="M640,112 L720,160"/>
+  <path class="ar" d="M660,176 L700,176"/>
+  <text class="s" x="540" y="214" text-anchor="start">left leaf (old page)</text>
+  <text class="s" x="700" y="214" text-anchor="start">right leaf (new page)</text>
+  <text class="s" x="40" y="270" text-anchor="start">Order of work: allocate the new page, move the upper half, link next pointers (left.next = new, new.next = old next),</text>
+  <text class="s" x="40" y="288" text-anchor="start">write both leaves, then insert the separator 31 into the parent. 31 is copied up: it stays in the right leaf,</text>
+  <text class="s" x="40" y="306" text-anchor="start">because a leaf must hold every key and its value. If the parent is full too, the split continues upward (Figure 8.6).</text>
+  <text class="n" x="40" y="340" text-anchor="start">Cost: 2 leaf writes + 1 parent write, and 1 page allocation.</text>
+  </svg>

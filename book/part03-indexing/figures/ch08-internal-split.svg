@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="t d">
+  <title id="t">Splitting an internal node and growing the tree</title>
+  <desc id="d">Top: a full internal node with keys 10, 20, 30, 40 receives separator 25 and holds five keys in memory; the middle key 25 moves up and the node divides into one holding 10, 20 and one holding 30, 40. Bottom: when the node was the root, a new root holding only 25 is created above the two halves, and the tree gets one level taller.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .w { fill: #FFFFFF; font-weight: 700; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">An internal split moves the middle key up; a root split adds a level</text>
+  <text class="n" x="24" y="64" text-anchor="start">1. Overfull node after inserting separator 25 (capacity 4 keys)</text>
+  <rect x="40" y="80" width="200" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="60.0" y="101.0" text-anchor="middle">10</text>
+  <line x1="80" y1="80" x2="80" y2="112" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="100.0" y="101.0" text-anchor="middle">20</text>
+  <line x1="120" y1="80" x2="120" y2="112" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="140.0" y="101.0" text-anchor="middle">25</text>
+  <line x1="160" y1="80" x2="160" y2="112" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="180.0" y="101.0" text-anchor="middle">30</text>
+  <line x1="200" y1="80" x2="200" y2="112" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="220.0" y="101.0" text-anchor="middle">40</text>
+  <path d="M120,72 L120,120" stroke="#52606D" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+  <text class="s" x="250" y="100" text-anchor="start">&lt;- middle key 25 goes up, not copied</text>
+  <text class="n" x="24" y="168" text-anchor="start">2. Result when the node was the root: a new root of one key, height + 1</text>
+  <rect x="250" y="184" width="40" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="2.5"/>
+  <text class="m" x="270.0" y="205.0" text-anchor="middle">25</text>
+  <text class="s" x="300" y="206" text-anchor="start">new root</text>
+  <rect x="120" y="270" width="80" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="140.0" y="291.0" text-anchor="middle">10</text>
+  <line x1="160" y1="270" x2="160" y2="302" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="180.0" y="291.0" text-anchor="middle">20</text>
+  <rect x="380" y="270" width="80" height="32" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="400.0" y="291.0" text-anchor="middle">30</text>
+  <line x1="420" y1="270" x2="420" y2="302" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="m" x="440.0" y="291.0" text-anchor="middle">40</text>
+  <path class="ar" d="M262,216 L160,270"/>
+  <path class="ar" d="M278,216 L420,270"/>
+  <text class="s" x="120" y="324" text-anchor="start">keys &lt; 25: children 0 1 2</text>
+  <text class="s" x="380" y="324" text-anchor="start">keys &gt;= 25: children 3 4 5</text>
+  <text class="s" x="24" y="366" text-anchor="start">The children move with their keys: the left node takes children 0 to 2, the right node children 3 to 5.</text>
+  <text class="s" x="24" y="386" text-anchor="start">The root is the only node whose page may change identity: record its new page ID where the tree is registered.</text>
+  </svg>

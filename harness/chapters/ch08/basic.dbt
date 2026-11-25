@@ -1,0 +1,114 @@
+# Ch 8: the commands on a small tree (Project P.4): create, insert, get, stats, check.
+> .btree create t INTEGER
+OK
+> .btree get t 1
+OK 0 rows
+> .btree stats t
+| height=1
+| nodes=1
+| leaves=1
+| keys=0
+OK
+> .btree check t
+OK
+> .btree insert t 10 100
+OK
+> .btree insert t 5 -50
+OK
+> .btree insert t 20 9223372036854775807
+OK
+> .btree insert t -3 -9223372036854775808
+OK
+> .btree get t 10
+| 100
+OK 1 rows
+> .btree get t 5
+| -50
+OK 1 rows
+> .btree get t 20
+| 9223372036854775807
+OK 1 rows
+> .btree get t -3
+| -9223372036854775808
+OK 1 rows
+> .btree get t 11
+OK 0 rows
+> .btree get t 0
+OK 0 rows
+> .btree stats t
+| height=1
+| nodes=1
+| leaves=1
+| keys=4
+OK
+> .btree check t
+OK
+# A duplicate key is refused and the stored value does not change.
+> .btree insert t 10 999
+@error constraint
+> .btree get t 10
+| 100
+OK 1 rows
+> .btree stats t
+| height=1
+| nodes=1
+| leaves=1
+| keys=4
+OK
+# Every type of key, the same commands.
+> .btree create r REAL
+OK
+> .btree insert r 1.5 1
+OK
+> .btree insert r 2 2
+OK
+> .btree get r 2.0
+| 2
+OK 1 rows
+> .btree get r 1.5
+| 1
+OK 1 rows
+> .btree create words TEXT
+OK
+> .btree insert words 'it''s' 1
+OK
+> .btree insert words '' 2
+OK
+> .btree insert words 'a|b' 3
+OK
+> .btree get words 'it''s'
+| 1
+OK 1 rows
+> .btree get words ''
+| 2
+OK 1 rows
+> .btree create flags BOOLEAN
+OK
+> .btree insert flags true 1
+OK
+> .btree insert flags false 0
+OK
+> .btree get flags false
+| 0
+OK 1 rows
+# Type names are accepted in any letter case; trees are separate.
+> .btree create lower integer
+OK
+> .btree insert lower 10 7
+OK
+> .btree get lower 10
+| 7
+OK 1 rows
+> .btree get t 10
+| 100
+OK 1 rows
+# A tree is independent of tables and of the older commands.
+> .table create x a:INTEGER
+OK
+> .insert x 1
+OK <rid>
+> .scan x
+| 1
+OK 1 rows
+> .btree check t
+OK

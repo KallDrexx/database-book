@@ -8,6 +8,7 @@ Chapter 4: slotted pages (.slot init|insert|get|update|delete|free|compact).
 Chapter 5: heap files, RIDs, free-space map, overflow chains (.heap insert|get|update|delete|scan).
 Chapter 6: buffer pool (.pool pin|unpin|flush|clear, pool counters in .stats; --pool-size, --eviction).
 Chapter 7: system catalog and typed tables (.table create|list|describe|drop, .insert, .scan).
+Chapter 8: B+trees (.btree create|insert|get|stats|check).
 """
 import argparse
 import os
@@ -22,6 +23,7 @@ import slotted  # noqa: E402
 import heap  # noqa: E402
 import pool as poolmod  # noqa: E402
 import catalog as catmod  # noqa: E402
+import btree as btmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -100,6 +102,12 @@ class Server:
         if name in (".table", ".insert", ".scan"):
             try:
                 rows, status = getattr(self, "cmd_" + name[1:])(rest if sep else "")
+            except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
+                return self.emit("ERR %s: %s" % (e.category, e.message))
+            return self.emit(*rows, status)
+        if name == ".btree":
+            try:
+                rows, status = self.cmd_btree(rest if sep else "")
             except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
@@ -406,6 +414,53 @@ class Server:
         rows = self.catalog.scan(self.catalog.get(toks[0]))
         return ["| " + "|".join(r) for r in rows], "OK %d rows" % len(rows)
 
+    # -- chapter 8 -------------------------------------------------------
+    def cmd_btree(self, rest):
+        toks = codec.tokenize(rest)
+        if not toks:
+            raise codec.syntax("usage: .btree create|insert|get|stats|check")
+        sub, args = toks[0], toks[1:]
+        arities = {"create": 2, "insert": 3, "get": 2, "stats": 1, "check": 1}
+        if sub not in arities:
+            raise codec.syntax("unknown .btree subcommand: %s" % sub[:40])
+        if len(args) != arities[sub]:
+            raise codec.syntax(".btree %s takes %d argument(s)" % (sub, arities[sub]))
+        reg = self.btrees
+        if sub == "create":
+            self.catalog.check_ident(args[0], "a btree name")
+            typ = args[1].upper()
+            codec.parse_types(typ)
+            if "," in typ:
+                raise codec.type_err("one type expected")
+            reg.create(args[0], typ)
+            return [], "OK"
+        lits, bad = [], None
+        for x in args[1:]:
+            try:
+                lits.append(codec.parse_literal(x))
+            except codec.CodecError as e:
+                if e.category != "type":
+                    raise
+                bad = bad or e
+        t = reg.get(args[0])
+        if bad:
+            raise bad
+        if sub in ("stats", "check"):
+            if sub == "check":
+                t.check()
+                return [], "OK"
+            h, n, l, k = t.stats()
+            return ["| height=%d" % h, "| nodes=%d" % n, "| leaves=%d" % l, "| keys=%d" % k], "OK"
+        key = codec.enc_key([t.typ], [codec.coerce(t.typ, lits[0], False)])
+        if sub == "get":
+            v = t.get(key)
+            return (["| %d" % v], "OK 1 rows") if v is not None else ([], "OK 0 rows")
+        kind, val = lits[1]
+        if kind != "int" or not codec.INT64_MIN <= val <= codec.INT64_MAX:
+            raise codec.type_err("a value is an INTEGER literal")
+        t.insert(key, val)
+        return [], "OK"
+
     def run(self, stdin):
         for raw in stdin:
             if raw.endswith(b"\n"):
@@ -449,6 +504,7 @@ def main():
     srv.pool = pool = poolmod.BufferPool(disk, pool_size, eviction)
     srv.heap = heap.Heap(pool)
     srv.catalog = catmod.Catalog(pool)
+    srv.btrees = btmod.Registry(pool)
     try:
         srv.run(sys.stdin.buffer)
     finally:

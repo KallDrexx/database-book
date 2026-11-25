@@ -105,3 +105,12 @@ to you. A large-record chunk page may spend at most 64 bytes on overhead.
 Nothing about the catalog is byte-exact. Chapter 7 recommends two more 4-byte little-endian page IDs in page 0, at
 offsets 36 (directory page of the `sys_tables` heap) and 40 (the `sys_columns` heap), each 0 until the first table is
 created. The harness checks the catalog through behavior only: persistence, `.page count` and `.stats`.
+
+## C.8 B+tree nodes and the registry (chapter 8)
+
+Nothing about B+tree nodes is byte-exact; the harness never reads a node. Chapter 8 recommends a layout of one page per
+node (8-byte header: kind, key count, next-leaf page ID; then a sorted array of entries) and a registry of named trees
+in a third catalog heap whose directory page is a 4-byte little-endian page ID at offset 44 of page 0 (0 until the first
+tree is created). The only numbers the harness relies on are the capacity budget of chapter 8, P.3.4: a leaf holds at
+least `floor((P - 32) / (k + 16))` entries and an internal node at least `floor((P - 32) / (k + 12))` separators for
+encoded keys of `k` bytes.

@@ -97,6 +97,25 @@ Measured after `.pool clear` and `.stats reset`, with a warm catalog:
 | `.scan`, first / again with the table resident | at most `owned` / 0 | 0 |
 | `.table drop` | reads + writes at most `5 x owned + 12` | |
 
+### Counting rules for B+trees (ch 8)
+
+No new `.stats` keys. Trees go through the buffer pool. `height` is what `.btree stats` reports. Measured after
+`.pool clear` and `.stats reset`, with the registry warm (the harness issues `.btree stats <name>` after each start):
+
+| Command | `disk_reads` | `disk_writes` |
+|---|---|---|
+| `.btree get`, any key, cold pool | at most `height` | 0 |
+| `.btree get`, path resident | 0 | 0 |
+| `.btree insert`, cold pool, average over 300 random inserts | at most `height + 1` | no bound |
+| any `.btree` command failing with `ERR syntax`, `name`, `type` or `capacity` | 0 | 0 |
+| 1,000 random `.btree get`s, cold default pool | at most `1000 + 3 x (nodes - leaves)` in total | 0 |
+
+Tree pages follow the write-back rule of chapter 6: 50 inserts into a tree that fits in the pool write at most 4 pages
+before the next `.pool flush`, and that flush writes at most `height + 6`.
+
+`.btree stats <name>` prints four row lines, in this order: `height=<n>`, `nodes=<n>`, `leaves=<n>`, `keys=<n>`, then `OK`.
+These are properties of a tree, not `.stats` counters.
+
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)
 ### Operator names

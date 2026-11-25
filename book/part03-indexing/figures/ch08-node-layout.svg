@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" role="img" aria-labelledby="t d">
+  <title id="t">A node as bytes (one possible layout)</title>
+  <desc id="d">Two horizontal byte maps of a page. A leaf starts with an 8-byte header (kind, key count, next-leaf page ID) followed by entries of key length, key bytes and an 8-byte value. An internal node starts with an 8-byte header and a first child pointer, then entries of key length, key bytes and a child pointer.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .w { fill: #FFFFFF; font-weight: 700; font-size: 12px; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
+    </marker>
+  </defs>
+  <rect width="900" height="360" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">Two node kinds, one page each (a recommended layout, never inspected by the harness)</text>
+  <text class="n" x="24" y="72" text-anchor="start">Leaf page</text>
+  <rect x="24" y="80" width="121.71428571428571" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="84.85714285714286" y="102" text-anchor="middle">header</text>
+  <text class="ms" x="84.85714285714286" y="118" text-anchor="middle">8 B</text>
+  <rect x="145.71428571428572" y="80" width="213.0" height="48" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="252.21428571428572" y="102" text-anchor="middle">klen|key</text>
+  <text class="ms" x="252.21428571428572" y="118" text-anchor="middle">2+k</text>
+  <rect x="358.7142857142857" y="80" width="91.28571428571428" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="404.3571428571429" y="102" text-anchor="middle">value</text>
+  <text class="ms" x="404.3571428571429" y="118" text-anchor="middle">8 B</text>
+  <rect x="450.0" y="80" width="213.0" height="48" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="556.5" y="102" text-anchor="middle">klen|key</text>
+  <text class="ms" x="556.5" y="118" text-anchor="middle">2+k</text>
+  <rect x="663.0" y="80" width="91.28571428571428" height="48" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="708.6428571428571" y="102" text-anchor="middle">value</text>
+  <text class="ms" x="708.6428571428571" y="118" text-anchor="middle">8 B</text>
+  <rect x="754.2857142857142" y="80" width="121.71428571428571" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="m" x="815.1428571428571" y="102" text-anchor="middle">free space</text>
+  <text class="ms" x="815.1428571428571" y="118" text-anchor="middle"></text>
+  <text class="s" x="24" y="150" text-anchor="start">header: kind=1 (1 B) | key count n (2 B) | next leaf page ID (4 B) | 1 B padding.   Entries stay in key order.</text>
+  <text class="n" x="24" y="202" text-anchor="start">Internal page</text>
+  <rect x="24" y="210" width="113.6" height="48" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="80.8" y="232" text-anchor="middle">header</text>
+  <text class="ms" x="80.8" y="248" text-anchor="middle">8 B</text>
+  <rect x="137.6" y="210" width="85.19999999999999" height="48" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="180.2" y="232" text-anchor="middle">child 0</text>
+  <text class="ms" x="180.2" y="248" text-anchor="middle">4 B</text>
+  <rect x="222.79999999999998" y="210" width="198.79999999999998" height="48" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="322.2" y="232" text-anchor="middle">klen|key</text>
+  <text class="ms" x="322.2" y="248" text-anchor="middle">2+k</text>
+  <rect x="421.59999999999997" y="210" width="85.19999999999999" height="48" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="464.19999999999993" y="232" text-anchor="middle">child 1</text>
+  <text class="ms" x="464.19999999999993" y="248" text-anchor="middle">4 B</text>
+  <rect x="506.79999999999995" y="210" width="198.79999999999998" height="48" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="606.1999999999999" y="232" text-anchor="middle">klen|key</text>
+  <text class="ms" x="606.1999999999999" y="248" text-anchor="middle">2+k</text>
+  <rect x="705.5999999999999" y="210" width="85.19999999999999" height="48" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="748.1999999999999" y="232" text-anchor="middle">child 2</text>
+  <text class="ms" x="748.1999999999999" y="248" text-anchor="middle">4 B</text>
+  <rect x="790.8" y="210" width="85.19999999999999" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="m" x="833.4" y="232" text-anchor="middle">free</text>
+  <text class="ms" x="833.4" y="248" text-anchor="middle"></text>
+  <text class="s" x="24" y="280" text-anchor="start">header: kind=2 (1 B) | key count n (2 B) | 5 B padding.   n keys, n + 1 children; child i holds keys below key i.</text>
+  <text class="s" x="24" y="316" text-anchor="start">Keys are the chapter 2 order-preserving encoding, so every comparison in the tree is a raw byte comparison.</text>
+  </svg>
