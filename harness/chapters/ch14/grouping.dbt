@@ -1,0 +1,178 @@
+# Chapter 14: GROUP BY, HAVING, DISTINCT and ORDER BY rules
+# Generated shape: '>' is a request, '| name:TYPE' rows are the output schema,
+# '@error <category>' expects ERR <category>. The tables are made with .table create (SQL DDL runs from chapter 15).
+
+> .table create users id:INTEGER:pk name:TEXT score:REAL active:BOOLEAN
+OK
+> .table create orders id:INTEGER user_id:INTEGER total:REAL note:TEXT
+OK
+> .table create Items Price:REAL qty:INTEGER
+OK
+> .index create users_name users name
+OK
+
+
+# a column outside aggregates must be grouped
+> .bind select name, count(*) from users group by name
+| name:TEXT
+| count:INTEGER
+OK
+> .bind select name, count(*) from users
+@error type
+> .bind select id, name from users group by name
+@error type
+> .bind select count(*), id from users
+@error type
+> .bind select name, id from users group by name, id
+| name:TEXT
+| id:INTEGER
+OK
+> .bind select id, name from users group by name, id
+| id:INTEGER
+| name:TEXT
+OK
+> .bind select 1, count(*) from users
+| ?column?:INTEGER
+| count:INTEGER
+OK
+> .bind select 1 a, 'x' b from users group by name
+| a:INTEGER
+| b:TEXT
+OK
+> .bind select count(*) from users
+| count:INTEGER
+OK
+> .bind select sum(id), max(name) from users
+| sum:INTEGER
+| max:TEXT
+OK
+> .bind select id from users group by id
+| id:INTEGER
+OK
+> .bind select name from users group by name, id
+| name:TEXT
+OK
+
+# expressions of grouped columns, and grouped expressions
+> .bind select id + 1, count(*) from users group by id + 1
+| ?column?:INTEGER
+| count:INTEGER
+OK
+> .bind select id from users group by id + 1
+@error type
+> .bind select id + 1 from users group by id
+| ?column?:INTEGER
+OK
+> .bind select id * 2 + 1 a from users group by id
+| a:INTEGER
+OK
+> .bind select 1 + id + 2 from users group by id + 2
+@error type
+> .bind select (id + 1) from users group by (id + 1)
+| ?column?:INTEGER
+OK
+> .bind select score > 1 a from users group by score > 1
+| a:BOOLEAN
+OK
+> .bind select users.name, count(*) from users group by name
+| name:TEXT
+| count:INTEGER
+OK
+> .bind select name, count(*) from users u group by u.name
+| name:TEXT
+| count:INTEGER
+OK
+> .bind select u.name, sum(o.total) from users u join orders o on o.user_id = u.id group by u.name
+| name:TEXT
+| sum:REAL
+OK
+> .bind select u.name, o.note, sum(o.total) from users u join orders o on o.user_id = u.id group by u.name
+@error type
+
+# star in grouped queries
+> .bind select * from users group by id
+@error type
+> .bind select * from users group by id, name, score, active
+| id:INTEGER
+| name:TEXT
+| score:REAL
+| active:BOOLEAN
+OK
+> .bind select u.*, count(*) from users u
+@error type
+
+# HAVING
+> .bind select name from users group by name having count(*) > 1
+| name:TEXT
+OK
+> .bind select name from users group by name having name = 'x'
+| name:TEXT
+OK
+> .bind select name from users group by name having sum(score) > 1.5 and max(id) < 10
+| name:TEXT
+OK
+> .bind select name from users group by name having id > 1
+@error type
+> .bind select name from users group by name having count(*)
+@error type
+> .bind select count(*) from users group by name having true
+| count:INTEGER
+OK
+> .bind select name from users having count(*) > 1
+@error syntax
+@at 1:24
+
+# ORDER BY under grouping
+> .bind select name from users group by name order by name desc
+| name:TEXT
+OK
+> .bind select name from users group by name order by count(*)
+| name:TEXT
+OK
+> .bind select name n, count(*) c from users group by name order by c desc, n
+| n:TEXT
+| c:INTEGER
+OK
+> .bind select name from users group by name order by id
+@error type
+> .bind select name from users group by name order by id + 0 * 0
+@error type
+> .bind select count(*) from users order by id
+@error type
+> .bind select count(*) from users order by count(*)
+| count:INTEGER
+OK
+
+# DISTINCT and ORDER BY
+> .bind select distinct name from users order by name
+| name:TEXT
+OK
+> .bind select distinct name from users order by id
+@error type
+> .bind select distinct name n from users order by n
+| n:TEXT
+OK
+> .bind select distinct id + 1 from users order by id + 1
+| ?column?:INTEGER
+OK
+> .bind select distinct id from users order by id + 1
+@error type
+> .bind select distinct id, name from users order by name, id
+| id:INTEGER
+| name:TEXT
+OK
+> .bind select distinct id, name from users order by name, score
+@error type
+> .bind select distinct * from users order by id
+| id:INTEGER
+| name:TEXT
+| score:REAL
+| active:BOOLEAN
+OK
+> .bind select distinct name from users
+| name:TEXT
+OK
+> .bind select name, id from users order by score, active desc
+| name:TEXT
+| id:INTEGER
+OK

@@ -499,13 +499,18 @@ class Parser:
         self.fail("an expression")
 
 
-def parse(text):
-    """Return the S-expression for one statement. Raises tokenizer.TokenError or ParseError."""
+def parse_tree(text):
+    """Return the tree of tuples for one statement (chapter 14 binds it). Raises tokenizer.TokenError or ParseError."""
     toks, starts = tokenizer.tokenize_pos(text)
     try:
-        return render(Parser(toks, starts).statement())
+        return Parser(toks, starts).statement()
     except RecursionError:
         raise ParseError("nesting too deep", 0)
+
+
+def parse(text):
+    """Return the S-expression for one statement. Raises tokenizer.TokenError or ParseError."""
+    return render(parse_tree(text))
 
 
 def error_message(text, e):

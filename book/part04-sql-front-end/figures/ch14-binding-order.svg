@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="t d">
+  <title id="t">Order of binding and what each clause can see</title>
+  <desc id="d">A table with one row per part of a SELECT, in binding order: FROM with its ON conditions, WHERE, GROUP BY, HAVING, the select items, ORDER BY, LIMIT and finally the grouping check. Columns say which columns are visible, whether aggregates are allowed and whether output aliases are visible.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">Binding order and visibility</text>
+  <rect x="24" y="46" width="40" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="44.0" y="65.5" text-anchor="middle">#</text>
+  <rect x="64" y="46" width="150" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="139.0" y="65.5" text-anchor="middle">part</text>
+  <rect x="214" y="46" width="250" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="339.0" y="65.5" text-anchor="middle">columns visible</text>
+  <rect x="464" y="46" width="120" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="524.0" y="65.5" text-anchor="middle">aggregates</text>
+  <rect x="584" y="46" width="150" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="659.0" y="65.5" text-anchor="middle">output aliases</text>
+  <rect x="734" y="46" width="142" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="805.0" y="65.5" text-anchor="middle">type needed</text>
+  <rect x="24" y="84" width="40" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="44.0" y="103.5" text-anchor="middle">1</text>
+  <rect x="64" y="84" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="139.0" y="103.5" text-anchor="middle">FROM</text>
+  <rect x="214" y="84" width="250" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="339.0" y="103.5" text-anchor="middle">own join chain so far (per ON)</text>
+  <rect x="464" y="84" width="120" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="524.0" y="103.5" text-anchor="middle">no</text>
+  <rect x="584" y="84" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="659.0" y="103.5" text-anchor="middle">no</text>
+  <rect x="734" y="84" width="142" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="805.0" y="103.5" text-anchor="middle">BOOLEAN (ON)</text>
+  <rect x="24" y="120" width="40" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="44.0" y="139.5" text-anchor="middle">2</text>
+  <rect x="64" y="120" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="139.0" y="139.5" text-anchor="middle">WHERE</text>
+  <rect x="214" y="120" width="250" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="339.0" y="139.5" text-anchor="middle">all range variables</text>
+  <rect x="464" y="120" width="120" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="524.0" y="139.5" text-anchor="middle">no</text>
+  <rect x="584" y="120" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="659.0" y="139.5" text-anchor="middle">no</text>
+  <rect x="734" y="120" width="142" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="805.0" y="139.5" text-anchor="middle">BOOLEAN</text>
+  <rect x="24" y="156" width="40" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="44.0" y="175.5" text-anchor="middle">3</text>
+  <rect x="64" y="156" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="139.0" y="175.5" text-anchor="middle">GROUP BY</text>
+  <rect x="214" y="156" width="250" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="339.0" y="175.5" text-anchor="middle">all range variables</text>
+  <rect x="464" y="156" width="120" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="524.0" y="175.5" text-anchor="middle">no</text>
+  <rect x="584" y="156" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="659.0" y="175.5" text-anchor="middle">no</text>
+  <rect x="734" y="156" width="142" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="805.0" y="175.5" text-anchor="middle">any</text>
+  <rect x="24" y="192" width="40" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="44.0" y="211.5" text-anchor="middle">4</text>
+  <rect x="64" y="192" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="139.0" y="211.5" text-anchor="middle">HAVING</text>
+  <rect x="214" y="192" width="250" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="339.0" y="211.5" text-anchor="middle">all range variables</text>
+  <rect x="464" y="192" width="120" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="524.0" y="211.5" text-anchor="middle">yes</text>
+  <rect x="584" y="192" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="659.0" y="211.5" text-anchor="middle">no</text>
+  <rect x="734" y="192" width="142" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="805.0" y="211.5" text-anchor="middle">BOOLEAN</text>
+  <rect x="24" y="228" width="40" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="44.0" y="247.5" text-anchor="middle">5</text>
+  <rect x="64" y="228" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="139.0" y="247.5" text-anchor="middle">select items</text>
+  <rect x="214" y="228" width="250" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="339.0" y="247.5" text-anchor="middle">all range variables</text>
+  <rect x="464" y="228" width="120" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="524.0" y="247.5" text-anchor="middle">yes</text>
+  <rect x="584" y="228" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="659.0" y="247.5" text-anchor="middle">no</text>
+  <rect x="734" y="228" width="142" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="805.0" y="247.5" text-anchor="middle">any</text>
+  <rect x="24" y="264" width="40" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="44.0" y="283.5" text-anchor="middle">6</text>
+  <rect x="64" y="264" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="139.0" y="283.5" text-anchor="middle">ORDER BY</text>
+  <rect x="214" y="264" width="250" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="339.0" y="283.5" text-anchor="middle">all range variables</text>
+  <rect x="464" y="264" width="120" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="524.0" y="283.5" text-anchor="middle">yes</text>
+  <rect x="584" y="264" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="659.0" y="283.5" text-anchor="middle">a whole key only</text>
+  <rect x="734" y="264" width="142" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="805.0" y="283.5" text-anchor="middle">any</text>
+  <rect x="24" y="300" width="40" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="44.0" y="319.5" text-anchor="middle">7</text>
+  <rect x="64" y="300" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="139.0" y="319.5" text-anchor="middle">LIMIT, OFFSET</text>
+  <rect x="214" y="300" width="250" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="339.0" y="319.5" text-anchor="middle">none (integer literals)</text>
+  <rect x="464" y="300" width="120" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="524.0" y="319.5" text-anchor="middle">no</text>
+  <rect x="584" y="300" width="150" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="659.0" y="319.5" text-anchor="middle">no</text>
+  <rect x="734" y="300" width="142" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="s" x="805.0" y="319.5" text-anchor="middle">fits 63 bits</text>
+  <rect x="24" y="336" width="40" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="44.0" y="355.5" text-anchor="middle">8</text>
+  <rect x="64" y="336" width="150" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="139.0" y="355.5" text-anchor="middle">grouping check</text>
+  <rect x="214" y="336" width="250" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="339.0" y="355.5" text-anchor="middle">resolved items, HAVING, ORDER BY</text>
+  <rect x="464" y="336" width="120" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="524.0" y="355.5" text-anchor="middle">n/a</text>
+  <rect x="584" y="336" width="150" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="659.0" y="355.5" text-anchor="middle">n/a</text>
+  <rect x="734" y="336" width="142" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="805.0" y="355.5" text-anchor="middle">ERR type</text>
+  <text class="s" x="24" y="392" text-anchor="start">The first error found in this order is the one reported. Operands are bound left to right, and both before the operator that combines them.</text>
+  <text class="s" x="24" y="410" text-anchor="start">Step 8 runs only after every name has resolved, so an unknown name always wins over a grouping error.</text>
+</svg>

@@ -14,6 +14,7 @@ Chapter 10: table indexes (:pk columns, .index create|drop|stats, .lookup, .dele
 Chapter 11: extendible hashing (.hash create|insert|get|delete|stats, .index create ... hash).
 Chapter 12: SQL tokenizer (.tokens).
 Chapter 13: SQL parser (.ast).
+Chapter 14: binder (.bind).
 """
 import argparse
 import os
@@ -33,6 +34,7 @@ import index as ixmod  # noqa: E402
 import hashidx as hashmod  # noqa: E402
 import tokenizer  # noqa: E402
 import sqlparser  # noqa: E402
+import binder  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -124,6 +126,8 @@ class Server:
             return self.cmd_tokens(rest if sep else "")
         if name == ".ast":
             return self.cmd_ast(rest if sep else "")
+        if name == ".bind":
+            return self.cmd_bind(rest if sep else "")
         if name in self.CODEC_COMMANDS:
             try:
                 rows = getattr(self, self.CODEC_COMMANDS[name])(rest if sep else "")
@@ -145,6 +149,22 @@ class Server:
         except sqlparser.ParseError as e:
             return self.emit("ERR syntax: %s" % sqlparser.error_message(text, e))
         self.emit("| " + escape(sexp), "OK")
+
+    def cmd_bind(self, rest):
+        text = self.decode_arg(rest)
+        try:
+            tree = sqlparser.parse_tree(text)
+        except tokenizer.TokenError as e:
+            return self.emit("ERR syntax: %s" % e)
+        except sqlparser.ParseError as e:
+            return self.emit("ERR syntax: %s" % sqlparser.error_message(text, e))
+        try:
+            cols = binder.bind(tree, self.catalog, self.indexes)
+        except binder.BindError as e:
+            return self.emit("ERR %s: %s" % (e.category, e.message.replace("\n", " ")))
+        except RecursionError:
+            return self.emit("ERR capacity: statement nests too deeply")
+        self.emit(*["| " + escape("%s:%s" % c) for c in cols or []], "OK")
 
     def cmd_tokens(self, rest):
         text = self.decode_arg(rest)

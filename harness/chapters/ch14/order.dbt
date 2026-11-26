@@ -1,0 +1,103 @@
+# Chapter 14: which error is reported when a statement has several
+# Generated shape: '>' is a request, '| name:TYPE' rows are the output schema,
+# '@error <category>' expects ERR <category>. The tables are made with .table create (SQL DDL runs from chapter 15).
+
+> .table create users id:INTEGER:pk name:TEXT score:REAL active:BOOLEAN
+OK
+> .table create orders id:INTEGER user_id:INTEGER total:REAL note:TEXT
+OK
+> .table create Items Price:REAL qty:INTEGER
+OK
+> .index create users_name users name
+OK
+
+
+# 1. syntax beats everything
+> .bind select from nosuch where 'a' + 1
+@error syntax
+
+# 2. SELECT binds FROM (with each ON), WHERE, GROUP BY, HAVING, the items left to right, ORDER BY, LIMIT; grouping rules last
+> .bind select 1 from nosuch where 'a' + 1
+@error name
+> .bind select nosuch from users where 5
+@error type
+> .bind select 1 from users join orders on 1 where nosuch = 1
+@error type
+> .bind select 1 from users join orders on nosuch = 1 where 5
+@error name
+> .bind select 1 from users where 5 and nosuch = 1
+@error name
+> .bind select nosuch from users group by name having 5
+@error type
+> .bind select nosuch from users group by 'a' + 1
+@error type
+> .bind select 'a' + 1, nosuch from users
+@error type
+> .bind select nosuch, 'a' + 1 from users
+@error name
+> .bind select 1 from users order by 'a' + 1 limit 9223372036854775808
+@error type
+> .bind select name, count(*) from users order by nosuch
+@error name
+> .bind select name, nosuch, count(*) from users
+@error name
+> .bind select name, count(*) from users order by 'a' + 1
+@error type
+> .bind select name, count(*) from users limit 9223372036854775808
+@error type
+> .bind select distinct name from users order by id limit 9223372036854775808
+@error type
+
+# 3. inside an expression: operands left to right, before the operator's own check
+> .bind select 'a' + nosuch from users
+@error name
+> .bind select 'a' + 1 + nosuch from users
+@error type
+> .bind select nosuch + 'a' from users
+@error name
+> .bind select count(nosuch) from users
+@error name
+> .bind select sum(name + nosuch) from users
+@error name
+> .bind select sum(name) from users where nosuch = 1
+@error name
+> .bind select nosuch(1, 'a' + 1) from users
+@error name
+> .bind select count(1, 2) from nosuch2
+@error name
+
+# 4. INSERT: table, column list, then each row: its arity, then its values left to right
+> .bind insert into nosuch (zz) values (1, 2)
+@error name
+> .bind insert into users (zz) values (1, 2)
+@error name
+> .bind insert into users (id) values (nosuch, 2)
+@error type
+> .bind insert into users (id) values (nosuch)
+@error name
+> .bind insert into users (id, name) values ('a', nosuch2)
+@error type
+> .bind insert into users (id, name) values (nosuch, 1)
+@error name
+> .bind insert into users (id, name) values (1, 1), (nosuch)
+@error type
+
+# 5. UPDATE: table, then each assignment (column, value, assignability), then WHERE
+> .bind update users set nosuch = 'a' + 1
+@error name
+> .bind update users set id = 'a' + 1, nosuch = 1
+@error type
+> .bind update users set id = 'x', id = 2
+@error type
+> .bind update users set id = 1, id = 2 where 5
+@error name
+> .bind update users set id = 1 where 5 and nosuch = 1
+@error name
+> .bind update nosuch set id = 'a'
+@error name
+
+# 6. CREATE TABLE and CREATE INDEX: all name errors
+> .bind create index users_name on nosuch (id, id)
+@error name
+> .bind create index users_name on users (id, id)
+@error name

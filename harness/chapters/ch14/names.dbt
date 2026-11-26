@@ -1,0 +1,252 @@
+# Chapter 14: names: tables, aliases, columns, scopes
+# Generated shape: '>' is a request, '| name:TYPE' rows are the output schema,
+# '@error <category>' expects ERR <category>. The tables are made with .table create (SQL DDL runs from chapter 15).
+
+> .table create users id:INTEGER:pk name:TEXT score:REAL active:BOOLEAN
+OK
+> .table create orders id:INTEGER user_id:INTEGER total:REAL note:TEXT
+OK
+> .table create Items Price:REAL qty:INTEGER
+OK
+> .index create users_name users name
+OK
+
+
+# unknown and ambiguous names
+> .bind select * from nosuch
+@error name
+> .bind select nosuch from users
+@error name
+> .bind select users.nosuch from users
+@error name
+> .bind select nosuch.id from users
+@error name
+> .bind select id from users, orders
+@error name
+> .bind select id from users join orders on users.id = orders.user_id
+@error name
+> .bind select users.id from users, orders
+| id:INTEGER
+OK
+> .bind select users.id, orders.id from users, orders
+| id:INTEGER
+| id:INTEGER
+OK
+> .bind select user_id from users, orders
+| user_id:INTEGER
+OK
+> .bind select name, note from users join orders on users.id = orders.user_id
+| name:TEXT
+| note:TEXT
+OK
+
+# an alias replaces the table name
+> .bind select u.id, o.id from users u, orders o
+| id:INTEGER
+| id:INTEGER
+OK
+> .bind select id from users as u
+| id:INTEGER
+OK
+> .bind select u.id from users as u
+| id:INTEGER
+OK
+> .bind select users.id from users u
+@error name
+> .bind select users.id from users as u where users.id = 1
+@error name
+> .bind select u.id from users
+@error name
+
+# the same range name twice
+> .bind select * from users, users
+@error name
+> .bind select * from users u, orders u
+@error name
+> .bind select * from users, orders users
+@error name
+> .bind select * from users join users on users.id = users.id
+@error name
+> .bind select a.id, b.id from users a, users b where a.id = b.id
+| id:INTEGER
+| id:INTEGER
+OK
+> .bind select a.id from users a join users b on a.id = b.id
+| id:INTEGER
+OK
+> .bind select u.id from users u, users u2 where u.id = u2.id and 1 = 1 and u.name = 'x'
+| id:INTEGER
+OK
+
+# scope of ON: the tables of its own join so far
+> .bind select 1 from users u join orders o on u.id = o.user_id
+| ?column?:INTEGER
+OK
+> .bind select 1 from users u join orders o on u.id = o.user_id join orders p on p.id = o.id
+| ?column?:INTEGER
+OK
+> .bind select 1 from users u join orders o on u.id = v.id join orders v on v.id = o.id
+@error name
+> .bind select 1 from users u join orders o on u.id = p.id, orders p
+@error name
+> .bind select 1 from users u, orders p join items i on p.id = u.id
+@error name
+> .bind select 1 from users u join orders o on u.id = id
+@error name
+> .bind select 1 from users u join orders o on u.id = user_id
+| ?column?:INTEGER
+OK
+
+# aliases of the select list: only a whole ORDER BY key
+> .bind select name n from users order by n
+| n:TEXT
+OK
+> .bind select name n, score s from users order by s desc, n
+| n:TEXT
+| s:REAL
+OK
+> .bind select name as n from users order by n
+| n:TEXT
+OK
+> .bind select name n from users where n = 'a'
+@error name
+> .bind select name n from users group by n
+@error name
+> .bind select score s from users order by s + 1
+@error name
+> .bind select name n from users order by u.n
+@error name
+> .bind select id x, name x from users order by x
+@error name
+> .bind select id x, name x from users order by id
+| x:INTEGER
+| x:TEXT
+OK
+> .bind select * from users order by nosuch
+@error name
+> .bind select name from users where nosuch = 1
+@error name
+> .bind select name from users group by nosuch
+@error name
+> .bind select name from users group by name having nosuch > 1
+@error name
+
+# case and quoting
+> .bind select ID, Name from USERS
+| id:INTEGER
+| name:TEXT
+OK
+> .bind select "ID" from users
+@error name
+> .bind select * from "Users"
+@error name
+> .bind select * from items
+@error name
+> .bind select * from "Items"
+| Price:REAL
+| qty:INTEGER
+OK
+> .bind select price from "Items"
+@error name
+> .bind select "Price" from "Items"
+| Price:REAL
+OK
+> .bind select "Items"."Price" from "Items"
+| Price:REAL
+OK
+> .bind select i.* from "Items" i
+| Price:REAL
+| qty:INTEGER
+OK
+> .bind select Items.qty from "Items"
+@error name
+
+# stars
+> .bind select * from users
+| id:INTEGER
+| name:TEXT
+| score:REAL
+| active:BOOLEAN
+OK
+> .bind select * from users, orders
+| id:INTEGER
+| name:TEXT
+| score:REAL
+| active:BOOLEAN
+| id:INTEGER
+| user_id:INTEGER
+| total:REAL
+| note:TEXT
+OK
+> .bind select orders.*, users.name from users, orders
+| id:INTEGER
+| user_id:INTEGER
+| total:REAL
+| note:TEXT
+| name:TEXT
+OK
+> .bind select o.*, u.* from users u, orders o
+| id:INTEGER
+| user_id:INTEGER
+| total:REAL
+| note:TEXT
+| id:INTEGER
+| name:TEXT
+| score:REAL
+| active:BOOLEAN
+OK
+> .bind select x.* from users
+@error name
+> .bind select users.* from users u
+@error name
+> .bind select sys_tables.* from users
+@error name
+> .bind select * from sys_tables
+@error name
+> .bind select * from sys_columns
+@error name
+
+# functions
+> .bind select foo(1) from users
+@error name
+> .bind select median(id) from users
+@error name
+> .bind select "COUNT"(*) from users
+@error name
+> .bind select COUNT(*) from users
+| count:INTEGER
+OK
+
+# DML and DDL names
+> .bind insert into nosuch values (1)
+@error name
+> .bind insert into users (nosuch) values (1)
+@error name
+> .bind insert into users (id, id) values (1, 2)
+@error name
+> .bind insert into users (id) values (id)
+@error name
+> .bind insert into users (id) values (users.id)
+@error name
+> .bind update nosuch set a = 1
+@error name
+> .bind update users set nosuch = 1
+@error name
+> .bind update users set id = 1, id = 2
+@error name
+> .bind update users set id = nosuch
+@error name
+> .bind update users set id = 1 where users.nosuch = 2
+@error name
+> .bind update users set id = orders.id
+@error name
+> .bind delete from nosuch
+@error name
+> .bind delete from users where orders.id = 1
+@error name
+> .bind delete from users where nosuch is null
+@error name
+> .bind update users set score = users.id where users.name = 'a'
+OK
+> .bind update users set id = id + 1 where name is null
+OK

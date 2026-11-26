@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="t d">
+  <title id="t">Resolving a column name against the range variables</title>
+  <desc id="d">The query selects from users u and orders o. Each range variable has a map from column names to types. An unqualified name is looked up in every visible range variable: no hit is ERR name unknown column, one hit resolves, two hits is ERR name ambiguous. A qualified name is looked up in one range variable.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">select ... from users u, orders o</text>
+  <rect x="40" y="56" width="250" height="112" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="165.0" y="92.5" text-anchor="middle">range variable  u  (users)</text>
+  <text class="m" x="165.0" y="108.5" text-anchor="middle">id    INTEGER</text>
+  <text class="m" x="165.0" y="124.5" text-anchor="middle">name  TEXT</text>
+  <text class="m" x="165.0" y="140.5" text-anchor="middle">score REAL</text>
+  <rect x="40" y="192" width="250" height="112" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="165.0" y="228.5" text-anchor="middle">range variable  o  (orders)</text>
+  <text class="m" x="165.0" y="244.5" text-anchor="middle">id      INTEGER</text>
+  <text class="m" x="165.0" y="260.5" text-anchor="middle">user_id INTEGER</text>
+  <text class="m" x="165.0" y="276.5" text-anchor="middle">total   REAL</text>
+  <rect x="430" y="56" width="110" height="34" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="485.0" y="77.5" text-anchor="middle">name</text>
+  <rect x="430" y="120" width="110" height="34" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="485.0" y="141.5" text-anchor="middle">id</text>
+  <rect x="430" y="190" width="110" height="34" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="485.0" y="211.5" text-anchor="middle">o.id</text>
+  <rect x="430" y="254" width="110" height="34" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="485.0" y="275.5" text-anchor="middle">nosuch</text>
+  <path class="ar" d="M430,73 L290,90"/>
+  <text class="s" x="318" y="70" text-anchor="start">1 hit</text>
+  <path class="ar" d="M430,130 L290,110"/>
+  <path class="ar" d="M430,140 L290,232"/>
+  <path class="ar" d="M430,207 L290,232"/>
+  <path class="ar" d="M430,271 L290,271"/>
+  <text class="s" x="318" y="292" text-anchor="start">0 hits</text>
+  <text class="m" x="590" y="78" text-anchor="start">u.name : TEXT, resolved</text>
+  <text class="m" x="590" y="142" text-anchor="start">2 hits: ERR name (ambiguous)</text>
+  <text class="m" x="590" y="212" text-anchor="start">o.id : INTEGER, resolved</text>
+  <text class="m" x="590" y="276" text-anchor="start">ERR name (no such column)</text>
+  <text class="s" x="24" y="340" text-anchor="start">The qualified name o.id looks in one range variable only. An alias hides the table name: after &#x27;users u&#x27;, users.id is an error.</text>
+  <text class="s" x="24" y="358" text-anchor="start">With a map per range variable, a lookup costs one hash probe per visible range variable, however many columns a table has.</text>
+</svg>

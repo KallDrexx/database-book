@@ -1,0 +1,310 @@
+# Chapter 14: types: operators, comparisons, predicates, literals, coercions
+# Generated shape: '>' is a request, '| name:TYPE' rows are the output schema,
+# '@error <category>' expects ERR <category>. The tables are made with .table create (SQL DDL runs from chapter 15).
+
+> .table create users id:INTEGER:pk name:TEXT score:REAL active:BOOLEAN
+OK
+> .table create orders id:INTEGER user_id:INTEGER total:REAL note:TEXT
+OK
+> .table create Items Price:REAL qty:INTEGER
+OK
+> .index create users_name users name
+OK
+
+
+# arithmetic
+> .bind select 'a' + 1 from users
+@error type
+> .bind select 1 + true from users
+@error type
+> .bind select name * 2 from users
+@error type
+> .bind select id - active from users
+@error type
+> .bind select -name from users
+@error type
+> .bind select -true from users
+@error type
+> .bind select score % 2 from users
+@error type
+> .bind select id % 2.0 from users
+@error type
+> .bind select 1 / 'a' from users
+@error type
+> .bind select id % 2 a, id + 1 b, id + 1.5 c, score * 2 d, id / 2 e, id / 2.0 f, 1 + NULL g, NULL + NULL h, -score i, -id j, NULL % 2 k from users
+| a:INTEGER
+| b:INTEGER
+| c:REAL
+| d:REAL
+| e:INTEGER
+| f:REAL
+| g:INTEGER
+| h:NULL
+| i:REAL
+| j:INTEGER
+| k:INTEGER
+OK
+> .bind select 1 + 2 * 3 - 4 a, 1.5 + 2 b, (1 + 2) * 0.5 c from users
+| a:INTEGER
+| b:REAL
+| c:REAL
+OK
+> .bind select -NULL a from users
+| a:NULL
+OK
+# nothing is evaluated: division by zero binds
+> .bind select 1 / 0 a, 1.5 / 0 b, 5 % 0 c from users
+| a:INTEGER
+| b:REAL
+| c:INTEGER
+OK
+
+# literals
+> .bind select 1 a, 1.5 b, 1. c, .5 d, 1e3 e, 1E-3 f, 007 g, 'x' h, '' i, true j, FALSE k, NULL l from users
+| a:INTEGER
+| b:REAL
+| c:REAL
+| d:REAL
+| e:REAL
+| f:REAL
+| g:INTEGER
+| h:TEXT
+| i:TEXT
+| j:BOOLEAN
+| k:BOOLEAN
+| l:NULL
+OK
+> .bind select 9223372036854775807 a from users
+| a:INTEGER
+OK
+> .bind select 9223372036854775808 from users
+@error type
+> .bind select -9223372036854775808 a from users
+| a:INTEGER
+OK
+> .bind select -(9223372036854775808) a from users
+| a:INTEGER
+OK
+> .bind select -9223372036854775809 from users
+@error type
+> .bind select 99999999999999999999 from users
+@error type
+> .bind select 1 + 9223372036854775808 from users
+@error type
+> .bind select 1e308 a from users
+| a:REAL
+OK
+> .bind select 1e999 from users
+@error type
+> .bind select -1e999 from users
+@error type
+> .bind select 1 from users limit 9223372036854775808
+@error type
+> .bind select 1 a from users limit 9223372036854775807 offset 9223372036854775807
+| a:INTEGER
+OK
+> .bind select 1 from users limit 1 offset 9223372036854775808
+@error type
+
+# comparisons
+> .bind select id = 'a' from users
+@error type
+> .bind select name = 1 from users
+@error type
+> .bind select active = 1 from users
+@error type
+> .bind select id < name from users
+@error type
+> .bind select 'a' <> 1 from users
+@error type
+> .bind select true >= 1 from users
+@error type
+> .bind select id = score a, score <> 1 b, name < 'm' c, active = true d, active < true e, name = NULL f, NULL = NULL g, 1 = 1.0 h from users
+| a:BOOLEAN
+| b:BOOLEAN
+| c:BOOLEAN
+| d:BOOLEAN
+| e:BOOLEAN
+| f:BOOLEAN
+| g:BOOLEAN
+| h:BOOLEAN
+OK
+
+# boolean operators
+> .bind select id and active from users
+@error type
+> .bind select not id from users
+@error type
+> .bind select active or 1 from users
+@error type
+> .bind select 'a' and true from users
+@error type
+> .bind select active and true a, not active b, active or NULL c, NULL and NULL d, not NULL e from users
+| a:BOOLEAN
+| b:BOOLEAN
+| c:BOOLEAN
+| d:BOOLEAN
+| e:BOOLEAN
+OK
+
+# WHERE and friends need BOOLEAN
+> .bind select id from users where 5
+@error type
+> .bind select id from users where 'x'
+@error type
+> .bind select id from users where id
+@error type
+> .bind select id from users where 1.5
+@error type
+> .bind select id from users where id + 1
+@error type
+> .bind select id from users where name
+@error type
+> .bind select id from users where id and active
+@error type
+> .bind select id from users where active
+| id:INTEGER
+OK
+> .bind select id from users where NULL
+| id:INTEGER
+OK
+> .bind select id from users where id = 1
+| id:INTEGER
+OK
+> .bind select id from users where not active and score > 1
+| id:INTEGER
+OK
+> .bind select id from users where true
+| id:INTEGER
+OK
+> .bind select 1 from users join orders on 1
+@error type
+> .bind select 1 from users join orders on users.id
+@error type
+> .bind select 1 from users join orders on NULL
+| ?column?:INTEGER
+OK
+> .bind select name from users group by name having 5
+@error type
+> .bind select name from users group by name having name
+@error type
+
+# BETWEEN, IN, LIKE, IS NULL
+> .bind select 1 from users where name between 1 and 5
+@error type
+> .bind select 1 from users where id between 1 and 'x'
+@error type
+> .bind select 1 from users where id between 'a' and 'z'
+@error type
+> .bind select 1 from users where id in (1, 'a')
+@error type
+> .bind select 1 from users where name in (1)
+@error type
+> .bind select 1 from users where name in ('a', 2.5)
+@error type
+> .bind select 1 from users where id not in ('a')
+@error type
+> .bind select 1 from users where id like '1%'
+@error type
+> .bind select 1 from users where name like 1
+@error type
+> .bind select 1 from users where 'a' like id
+@error type
+> .bind select id between 1 and 5.5 a, name not between 'a' and 'z' b, id in (1, 2.5, NULL) c, name not in ('a') d, name like 'a%' e, name not like '_x' f, name like NULL g, id between NULL and 3 h from users
+| a:BOOLEAN
+| b:BOOLEAN
+| c:BOOLEAN
+| d:BOOLEAN
+| e:BOOLEAN
+| f:BOOLEAN
+| g:BOOLEAN
+| h:BOOLEAN
+OK
+> .bind select id is null a, name is not null b, active is null c, NULL is null d, score + 1 is not null e from users
+| a:BOOLEAN
+| b:BOOLEAN
+| c:BOOLEAN
+| d:BOOLEAN
+| e:BOOLEAN
+OK
+
+# aggregates: typing
+> .bind select count(*) a, count(name) b, count(score) c, count(1) d, sum(id) e, sum(score) f, avg(id) g, avg(score) h, min(name) i, max(active) j, min(score) k, max(id) l from users
+| a:INTEGER
+| b:INTEGER
+| c:INTEGER
+| d:INTEGER
+| e:INTEGER
+| f:REAL
+| g:REAL
+| h:REAL
+| i:TEXT
+| j:BOOLEAN
+| k:REAL
+| l:INTEGER
+OK
+> .bind select sum(id * 2) a, sum(id + score) b, count(id = 1) c, max(name) d, min(id) + 1 e, avg(id) * 2 f, count(*) + 1 g, -count(*) h from users
+| a:INTEGER
+| b:REAL
+| c:INTEGER
+| d:TEXT
+| e:INTEGER
+| f:REAL
+| g:INTEGER
+| h:INTEGER
+OK
+> .bind select sum(name) from users
+@error type
+> .bind select sum(active) from users
+@error type
+> .bind select avg(name) from users
+@error type
+> .bind select avg(active) from users
+@error type
+> .bind select sum(*) from users
+@error type
+> .bind select min(*) from users
+@error type
+> .bind select max(*) from users
+@error type
+> .bind select avg(*) from users
+@error type
+> .bind select count() from users
+@error type
+> .bind select sum() from users
+@error type
+> .bind select count(id, name) from users
+@error type
+> .bind select sum(id, id) from users
+@error type
+> .bind select count(NULL) from users
+@error type
+> .bind select min(NULL) from users
+@error type
+> .bind select count(count(*)) from users
+@error type
+> .bind select sum(count(*)) from users
+@error type
+> .bind select max(1 + sum(id)) from users
+@error type
+
+# aggregates: where they may not appear
+> .bind select id from users where count(*) > 1
+@error type
+> .bind select id from users where sum(id) > 1
+@error type
+> .bind select id from users group by count(*)
+@error type
+> .bind select 1 from users join orders on count(*) > 1
+@error type
+> .bind insert into users (id) values (count(*))
+@error type
+> .bind update users set id = count(*)
+@error type
+> .bind update users set id = 1 where sum(id) > 1
+@error type
+> .bind delete from users where count(*) > 1
+@error type
+> .bind select name from users group by name having count(*) > 1 order by count(*)
+| name:TEXT
+OK

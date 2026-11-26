@@ -21,7 +21,7 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 
 (Later chapters complete this table; the above are the keys named in AGENTS.md.)
 
-Chapter 12 adds no key: `.tokens` reads and writes no page and leaves every counter unchanged. Neither does chapter 13: `.ast` touches no counter.
+Chapter 12 adds no key: `.tokens` reads and writes no page and leaves every counter unchanged. Neither does chapter 13: `.ast` touches no counter. Nor chapter 14: with the catalog loaded, `.bind` reads and writes no page and leaves every counter at 0, and the first `.bind` after a start reads only the catalog's pages (at most 12 in the harness's two-table database).
 
 ### Counting rules for `disk_reads` and `disk_writes` (ch 3)
 

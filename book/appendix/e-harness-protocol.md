@@ -85,7 +85,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 11 | `.hash create <name> <TYPE>`, `.hash insert <name> <key> <value>`, `.hash get <name> <key>`, `.hash delete <name> <key>`, `.hash stats <name>` |
 | 12 | `.tokens <sql>` (the argument is decoded first: `\\` is one backslash, `\n` a line feed; one row `\| KIND text` per token, then `\| EOF`, then `OK`) |
 | 13 | `.ast <sql>` (the argument is decoded as for `.tokens`; one row `\| <s-expression>`, then `OK`; errors `ERR syntax: ... at <line>:<col>`) |
-| 14 | `.bind <sql>` |
+| 14 | `.bind <sql>` (the argument is decoded as for `.tokens`; a `SELECT` answers one row `\| <name>:<TYPE>` per output column, then `OK`; any other statement a bare `OK`; errors `ERR name`, `ERR type`, `ERR capacity`, or the parser's `ERR syntax: ... at <line>:<col>`) |
 | 17 | `.set join nested\|block\|index\|hash\|auto` |
 | 19 | `.stats table <t>` |
 | 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |
@@ -145,6 +145,8 @@ every column (otherwise `ERR type`), with matching rows in RID order. The hash f
 `.tokens` (chapter 12) answers one row line per token, `| <KIND> <text>`, then `| EOF`, then plain `OK`; a lexical error answers `ERR syntax: <message> at <line>:<col>` with no row lines. It reads and writes no page. The token format and error positions are in [Appendix A](a-token-format.md). Chapter 12 gives the exact rules.
 
 `.ast` (chapter 13) decodes its argument like `.tokens`, tokenizes the whole text, parses it, and answers one row line holding the S-expression of the syntax tree, then plain `OK`; a lexical or syntax error answers `ERR syntax: <message> at <line>:<col>` with no row lines. It needs no catalog and reads and writes no page. The tree format, the grammar and the error positions are in [Appendix B](b-ast-grammar.md). Chapter 13 gives the exact rules.
+
+`.bind` (chapter 14) decodes its argument like `.tokens`, parses it (a lexical or syntax error is answered exactly as `.ast` answers it), and binds the tree against the catalog. A `SELECT` answers one row line `| <name>:<TYPE>` per output column (`TYPE` is `INTEGER`, `REAL`, `TEXT`, `BOOLEAN` or `NULL`; the type follows the last colon), then plain `OK`; every other statement answers a bare `OK`. A bind error answers `ERR name` (unknown or ambiguous table, column, function or index; invalid or taken names in DDL) or `ERR type` (operand, condition, assignment, arity, aggregate and grouping rules), with no position and no rows; `ERR capacity` is allowed for absurdly deep nesting. When a statement has several errors the first in the order of chapter 14 (P.8) is the one reported. `.bind` reads the cached catalog only: no page is read or written and no counter moves. Chapter 14 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.

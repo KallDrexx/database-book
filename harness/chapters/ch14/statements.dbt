@@ -1,0 +1,271 @@
+# Chapter 14: binding every statement kind
+# Generated shape: '>' is a request, '| name:TYPE' rows are the output schema,
+# '@error <category>' expects ERR <category>. The tables are made with .table create (SQL DDL runs from chapter 15).
+
+> .table create users id:INTEGER:pk name:TEXT score:REAL active:BOOLEAN
+OK
+> .table create orders id:INTEGER user_id:INTEGER total:REAL note:TEXT
+OK
+> .table create Items Price:REAL qty:INTEGER
+OK
+> .index create users_name users name
+OK
+
+
+# INSERT
+> .bind insert into users values (1, 'a', 2, true)
+OK
+> .bind insert into users values (1, 'a', 2.5, NULL)
+OK
+> .bind insert into users (name, id) values ('a', 1), ('b', 2), (NULL, NULL)
+OK
+> .bind insert into users (id) values (1 + 1)
+OK
+> .bind insert into users (score) values (-3), (1.5), (2 * 3)
+OK
+> .bind insert into users (score) values (1), (nosuch)
+@error name
+> .bind insert into orders values (1, 2, 3, NULL)
+OK
+> .bind insert into users values (1 + 1, 'a', 1.5, not false)
+OK
+> .bind insert into "Items" values (1, 2)
+OK
+> .bind insert into users values (1, 'a')
+@error type
+> .bind insert into users values (1, 'a', 2.5, true, 5)
+@error type
+> .bind insert into users (id) values (1, 2)
+@error type
+> .bind insert into users (id, name) values (1)
+@error type
+> .bind insert into users (id) values (1), (1, 2)
+@error type
+> .bind insert into users values ('x', 'a', 1.5, true)
+@error type
+> .bind insert into users (id) values (1.5)
+@error type
+> .bind insert into users (name) values (1)
+@error type
+> .bind insert into users (active) values (1)
+@error type
+> .bind insert into users (score) values ('x')
+@error type
+> .bind insert into users (id) values (true)
+@error type
+> .bind insert into users (id) values (1), ('x')
+@error type
+> .bind insert into users (id) values (9223372036854775808)
+@error type
+> .bind insert into users (id) values (1 = 1)
+@error type
+> .bind insert into "Items" values (1.5, 2.5)
+@error type
+
+# UPDATE
+> .bind update users set score = 1, name = 'x' where id = 1
+OK
+> .bind update users set id = id + 1
+OK
+> .bind update users set score = id
+OK
+> .bind update users set id = NULL
+OK
+> .bind update users set name = name where name like 'a%'
+OK
+> .bind update users set active = score > 1 where id in (1, 2)
+OK
+> .bind update users set id = 1, name = 'x', score = 2, active = false
+OK
+> .bind update users set id = score
+@error type
+> .bind update users set name = 1
+@error type
+> .bind update users set active = id
+@error type
+> .bind update users set id = 1 where id
+@error type
+> .bind update users set id = 'a'
+@error type
+> .bind update users set id = 1, name = 2
+@error type
+> .bind update users set score = 'x' where 5
+@error type
+
+# DELETE
+> .bind delete from users
+OK
+> .bind delete from users where id > 3 and name like 'a%'
+OK
+> .bind delete from users where users.id = 1 or id is null
+OK
+> .bind delete from users where id
+@error type
+> .bind delete from users where name = 1
+@error type
+> .bind delete from users where 'a'
+@error type
+
+# CREATE TABLE
+> .bind create table t1 (a integer primary key, b text not null)
+OK
+> .bind create table t1 (a integer not null primary key, b real primary key, c boolean)
+OK
+> .bind create table "Mixed" ("A" integer)
+OK
+> .bind create table users (a integer)
+@error name
+> .bind create table t1 (a integer, a text)
+@error name
+> .bind create table t1 (a integer, "a" text)
+@error name
+> .bind create table "my table" (a integer)
+@error name
+> .bind create table t1 ("bad col" integer)
+@error name
+> .bind create table sys_x (a integer)
+@error name
+> .bind create table SYS_X (a integer)
+@error name
+> .bind create table "Sys_tables" (a integer)
+@error name
+> .bind create table Items2 (a integer, b text, a real)
+@error name
+> .bind create table xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (a integer)
+OK
+> .bind create table xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (a integer)
+@error name
+> .bind create table "Items" (a integer)
+@error name
+> .bind create table items3 (a integer, "A b" text, "A b" text)
+@error name
+# a PRIMARY KEY needs the index name <table>_pk to be free
+> .index create z_pk users score
+OK
+> .bind create table z (a integer primary key, b text)
+@error name
+> .bind create table z (a integer, b text)
+OK
+> .index drop z_pk
+OK
+> .bind create table z (a integer primary key, b text)
+OK
+
+# CREATE INDEX
+> .bind create index i1 on users (name)
+OK
+> .bind create unique index i2 on users (name, score) using hash
+OK
+> .bind create index i3 on orders (user_id, total) using btree
+OK
+> .bind create index users_name2 on "Items" ("Price")
+OK
+> .bind create index users_name on orders (id)
+@error name
+> .bind create index users_pk on orders (id)
+@error name
+> .bind create index ix on users (nosuch)
+@error name
+> .bind create index ix on nosuch (a)
+@error name
+> .bind create index ix on users (id, id)
+@error name
+> .bind create index ix on users (name, nosuch)
+@error name
+> .bind create index ix on users (Id2)
+@error name
+> .bind create index ix on "Items" (price)
+@error name
+> .bind create index "bad name" on users (id)
+@error name
+
+# DROP
+> .bind drop table users
+OK
+> .bind drop table "Items"
+OK
+> .bind drop index users_name
+OK
+> .bind drop index users_pk
+OK
+> .bind drop table nosuch
+@error name
+> .bind drop table items
+@error name
+> .bind drop index nosuch
+@error name
+> .bind drop index i1
+@error name
+
+# everything else
+> .bind explain select * from users
+OK
+> .bind explain select * from nosuch
+@error name
+> .bind explain select 'a' + 1 from users
+@error type
+> .bind declare c cursor for select id from users
+OK
+> .bind declare c cursor for select nosuch from users
+@error name
+> .bind declare c cursor for select id from users where id
+@error type
+> .bind fetch 10 from c
+OK
+> .bind fetch from never_declared
+OK
+> .bind close c
+OK
+> .bind close never_declared
+OK
+> .bind begin
+OK
+> .bind commit
+OK
+> .bind rollback
+OK
+> .bind analyze
+OK
+> .bind analyze users
+OK
+> .bind vacuum
+OK
+> .bind vacuum users
+OK
+> .bind analyze nosuch
+@error name
+> .bind vacuum nosuch
+@error name
+> .bind analyze "Users"
+@error name
+> .bind analyze "Items"
+OK
+
+# syntax errors come first, with the parser's own position
+> .bind select from users
+@error syntax
+@at 1:8
+> .bind select id from users where
+@error syntax
+@at 1:27
+> .bind select id from users where id = 1 = 2
+@error syntax
+@at 1:35
+> .bind insert into users values
+@error syntax
+@at 1:25
+> .bind select 'abc from users
+@error syntax
+@at 1:8
+> .bind select id from users; select 1 from users
+@error syntax
+@at 1:23
+> .bind 
+@error syntax
+@at 1:1
+> .bind select nosuch from
+@error syntax
+@at 1:19
+> .bind create table t (a integer, a text
+@error syntax
+@at 1:34

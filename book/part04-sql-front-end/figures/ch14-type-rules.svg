@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="t d">
+  <title id="t">Types and the only implicit conversion</title>
+  <desc id="d">Five types: INTEGER widens to REAL, the type of the NULL literal fits anywhere, TEXT and BOOLEAN convert to nothing. Below, the result types of arithmetic and the rule for storing a value in a column.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">One conversion: INTEGER to REAL</text>
+  <rect x="60" y="64" width="130" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="n" x="125.0" y="90.5" text-anchor="middle">INTEGER</text>
+  <rect x="300" y="64" width="130" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="n" x="365.0" y="90.5" text-anchor="middle">REAL</text>
+  <path class="ar" d="M190,86 L300,86"/>
+  <text class="s" x="245" y="78" text-anchor="middle">widens</text>
+  <rect x="540" y="64" width="130" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="n" x="605.0" y="90.5" text-anchor="middle">TEXT</text>
+  <rect x="710" y="64" width="130" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="n" x="775.0" y="90.5" text-anchor="middle">BOOLEAN</text>
+  <rect x="300" y="150" width="130" height="44" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="365.0" y="176.5" text-anchor="middle">NULL</text>
+  <text class="s" x="540" y="134" text-anchor="start">no conversions to or from these</text>
+  <path class="ar" d="M365,150 L365,108"/>
+  <text class="s" x="375" y="134" text-anchor="start">fits</text>
+  <path class="ar" d="M300,172 L125,172 L125,108"/>
+  <text class="s" x="24" y="214" text-anchor="start">NULL fits every type (a literal NULL has type NULL)</text>
+  <text class="n" x="24" y="232" text-anchor="start">Arithmetic  +  -  *  /</text>
+  <text class="m" x="24" y="254" text-anchor="start">INTEGER op INTEGER</text>
+  <text class="s" x="200" y="254" text-anchor="start">gives</text>
+  <text class="m" x="250" y="254" text-anchor="start">INTEGER</text>
+  <text class="m" x="24" y="272" text-anchor="start">INTEGER op REAL</text>
+  <text class="s" x="200" y="272" text-anchor="start">gives</text>
+  <text class="m" x="250" y="272" text-anchor="start">REAL</text>
+  <text class="m" x="24" y="290" text-anchor="start">REAL op REAL</text>
+  <text class="s" x="200" y="290" text-anchor="start">gives</text>
+  <text class="m" x="250" y="290" text-anchor="start">REAL</text>
+  <text class="m" x="24" y="308" text-anchor="start">NULL op T (a number)</text>
+  <text class="s" x="200" y="308" text-anchor="start">gives</text>
+  <text class="m" x="250" y="308" text-anchor="start">T</text>
+  <text class="m" x="24" y="326" text-anchor="start">NULL op NULL</text>
+  <text class="s" x="200" y="326" text-anchor="start">gives</text>
+  <text class="m" x="250" y="326" text-anchor="start">NULL</text>
+  <text class="m" x="24" y="344" text-anchor="start">%: INTEGER operands</text>
+  <text class="s" x="200" y="344" text-anchor="start">gives</text>
+  <text class="m" x="250" y="344" text-anchor="start">INTEGER</text>
+  <text class="n" x="470" y="232" text-anchor="start">Storing a value of type S in a column of type C</text>
+  <text class="m" x="470" y="254" text-anchor="start">S = C</text>
+  <text class="m" x="730" y="254" text-anchor="start">accepted</text>
+  <text class="m" x="470" y="272" text-anchor="start">INTEGER into REAL</text>
+  <text class="m" x="730" y="272" text-anchor="start">accepted (widens)</text>
+  <text class="m" x="470" y="290" text-anchor="start">NULL into anything</text>
+  <text class="m" x="730" y="290" text-anchor="start">accepted</text>
+  <text class="m" x="470" y="308" text-anchor="start">REAL into INTEGER</text>
+  <text class="m" x="730" y="308" text-anchor="start">ERR type</text>
+  <text class="m" x="470" y="326" text-anchor="start">INTEGER, BOOLEAN into TEXT</text>
+  <text class="m" x="730" y="326" text-anchor="start">ERR type</text>
+  <text class="m" x="470" y="344" text-anchor="start">TEXT into a non-TEXT column</text>
+  <text class="m" x="730" y="344" text-anchor="start">ERR type</text>
+</svg>

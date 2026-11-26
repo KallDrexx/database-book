@@ -235,9 +235,9 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 14 — Binding and Semantic Analysis
 - **Concept:** Resolving names against the catalog; qualified names, aliases, and ambiguity; type inference and checking; implicit coercions (INTEGER → REAL only); aggregate/GROUP BY validity rules; the bound tree as the planner's input.
-- **Reader builds:** A binder. Meta-command: `.bind <sql>` prints the output schema of a query (`name:TYPE` per line) or `OK` for DML/DDL, or a categorized error.
+- **Reader builds:** A binder. Meta-command: `.bind <sql>` (argument decoded like `.tokens`'s; syntax errors exactly as `.ast`'s) prints the output schema of a query (one row `name:TYPE` per column, then `OK`) or a bare `OK` for DML/DDL and every other statement, or `ERR name` / `ERR type` (no position; `ERR capacity` for absurd nesting). Errors are found in a fixed order so the category is the same everywhere. It resolves against the cached catalog and reads no page.
 - **Performance focus:** Catalog lookup caching; constant folding at bind time.
-- **Validation:** `--chapter 14`. Checks: unknown table or column → `ERR name`; ambiguous unqualified column in a join → `ERR name`; `'a' + 1`, `WHERE 5`, and `SUM(text_col)` → `ERR type`; selecting a non-grouped column alongside an aggregate → `ERR type`; output schemas are correct for expressions, aliases, `*`, and `t.*`; `INSERT` arity and type mismatches are caught.
+- **Validation:** `--chapter 14`. Checks: unknown table or column → `ERR name`; ambiguous unqualified column in a join → `ERR name`; `'a' + 1`, `WHERE 5`, and `SUM(text_col)` → `ERR type`; selecting a non-grouped column alongside an aggregate → `ERR type`; output schemas are correct for expressions, aliases, `*`, and `t.*`; `INSERT` arity and type mismatches are caught; the first error in the documented binding order wins; with a warm catalog `.bind` leaves every `.stats` counter at 0; 1,000-level nesting and 50,000-item lists bind.
 
 ---
 
@@ -400,7 +400,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 11 | `.hash create <name> <TYPE>\|insert <name> <key> <value>\|get <name> <key>\|delete <name> <key>\|stats <name>`; `.index create ... [unique] [hash]` (words in either order); `.lookup` on a hash index needs every column |
 | 12 | `.tokens <sql>` (argument escapes `\\` and `\n`; one row `KIND text` per token, then `EOF`; errors `ERR syntax: ... at <line>:<col>`) |
 | 13 | `.ast <sql>` (argument escapes as for `.tokens`; one row holding the S-expression, then `OK`; errors `ERR syntax: ... at <line>:<col>`) |
-| 14 | `.bind <sql>` |
+| 14 | `.bind <sql>` (argument escapes as for `.tokens`; a `SELECT` answers one row `name:TYPE` per output column then `OK`, any other statement a bare `OK`; errors `ERR name`, `ERR type`, `ERR capacity`, or the parser's `ERR syntax: ... at <line>:<col>`) |
 | 17 | `.set join nested\|block\|index\|hash\|auto` |
 | 19 | `.stats table <t>` |
 | 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |
