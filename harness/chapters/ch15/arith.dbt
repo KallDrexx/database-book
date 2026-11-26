@@ -1,0 +1,156 @@
+# Ch 15 (P.4): arithmetic and comparison. INTEGER is 64 bits; division truncates toward zero; overflow, division by
+# zero and a non-finite REAL are ERR type; INTEGER widens to REAL; AND and OR may skip their right operand.
+> CREATE TABLE one (x INTEGER, y REAL, s TEXT)
+OK
+> INSERT INTO one VALUES (7, 2.5, 'abc')
+OK 1
+> SELECT 7 / 2, -7 / 2, 7 / -2, -7 / -2, 0 / 5, 1 / 3 FROM one
+| 3|-3|-3|3|0|0
+OK 1 rows
+> SELECT 7 % 3, -7 % 3, 7 % -3, -7 % -3, 6 % 3, 0 % 4 FROM one
+| 1|-1|1|-1|0|0
+OK 1 rows
+> SELECT 2 + 3 * 4, (2 + 3) * 4, 10 - 4 - 3, 100 / 10 / 5, 2 * 3 % 4, -x, - -x, -(x + 1) FROM one
+| 14|20|3|2|2|-7|7|-8
+OK 1 rows
+# the extremes of INTEGER
+> SELECT 9223372036854775807, -9223372036854775808, 9223372036854775807 + 0, -9223372036854775807 - 1 FROM one
+| 9223372036854775807|-9223372036854775808|9223372036854775807|-9223372036854775808
+OK 1 rows
+> SELECT -9223372036854775808 % -1, 9223372036854775807 / -1, -9223372036854775807 / -1 FROM one
+| 0|-9223372036854775807|9223372036854775807
+OK 1 rows
+> SELECT 9223372036854775807 + 1 FROM one
+@error type
+> SELECT -9223372036854775807 - 2 FROM one
+@error type
+> SELECT 4611686018427387904 * 2 FROM one
+@error type
+> SELECT -4611686018427387904 * 2 FROM one
+| -9223372036854775808
+OK 1 rows
+> SELECT -9223372036854775808 / -1 FROM one
+@error type
+> SELECT - (-9223372036854775807 - 1) FROM one
+@error type
+> SELECT 3037000500 * 3037000500 FROM one
+@error type
+> SELECT 3037000499 * 3037000499 FROM one
+| 9223372030926249001
+OK 1 rows
+# division by zero, for every operator that divides, even where the dividend is a constant
+> SELECT 1 / 0 FROM one
+@error type
+> SELECT 1 % 0 FROM one
+@error type
+> SELECT x / (x - 7) FROM one
+@error type
+> SELECT 1.5 / 0 FROM one
+@error type
+> SELECT y / 0.0 FROM one
+@error type
+> SELECT 1 / 0.0 FROM one
+@error type
+> SELECT 0.0 / 0.0 FROM one
+@error type
+> SELECT x % 0 FROM one
+@error type
+# REAL arithmetic, and INTEGER widened to REAL when the two meet
+> SELECT y * 2, y + 1, y - 1, y / 2, 1 / 2.0, 7 / 2.0, x * 1.0 FROM one
+| 5.0|3.5|1.5|1.25|0.5|3.5|7.0
+OK 1 rows
+> SELECT 0.1 + 0.2, 1e3, 1.5e-3, 2. * 3, .5 + .25 FROM one
+| 0.30000000000000004|1000.0|0.0015|6.0|0.75
+OK 1 rows
+> SELECT 1e308 * 10 FROM one
+@error type
+> SELECT 1e308 + 1e308 FROM one
+@error type
+> SELECT -1e308 - 1e308 FROM one
+@error type
+> SELECT 1e308 * 10 * 0 FROM one
+@error type
+> SELECT 1e-308 / 1e308 FROM one
+| 0.0
+OK 1 rows
+# comparisons: numbers compare by value across INTEGER and REAL, text by bytes, false < true
+> SELECT 1 = 1.0, 2 > 1.5, 1.5 < 2, 3 <= 3.0, 3 <> 3.0, x = 7.0, y > x FROM one
+| true|true|true|true|false|true|false
+OK 1 rows
+> SELECT 'a' < 'b', 'a' < 'B', 'ab' < 'abc', '' < 'a', 'Z' < 'a', 'é' > 'z', 'a' = 'a', 'a' <> 'a' FROM one
+| true|false|true|true|true|true|true|false
+OK 1 rows
+> SELECT false < true, true > false, true = true, false >= true, true <> false FROM one
+| true|true|true|false|true
+OK 1 rows
+> SELECT x BETWEEN 7 AND 7, x BETWEEN 8 AND 9, y BETWEEN 2 AND 3, s BETWEEN 'abb' AND 'abd', x IN (1, 7.0), s IN ('x', 'abc') FROM one
+| true|false|true|true|true|true
+OK 1 rows
+# AND and OR evaluate left to right and skip the right operand when the left one decides
+> SELECT false AND 1 / 0 = 1, true OR 1 / 0 = 1 FROM one
+| false|true
+OK 1 rows
+> SELECT true AND 1 / 0 = 1 FROM one
+@error type
+> SELECT false OR 1 / 0 = 1 FROM one
+@error type
+> SELECT NULL AND 1 / 0 = 1 FROM one
+@error type
+> SELECT 1 / 0 = 1 AND false FROM one
+@error type
+> SELECT x <> 0 AND 100 / x > 10, x = 0 OR 100 / x > 10 FROM one
+| true|true
+OK 1 rows
+# every other operator evaluates all of its operands, left to right
+> SELECT x IN (7, 1 / 0) FROM one
+@error type
+> SELECT x BETWEEN 0 AND 1 / 0 FROM one
+@error type
+> SELECT NULL + 1 / 0 FROM one
+@error type
+> SELECT NULL < 1 / 0 FROM one
+@error type
+# an error in a row that WHERE rejects is never raised; one in a row it keeps is
+> CREATE TABLE d (id INTEGER, den INTEGER)
+OK
+> INSERT INTO d VALUES (1, 2), (2, 0), (3, 5)
+OK 3
+@rowsort
+> SELECT id, 10 / den FROM d WHERE den <> 0
+| 1|5
+| 3|2
+OK 2 rows
+> SELECT id, 10 / den FROM d
+@error type
+> SELECT id FROM d WHERE 10 / den > 1
+@error type
+@rowsort
+> SELECT id FROM d WHERE den <> 0 AND 10 / den > 1
+| 1
+| 3
+OK 2 rows
+@rowsort
+> SELECT id FROM d WHERE den = 0 OR 10 / den > 1
+| 1
+| 2
+| 3
+OK 3 rows
+# the same errors inside UPDATE and DELETE change nothing
+> UPDATE d SET den = 10 / den
+@error type
+> DELETE FROM d WHERE 10 / den > 1
+@error type
+@rowsort
+> SELECT id, den FROM d
+| 1|2
+| 2|0
+| 3|5
+OK 3 rows
+> UPDATE d SET den = 10 / den WHERE den <> 0
+OK 2
+@rowsort
+> SELECT id, den FROM d
+| 1|5
+| 2|0
+| 3|2
+OK 3 rows

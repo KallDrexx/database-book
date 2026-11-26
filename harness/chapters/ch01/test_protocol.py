@@ -80,7 +80,7 @@ def test_garbage_does_not_stop_the_process(ctx):
     """Every unrecognized line is ERR syntax; the process stays up and keeps answering."""
     rng = make_rng(ctx.seed)
     db = ctx.new_db()
-    junk = ["SELECT 1", "select * from t", ".bogus", ".", "..", ". ping", ".ping2", ".Echo x",
+    junk = ["SELECT 1", "select from t", ".bogus", ".", "..", ". ping", ".ping2", ".Echo x",
             ".EXIT", "ping", "'unterminated", "((((", "\\", "|", "| row-like", "OK", "ERR x",
             "WAIT", "[s1] OK", ".ping x", ".exit y", ".ping ", ".exit ", "日本語", "🙂"]
     for _ in range(100):

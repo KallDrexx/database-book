@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-labelledby="t d">
+  <title id="t">Pages read by four queries on a 100,000-row table</title>
+  <desc id="d">Bar chart of cold-cache page reads on a table of 890 pages: LIMIT 10 reads 3 pages, LIMIT 10 OFFSET 20000 reads 175, a filter that matches nothing reads 883, because pipelining stops the scan as soon as the LIMIT is satisfied.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="330" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">Cold pool, 100,000 rows in 890 pages: pages read (measured)</text>
+  <text class="m" x="264" y="84" text-anchor="end">LIMIT 10</text>
+  <rect x="280" y="60" width="3" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="291" y="82" text-anchor="start">3</text>
+  <text class="m" x="264" y="140" text-anchor="end">LIMIT 10 OFFSET 20000</text>
+  <rect x="280" y="116" width="110.11235955056179" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="398.1123595505618" y="138" text-anchor="start">175</text>
+  <text class="m" x="264" y="196" text-anchor="end">WHERE matches no row</text>
+  <rect x="280" y="172" width="555.5955056179776" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="843.5955056179776" y="194" text-anchor="start">883</text>
+  <text class="m" x="264" y="252" text-anchor="end">LIMIT 0</text>
+  <text class="n" x="288" y="250" text-anchor="start">0</text>
+  <path class="ln" d="M280,52 L280,272"/>
+  <text class="s" x="840" y="296" text-anchor="end">890 = the whole table</text>
+  <path d="M840,52 L840,282" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+  <text class="s" x="24" y="318" text-anchor="start">Cost of a scan is the pages it visits, not the rows of the table.</text>
+</svg>

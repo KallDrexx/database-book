@@ -1,0 +1,87 @@
+# Ch 15 (P.5, P.7): a statement either does all of its work or none of it; constraints are checked on the final state.
+> CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT NOT NULL, tag TEXT, n INTEGER)
+OK
+> CREATE UNIQUE INDEX by_tag ON t (tag)
+OK
+> CREATE INDEX by_n ON t (n)
+OK
+> INSERT INTO t VALUES (1, 'a', 'x', 10), (2, 'b', NULL, 10), (3, 'c', NULL, 30)
+OK 3
+# NOT NULL: a column named NOT NULL, a primary key, and the omitted column of a column list
+> INSERT INTO t VALUES (4, NULL, 'y', 1)
+@error constraint
+> INSERT INTO t (id, tag) VALUES (4, 'y')
+@error constraint
+> INSERT INTO t VALUES (NULL, 'd', 'y', 1)
+@error constraint
+# a unique index allows many NULLs but not two equal keys
+> INSERT INTO t VALUES (4, 'd', NULL, 1), (5, 'e', NULL, 2)
+OK 2
+> INSERT INTO t VALUES (6, 'f', 'x', 1)
+@error constraint
+> INSERT INTO t VALUES (1, 'again', 'z', 1)
+@error constraint
+# all or nothing: the third row is the bad one, the first two must not appear
+> INSERT INTO t VALUES (6, 'f', 'p', 1), (7, 'g', 'q', 2), (8, NULL, 'r', 3)
+@error constraint
+> INSERT INTO t VALUES (6, 'f', 'p', 1), (7, 'g', 'q', 2), (6, 'h', 'r', 3)
+@error constraint
+> INSERT INTO t VALUES (6, 'f', 'p', 1), (7, 'g', 'p', 2)
+@error constraint
+> INSERT INTO t VALUES (6, 'f', 'p', 1), (7, 'g', 'q', 2 / 0)
+@error type
+> INSERT INTO t VALUES (6, 'f', 'p', 1), (7, 'g', 'q', 9223372036854775807 + 1)
+@error type
+@rowsort
+> SELECT id FROM t
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+> .lookup t by_tag 'p'
+OK 0 rows
+> .lookup t by_n 1
+| <rid>|4|d|\N|1
+OK 1 rows
+> .index stats by_n
+| height=1
+| nodes=1
+| leaves=1
+| entries=5
+OK
+# errors found by the binder come first and never change anything
+> INSERT INTO t VALUES (6, 'f', 'p')
+@error type
+> INSERT INTO t VALUES (6, 'f', 'p', 1, 2)
+@error type
+> INSERT INTO t VALUES (6, 'f', 'p', 'one')
+@error type
+> INSERT INTO t VALUES (6, 'f', 'p', 1.5)
+@error type
+> INSERT INTO t VALUES (6, 'f', 'p', true)
+@error type
+> INSERT INTO t (id, nothing) VALUES (6, 1)
+@error name
+> INSERT INTO t (id, id) VALUES (6, 1)
+@error name
+> INSERT INTO t VALUES (6, 'f', 'p', n)
+@error name
+> INSERT INTO nowhere VALUES (1)
+@error name
+> SELECT id FROM t WHERE id > 5
+OK 0 rows
+# the bad row is evaluated before any row is stored: a type error beats a constraint error in the same statement
+> INSERT INTO t VALUES (1, 'dup', 'dup', 1), (9, 'i', 'q', 1 / 0)
+@error type
+# overflowing and division by zero inside a VALUES row
+> INSERT INTO t VALUES (7, 'g', 'q', -9223372036854775807 - 2)
+@error type
+> INSERT INTO t VALUES (7, 'g', 'q', 5 % 0)
+@error type
+> INSERT INTO t VALUES (7, 'g', 'q', -9223372036854775808)
+OK 1
+> SELECT n FROM t WHERE id = 7
+| -9223372036854775808
+OK 1 rows

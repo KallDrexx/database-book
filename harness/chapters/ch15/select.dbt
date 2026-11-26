@@ -1,0 +1,167 @@
+# Ch 15 (P.4, P.6): SELECT over one table: projection, expressions, star, aliases, WHERE, LIMIT and OFFSET.
+> CREATE TABLE emp (id INTEGER PRIMARY KEY, name TEXT, dept TEXT, pay INTEGER, bonus REAL, active BOOLEAN)
+OK
+> INSERT INTO emp VALUES (1, 'ann', 'eng', 100, 1.5, true), (2, 'bob', 'eng', 80, NULL, true), (3, 'cy', 'ops', 70, 0.5, false), (4, 'di', 'ops', NULL, 2.0, true), (5, 'ed', NULL, 90, NULL, false)
+OK 5
+@rowsort
+> SELECT * FROM emp
+| 1|ann|eng|100|1.5|true
+| 2|bob|eng|80|\N|true
+| 3|cy|ops|70|0.5|false
+| 4|di|ops|\N|2.0|true
+| 5|ed|\N|90|\N|false
+OK 5 rows
+@rowsort
+> SELECT emp.* FROM emp
+| 1|ann|eng|100|1.5|true
+| 2|bob|eng|80|\N|true
+| 3|cy|ops|70|0.5|false
+| 4|di|ops|\N|2.0|true
+| 5|ed|\N|90|\N|false
+OK 5 rows
+# the output has the columns in the order of the select list, whatever the table's order
+@rowsort
+> SELECT name, id FROM emp
+| ann|1
+| bob|2
+| cy|3
+| di|4
+| ed|5
+OK 5 rows
+@rowsort
+> SELECT id, id, name AS n, name FROM emp WHERE id <= 2
+| 1|1|ann|ann
+| 2|2|bob|bob
+OK 2 rows
+@rowsort
+> SELECT e.id, e.name FROM emp e WHERE e.id > 3
+| 4|di
+| 5|ed
+OK 2 rows
+@rowsort
+> SELECT emp.id FROM emp WHERE emp.pay >= 90
+| 1
+| 5
+OK 2 rows
+@rowsort
+> SELECT *, id FROM emp WHERE id = 5
+| 5|ed|\N|90|\N|false|5
+OK 1 rows
+# expressions and constants in the select list
+@rowsort
+> SELECT pay * 2, pay + bonus, 'x', 7, name = 'ann', pay / 3, pay % 3 FROM emp WHERE id < 4
+| 200|101.5|x|7|true|33|1
+| 160|\N|x|7|false|26|2
+| 140|70.5|x|7|false|23|1
+OK 3 rows
+@rowsort
+> SELECT NULL, true, 1.5, -2, - 3.5 FROM emp WHERE id = 1
+| \N|true|1.5|-2|-3.5
+OK 1 rows
+# WHERE keeps a row only when the condition is true
+@rowsort
+> SELECT id FROM emp WHERE pay > 75
+| 1
+| 2
+| 5
+OK 3 rows
+@rowsort
+> SELECT id FROM emp WHERE NOT pay > 75
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM emp WHERE dept = 'eng' OR pay < 75
+| 1
+| 2
+| 3
+OK 3 rows
+@rowsort
+> SELECT id FROM emp WHERE active AND bonus IS NOT NULL
+| 1
+| 4
+OK 2 rows
+> SELECT id FROM emp WHERE false
+OK 0 rows
+> SELECT id FROM emp WHERE NULL
+OK 0 rows
+@rowsort
+> SELECT id FROM emp WHERE true
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM emp WHERE 1 = 1
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+# LIKE: % is any run of characters, _ exactly one; case matters
+@rowsort
+> SELECT name FROM emp WHERE name LIKE '%'
+| ann
+| bob
+| cy
+| di
+| ed
+OK 5 rows
+@rowsort
+> SELECT name FROM emp WHERE name LIKE '_i' OR name LIKE 'a%n' OR name LIKE '__'
+| ann
+| cy
+| di
+| ed
+OK 4 rows
+> SELECT name FROM emp WHERE name LIKE 'A%'
+OK 0 rows
+@rowsort
+> SELECT name FROM emp WHERE name NOT LIKE '%n%'
+| bob
+| cy
+| di
+| ed
+OK 4 rows
+# aliases name output columns only, and the table alias hides the table name
+> SELECT id FROM emp e WHERE emp.id = 1
+@error name
+> SELECT id AS i FROM emp WHERE i = 1
+@error name
+# LIMIT and OFFSET (which rows a bare LIMIT returns is the scan's business: test_model.py checks the slices)
+> SELECT id FROM emp LIMIT 0
+OK 0 rows
+> SELECT id FROM emp WHERE id = 3 LIMIT 5
+| 3
+OK 1 rows
+> SELECT id FROM emp WHERE id = 3 LIMIT 1 OFFSET 1
+OK 0 rows
+> SELECT id FROM emp WHERE id = 3 LIMIT 1 OFFSET 0
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM emp LIMIT 100 OFFSET 0
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+> SELECT id FROM emp LIMIT 100 OFFSET 5
+OK 0 rows
+@rowsort
+> SELECT id FROM emp LIMIT 9223372036854775807
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+> SELECT id FROM emp LIMIT 9223372036854775808
+@error type
+# a trailing semicolon is optional; keywords in any case; extra spaces are fine
+> select   ID  from   EMP  where  Id = 2 ;
+| 2
+OK 1 rows

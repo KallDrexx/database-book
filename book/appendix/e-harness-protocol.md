@@ -32,7 +32,7 @@ line; a trailing `;` is optional. Meta-commands start with `.`. Blank lines (emp
 tabs) are ignored (no output). A `\r` just before the `\n` is part of the terminator. A final request
 without `\n` before EOF is still executed. Lines of at least 1 MiB must be accepted (chapter 5 raises this to 4 MiB, so a 1 MiB record fits in a `.heap insert`). A line that is not
 valid UTF-8 gets `ERR syntax`. Meta-command names are matched exactly (case-sensitive); until chapter 15 a
-line that does not start with `.` gets `ERR syntax`.
+line that does not start with `.` gets `ERR syntax`; from chapter 15 on such a line is one SQL statement (chapter 15, P.1).
 
 **Responses**: zero or more **row lines**, each starting with `| `, then exactly one **status line**:
 
@@ -86,6 +86,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 12 | `.tokens <sql>` (the argument is decoded first: `\\` is one backslash, `\n` a line feed; one row `\| KIND text` per token, then `\| EOF`, then `OK`) |
 | 13 | `.ast <sql>` (the argument is decoded as for `.tokens`; one row `\| <s-expression>`, then `OK`; errors `ERR syntax: ... at <line>:<col>`) |
 | 14 | `.bind <sql>` (the argument is decoded as for `.tokens`; a `SELECT` answers one row `\| <name>:<TYPE>` per output column, then `OK`; any other statement a bare `OK`; errors `ERR name`, `ERR type`, `ERR capacity`, or the parser's `ERR syntax: ... at <line>:<col>`) |
+| 15 | no new meta-command: a line that does not start with `.` is one SQL statement (see below) |
 | 17 | `.set join nested\|block\|index\|hash\|auto` |
 | 19 | `.stats table <t>` |
 | 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |
@@ -147,6 +148,14 @@ every column (otherwise `ERR type`), with matching rows in RID order. The hash f
 `.ast` (chapter 13) decodes its argument like `.tokens`, tokenizes the whole text, parses it, and answers one row line holding the S-expression of the syntax tree, then plain `OK`; a lexical or syntax error answers `ERR syntax: <message> at <line>:<col>` with no row lines. It needs no catalog and reads and writes no page. The tree format, the grammar and the error positions are in [Appendix B](b-ast-grammar.md). Chapter 13 gives the exact rules.
 
 `.bind` (chapter 14) decodes its argument like `.tokens`, parses it (a lexical or syntax error is answered exactly as `.ast` answers it), and binds the tree against the catalog. A `SELECT` answers one row line `| <name>:<TYPE>` per output column (`TYPE` is `INTEGER`, `REAL`, `TEXT`, `BOOLEAN` or `NULL`; the type follows the last colon), then plain `OK`; every other statement answers a bare `OK`. A bind error answers `ERR name` (unknown or ambiguous table, column, function or index; invalid or taken names in DDL) or `ERR type` (operand, condition, assignment, arity, aggregate and grouping rules), with no position and no rows; `ERR capacity` is allowed for absurdly deep nesting. When a statement has several errors the first in the order of chapter 14 (P.8) is the one reported. `.bind` reads the cached catalog only: no page is read or written and no counter moves. Chapter 14 gives the exact rules.
+
+SQL statements (chapter 15) are lines that do not start with `.`. `CREATE TABLE`, `CREATE INDEX`, `DROP TABLE` and `DROP INDEX` answer a bare `OK`; `INSERT`,
+`UPDATE` and `DELETE` answer `OK <n>` (rows inserted, matched, deleted); `SELECT` answers one row line per result row and then `OK <n> rows`. An error
+answers one `ERR` line and no row lines, and the statement changes nothing. Errors are classified `ERR syntax` (the tokenizer or parser, with `at <line>:<col>`),
+then `ERR name` and `ERR type` (the binder), then at run time `ERR type` (INTEGER overflow, division by zero, a REAL that is not finite),
+`ERR constraint` (`NOT NULL`, `PRIMARY KEY`, unique) and `ERR capacity` (an index key over a quarter page). `NOT NULL` is enforced for `.insert` and `.update` too.
+Features of later chapters (joins, `ORDER BY`, `DISTINCT`, `GROUP BY` and aggregates, `EXPLAIN`, `ANALYZE`, `VACUUM`, transactions, cursors) may answer anything
+well-formed until their chapter. Chapter 15 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.

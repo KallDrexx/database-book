@@ -54,9 +54,9 @@ def test_errors_carry_no_rows_and_the_process_continues(ctx):
 
 
 def test_tokens_is_a_meta_command_like_the_others(ctx):
-    """Exact, case-sensitive name; SQL text sent as a plain line is still ERR syntax until chapter 15."""
+    """Exact, case-sensitive name; a SQL line that is not a statement is ERR syntax (from chapter 15 a valid statement would run)."""
     db = ctx.new_db()
-    for line in (".TOKENS x", ".Tokens x", ".tokensx", ".token x", "SELECT 1", "select * from t;"):
+    for line in (".TOKENS x", ".Tokens x", ".tokensx", ".token x", "SELECT 1", "select from t;"):
         r = db.send(line)
         expect(r.kind == "ERR" and r.category == "syntax" and not r.rows, "line %r" % line, "ERR syntax", r.text())
     expect(db.send(".ping").status == "OK pong", "still alive")

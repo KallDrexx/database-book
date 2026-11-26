@@ -347,6 +347,32 @@ class Heap:
             raise
         self.commit()
 
+    def scan_iter(self):
+        """Like scan(), but lazy: one heap page is read when the previous one is used up, so a consumer that
+        stops early (LIMIT, chapter 15) never reads the rest. Not safe against changes made while iterating."""
+        self.load()
+        for pid in sorted(self.fsm):
+            self.cache, self.dirty = {}, set()
+            out = []
+            try:
+                page = self.page(pid)
+                for s in range(slotted.slot_count(page)):
+                    off, ln = slotted._entry(page, s)
+                    if not off:
+                        continue
+                    stored = bytes(page[off:off + ln])
+                    kind = stored[0] & 0xF0
+                    if kind == FORWARD:
+                        continue
+                    if kind == MOVED:
+                        hp, hs = struct.unpack_from("<II", stored, 1)
+                        out.append(((hp, hs), stored[9:]))
+                    else:
+                        out.append(((pid, s), self._payload(stored)))
+            finally:
+                self.cache, self.dirty = {}, set()
+            yield from out
+
     def scan(self):
         """Every live record once, as (home rid, payload), in page then slot order."""
         self.begin()

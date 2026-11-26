@@ -23,6 +23,7 @@ class Table:
     def __init__(self, tid, name, root, cols):
         self.id, self.name, self.root, self.cols = tid, name, root, cols
         self.pk = []          # primary-key column names (chapter 10), in column order
+        self.notnull = set()  # names of columns declared NOT NULL (chapter 15; a primary key column is one too)
         self.heap = None
         self.row_rid = None
         self.col_rids = []
@@ -57,6 +58,9 @@ class Catalog:
                 typ, _sep, flag = typ.partition(":")
                 if flag == "pk":
                     t.pk.append(name)
+                    t.notnull.add(name)
+                elif flag == "nn":
+                    t.notnull.add(name)
                 t.cols.append((name, typ))
                 t.col_rids.append(rid)
         self.tables = {t.name: t for t in by_id.values()}
@@ -80,7 +84,7 @@ class Catalog:
         self.load()
         return sorted(self.tables, key=lambda n: n.encode("utf-8"))
 
-    def create(self, name, cols, pk=()):
+    def create(self, name, cols, pk=(), notnull=()):
         self.load()
         self.check_ident(name, "a table name")
         if name.lower().startswith("sys_"):
@@ -97,9 +101,10 @@ class Catalog:
         h = heapmod.Heap.create(self.pool)
         t = Table(tid, name, h.root, list(cols))
         t.pk = [c for c, _t in cols if c in pk]
+        t.notnull = set(t.pk) | {c for c, _t in cols if c in notnull}
         t.heap = h
         for i, (cname, typ) in enumerate(cols):
-            stored = typ + ":pk" if cname in pk else typ
+            stored = typ + ":pk" if cname in pk else typ + ":nn" if cname in notnull else typ
             t.col_rids.append(self.sys_columns.insert(codec.enc_row(C_TYPES, [tid, i, cname, stored])))
         t.row_rid = self.sys_tables.insert(codec.enc_row(T_TYPES, [tid, name, h.root]))
         self.tables[name] = t
@@ -117,7 +122,14 @@ class Catalog:
     def check_row(self, t, lits):
         if len(lits) != len(t.cols):
             raise codec.type_err("table %s has %d columns, got %d values" % (t.name, len(t.cols), len(lits)))
-        return [codec.coerce(typ, lit, True) for (_n, typ), lit in zip(t.cols, lits)]
+        return self.check_not_null(t, [codec.coerce(typ, lit, True) for (_n, typ), lit in zip(t.cols, lits)])
+
+    @staticmethod
+    def check_not_null(t, vals):
+        for (n, _ty), v in zip(t.cols, vals):
+            if v is None and n in t.notnull:
+                raise codec.CodecError("constraint", "column %s of %s may not be NULL" % (n, t.name))
+        return vals
 
     def insert(self, t, lits):
         vals = self.check_row(t, lits)

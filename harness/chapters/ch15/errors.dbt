@@ -1,0 +1,102 @@
+# Ch 15 (P.2, P.8): which error a statement gets. A line that is not a statement is a syntax error with a position
+# (chapters 12 and 13), then the binder's name and type errors (chapter 14), then run-time errors. None leaves rows
+# or changes anything.
+> CREATE TABLE t (a INTEGER, b TEXT, c REAL)
+OK
+> INSERT INTO t VALUES (1, 'x', 0.5), (2, 'y', 1.5)
+OK 2
+# syntax
+> select from t
+@error syntax
+@at 1:8
+> select 1 from
+@error syntax
+@at 1:14
+> selec 1
+@error syntax
+@at 1:1
+> select a from t where
+@error syntax
+@at 1:22
+> select 'unterminated from t
+@error syntax
+> select a from t; select b from t
+@error syntax
+> hello
+@error syntax
+> ;
+@error syntax
+> )
+@error syntax
+> select a from t #
+@error syntax
+> select a from t /* never closed
+@error syntax
+> insert into t values (1, 'x'
+@error syntax
+> update t set
+@error syntax
+> select a, from t
+@error syntax
+> select * from t where a = = 1
+@error syntax
+# a statement may end with a semicolon, and may contain comments
+> select a from t where a = 1;
+| 1
+OK 1 rows
+# a statement is one line: a comment runs to the end of it
+> select a -- and the table from t
+@error syntax
+> select /* c */ a from t /* d */ where a = 2 -- e
+| 2
+OK 1 rows
+# names: found before anything runs, even where the data would also fail (1 / 0)
+> select nothing from t
+@error name
+> select a from nothing
+@error name
+> select t.nothing from t
+@error name
+> select u.a from t
+@error name
+> select a from t where nothing = 1 / 0
+@error name
+> select 1 / 0 from nothing
+@error name
+> select a, a from t u where t.a = 1
+@error name
+> select sqrt(a) from t
+@error name
+# types
+> select a + b from t
+@error type
+> select a from t where a
+@error type
+> select a from t where b = 1
+@error type
+> select -b from t
+@error type
+> select a from t where a = 1 and b
+@error type
+> select a from t where a like 'x'
+@error type
+> select a from t where b like 1
+@error type
+> select a from t where b in ('x', 1)
+@error type
+> select a from t limit 9223372036854775808
+@error type
+> select 9223372036854775808 from t
+@error type
+> select a from t where a + 1 / 0 = 1 and b
+@error type
+# run time: the first failing row ends the statement, and no row is printed for it
+> select 10 / (a - 1) from t
+@error type
+> select a from t where 10 / (a - 1) > 0
+@error type
+> select 10 / (a - 2) from t where a = 1
+| -10
+OK 1 rows
+> .ping
+OK pong

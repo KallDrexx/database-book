@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" role="img" aria-labelledby="t d">
+  <title id="t">The three phases of a data-changing statement</title>
+  <desc id="d">INSERT, UPDATE and DELETE run in three phases. Phase 1 collects the matching rows from the child operators, phase 2 evaluates new rows and checks every constraint on the final state, phase 3 changes heap pages and index entries. An error in phase 1 or 2 returns ERR with no page written.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="360" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">UPDATE, DELETE and INSERT: collect, check, apply</text>
+  <rect x="24" y="56" width="256" height="150" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="152" y="80" text-anchor="middle">1  Collect</text>
+  <text x="40" y="108" text-anchor="start">drain Filter(SeqScan)</text>
+  <text x="40" y="130" text-anchor="start">keep (rid, old row) for each match</text>
+  <text x="40" y="152" text-anchor="start">INSERT: evaluate the VALUES rows</text>
+  <rect x="322" y="56" width="256" height="150" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="450" y="80" text-anchor="middle">2  Evaluate and check</text>
+  <text x="338" y="108" text-anchor="start">SET expressions see the old row</text>
+  <text x="338" y="130" text-anchor="start">widen INTEGER to REAL</text>
+  <text x="338" y="152" text-anchor="start">NOT NULL, key size, PRIMARY KEY</text>
+  <text x="338" y="174" text-anchor="start">unique keys on the final state</text>
+  <rect x="620" y="56" width="256" height="150" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="748" y="80" text-anchor="middle">3  Apply</text>
+  <text x="636" y="108" text-anchor="start">heap: insert, update or delete</text>
+  <text x="636" y="130" text-anchor="start">each index: remove old, add new</text>
+  <text x="636" y="152" text-anchor="start">no check left that can fail</text>
+  <text x="636" y="174" text-anchor="start">answer OK n</text>
+  <path class="ar" d="M282,130 L320,130"/>
+  <path class="ar" d="M580,130 L618,130"/>
+  <path class="ar" d="M150,206 L150,252"/>
+  <path class="ar" d="M450,206 L450,252"/>
+  <rect x="24" y="254" width="256" height="54" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="n" x="152.0" y="277.0" text-anchor="middle">ERR type</text>
+  <text class="s" x="152.0" y="294.0" text-anchor="middle">runtime error in WHERE: no page written</text>
+  <rect x="322" y="254" width="256" height="54" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="n" x="450.0" y="277.0" text-anchor="middle">ERR type, constraint, capacity</text>
+  <text class="s" x="450.0" y="294.0" text-anchor="middle">no page written</text>
+  <rect x="620" y="254" width="256" height="54" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="748.0" y="277.0" text-anchor="middle">OK n</text>
+  <text class="s" x="748.0" y="294.0" text-anchor="middle">n = rows matched or inserted</text>
+  <path class="ar" d="M748,206 L748,252"/>
+  <text class="s" x="24" y="336" text-anchor="start">Rows read in phase 1 come from the scan; the scan is finished before phase 3 starts (the Halloween rule).</text>
+</svg>

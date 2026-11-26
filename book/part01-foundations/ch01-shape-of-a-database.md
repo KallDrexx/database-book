@@ -366,7 +366,7 @@ Details:
 
 - `.echo`: the text is everything after the **single** space following `.echo`, taken verbatim. Leading, trailing, and repeated spaces, tabs, backslashes and pipes in it are part of the text. Escape it as described in P.5 for the row line. The text is *not* unescaped on input: the request `.echo a\nb` (backslash, `n`) is the text `a`, backslash, `n`, `b`, and its row is `| a\\nb`. A bare `.echo` (no space, no text) produces one row line containing the empty text, `| `, then `OK`.
 - `.ping` and `.exit` take no arguments: the request must be exactly the name. Anything after it, even a single trailing space, gives `ERR syntax`, and `.exit` then does not exit.
-- Any other request produces `ERR syntax: <message>` and nothing else. This includes unknown meta-commands (`.nope`, `.`, `.PING`), requests that do not start with `.` (`SELECT 1`, `hello`), and invalid UTF-8. The process then keeps running.
+- Any other request produces `ERR syntax: <message>` and nothing else. This includes unknown meta-commands (`.nope`, `.`, `.PING`), requests that do not start with `.` (`SELECT 1`, `hello`; from chapter 15 on such a line is SQL, and only text that is not a statement is `ERR syntax`), and invalid UTF-8. The process then keeps running.
 
 ### P.7 Shutdown
 

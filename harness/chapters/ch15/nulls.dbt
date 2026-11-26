@@ -1,0 +1,148 @@
+# Ch 15 (P.4): three-valued logic. Every truth table, NULL in comparisons, IN, BETWEEN, LIKE and arithmetic, and WHERE.
+> CREATE TABLE one (x INTEGER)
+OK
+> INSERT INTO one VALUES (1)
+OK 1
+# AND: false wins over unknown; unknown wins over true
+> SELECT true AND true, true AND false, true AND NULL, false AND true, false AND false, false AND NULL, NULL AND true, NULL AND false, NULL AND NULL FROM one
+| true|false|\N|false|false|false|\N|false|\N
+OK 1 rows
+# OR: true wins over unknown; unknown wins over false
+> SELECT true OR true, true OR false, true OR NULL, false OR true, false OR false, false OR NULL, NULL OR true, NULL OR false, NULL OR NULL FROM one
+| true|true|true|true|false|\N|true|\N|\N
+OK 1 rows
+> SELECT NOT true, NOT false, NOT NULL FROM one
+| false|true|\N
+OK 1 rows
+# any comparison with NULL is unknown, including NULL = NULL and NULL <> NULL
+> SELECT NULL = NULL, NULL <> NULL, 1 = NULL, NULL < 1, 'a' >= NULL, NULL = true, x = NULL FROM one
+| \N|\N|\N|\N|\N|\N|\N
+OK 1 rows
+> SELECT NULL IS NULL, NULL IS NOT NULL, 1 IS NULL, 1 IS NOT NULL, (NULL = NULL) IS NULL, NOT (1 = NULL) IS NULL FROM one
+| true|false|false|true|true|false
+OK 1 rows
+# arithmetic, BETWEEN, IN and LIKE with NULL
+> SELECT NULL + 1, 1 - NULL, NULL * 2.5, NULL / 0, 0 / NULL, NULL % 0, - NULL FROM one
+| \N|\N|\N|\N|\N|\N|\N
+OK 1 rows
+> SELECT 1 BETWEEN NULL AND 5, 7 BETWEEN NULL AND 5, 1 BETWEEN 0 AND NULL, 7 BETWEEN 0 AND NULL, NULL BETWEEN 0 AND 5, 3 BETWEEN 5 AND 1 FROM one
+| \N|false|\N|\N|\N|false
+OK 1 rows
+> SELECT 1 NOT BETWEEN NULL AND 5, 7 NOT BETWEEN NULL AND 5, 7 NOT BETWEEN 0 AND NULL FROM one
+| \N|true|\N
+OK 1 rows
+> SELECT 1 IN (1, NULL), 2 IN (1, NULL), NULL IN (1, 2), NULL IN (NULL), 2 IN (1, 2), 3 IN (1, 2) FROM one
+| true|\N|\N|\N|true|false
+OK 1 rows
+> SELECT 1 NOT IN (1, NULL), 2 NOT IN (1, NULL), NULL NOT IN (1, 2), 2 NOT IN (1, 2), 3 NOT IN (1, 2) FROM one
+| false|\N|\N|false|true
+OK 1 rows
+> SELECT 'a' LIKE NULL, NULL LIKE 'a', NULL LIKE NULL, 'a' NOT LIKE NULL, 'a' LIKE 'a' FROM one
+| \N|\N|\N|\N|true
+OK 1 rows
+# NULL propagates through every operator, but AND and OR can still decide
+> SELECT (NULL = 1) OR true, (NULL = 1) AND false, (NULL = 1) AND true, NOT (NULL = 1), (1 + NULL > 0) OR 2 > 1 FROM one
+| true|false|\N|\N|true
+OK 1 rows
+# WHERE keeps a row only if its condition is TRUE
+> CREATE TABLE v (id INTEGER, a INTEGER, b INTEGER, s TEXT)
+OK
+> INSERT INTO v VALUES (1, 1, 1, 'x'), (2, 1, NULL, 'y'), (3, NULL, NULL, NULL), (4, 2, 1, 'x'), (5, NULL, 3, 'z')
+OK 5
+@rowsort
+> SELECT id FROM v WHERE a = b
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM v WHERE a <> b
+| 4
+OK 1 rows
+@rowsort
+> SELECT id FROM v WHERE NOT (a = b)
+| 4
+OK 1 rows
+@rowsort
+> SELECT id FROM v WHERE a = b OR a IS NULL
+| 1
+| 3
+| 5
+OK 3 rows
+> SELECT id FROM v WHERE a = NULL
+OK 0 rows
+> SELECT id FROM v WHERE NOT (a = NULL)
+OK 0 rows
+> SELECT id FROM v WHERE a = NULL OR a <> NULL
+OK 0 rows
+@rowsort
+> SELECT id FROM v WHERE a IS NULL
+| 3
+| 5
+OK 2 rows
+@rowsort
+> SELECT id FROM v WHERE b IS NOT NULL AND a IS NOT NULL
+| 1
+| 4
+OK 2 rows
+@rowsort
+> SELECT id FROM v WHERE a IN (1, 5)
+| 1
+| 2
+OK 2 rows
+# NOT IN with a NULL in the list never says true for a value that is not in the list
+@rowsort
+> SELECT id FROM v WHERE a NOT IN (1, NULL)
+OK 0 rows
+@rowsort
+> SELECT id FROM v WHERE a NOT IN (7, 8)
+| 1
+| 2
+| 4
+OK 3 rows
+@rowsort
+> SELECT id FROM v WHERE a BETWEEN 1 AND 2
+| 1
+| 2
+| 4
+OK 3 rows
+@rowsort
+> SELECT id FROM v WHERE a NOT BETWEEN 2 AND 9
+| 1
+| 2
+OK 2 rows
+@rowsort
+> SELECT id FROM v WHERE s LIKE 'x'
+| 1
+| 4
+OK 2 rows
+@rowsort
+> SELECT id FROM v WHERE s NOT LIKE 'x'
+| 2
+| 5
+OK 2 rows
+@rowsort
+> SELECT id, a + b FROM v WHERE a + b > 1
+| 1|2
+| 4|3
+OK 2 rows
+# the unknown value is not the same as false: NOT false is true, NOT unknown is unknown
+@rowsort
+> SELECT id FROM v WHERE NOT (a = 1)
+| 4
+OK 1 rows
+@rowsort
+> SELECT id FROM v WHERE (a = 1) IS NULL
+| 3
+| 5
+OK 2 rows
+> UPDATE v SET a = 0 WHERE a = NULL
+OK 0
+> DELETE FROM v WHERE b = NULL
+OK 0
+@rowsort
+> SELECT id FROM v WHERE id > 0
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows

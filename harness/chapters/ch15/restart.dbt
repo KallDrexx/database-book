@@ -1,0 +1,39 @@
+# Ch 15: everything SQL does is persistent: tables, rows, indexes and their contents survive a graceful restart.
+> CREATE TABLE kv (k INTEGER PRIMARY KEY, v TEXT NOT NULL, n INTEGER)
+OK
+> CREATE INDEX by_n ON kv (n)
+OK
+> INSERT INTO kv VALUES (1, 'one', 10), (2, 'two', 20), (3, 'three', 20)
+OK 3
+> UPDATE kv SET n = n + 1 WHERE k = 2
+OK 1
+> DELETE FROM kv WHERE k = 3
+OK 1
+@restart
+@rowsort
+> SELECT * FROM kv
+| 1|one|10
+| 2|two|21
+OK 2 rows
+> .lookup kv by_n 21
+| <rid>|2|two|21
+OK 1 rows
+> .lookup kv kv_pk 3
+OK 0 rows
+# the restarted database still enforces what it enforced
+> INSERT INTO kv VALUES (1, 'dup', 0)
+@error constraint
+> INSERT INTO kv VALUES (9, NULL, 0)
+@error constraint
+> DROP TABLE kv
+OK
+> CREATE TABLE kv (k INTEGER)
+OK
+@restart
+> SELECT k FROM kv
+OK 0 rows
+> .table list
+| kv
+OK 1 rows
+> .index stats by_n
+@error name

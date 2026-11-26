@@ -181,8 +181,36 @@ Space: `.hash stats` and `.index stats` of a hash index print `global_depth=`, `
 `buckets = splits + 1` and `buckets <= 2^global_depth <= 4096`. Without overflow pages: `ceil(N (k + 8) / P) <= buckets <= floor(2N / c) + 1` and
 `ceil(log2(buckets)) <= global_depth <= min(12, ceil(log2(N / c)) + 3)`. Deletes change none of `buckets`, `splits`, `global_depth`.
 
+### Counting rules for SQL statements (ch 15)
+
+No new `.stats` keys. SQL goes through the same buffer pool and catalog as the meta-commands. `r` is the number of rows of your layout
+per heap page (at least `floor((P - 64) / (w + 8))` for rows of `w` encoded bytes), `pages` the number of pages the table owns, `i` the number of
+indexes of the table, `h_j` the height of index `j`. Measured after `.pool clear` and `.stats reset`, with the catalog warm (the harness runs
+`SELECT ... LIMIT 0` after each start):
+
+| Statement | `disk_reads` | `disk_writes` |
+|---|---|---|
+| `SELECT` with `LIMIT k OFFSET m`, no `ORDER BY`, the rows found at the front of the table | at most `ceil((m + k) / r) + 6`; under 1% of a 100,000-row table | 0 |
+| `SELECT ... LIMIT 0` | at most 2 | 0 |
+| `SELECT` (any `WHERE`) that reads the whole table: no `LIMIT`, or a `LIMIT` never satisfied | at most `pages` (each page read once) | 0 |
+| multi-row `INSERT` of `n` rows | at most `n * (2 + sum(h_j + 1))` | after `.pool flush`: at most `n * (2 + 1.5 i)` |
+| any statement refused by the parser or binder (`ERR syntax`, `name`, `type`), catalog warm | 0 | 0 |
+| any `INSERT`, `UPDATE` or `DELETE` that fails while running (`ERR type`, `constraint`, `capacity`) | no bound | 0; the next `.pool flush` answers `OK 0` |
+
+A `SELECT` writes no page. Chapter 15 requires only `SeqScan`, so a statement that names an indexed column may read the whole table until chapter 18 chooses an `IndexScan`.
+
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)
 ### Operator names
+
+Chapter 15 introduces these operator names; `EXPLAIN` (chapter 18) prints them. Later chapters add Sort, TopN, aggregates and joins.
+
+| Operator | Chapter | Meaning |
+|---|---|---|
+| `SeqScan` | 15 | every row of a table, in scan order |
+| `IndexScan` | 15 (concept), 18 (chosen by the planner) | rows found through an index |
+| `Filter` | 15 | keeps the rows for which a condition is true |
+| `Project` | 15 | computes the select list |
+| `Limit` | 15 | skips `OFFSET` rows, passes at most `LIMIT` rows, then stops asking its child |
 ### Indentation and annotations (`rows=<estimate>`, ch 19)
 ## `.wal stats`, `.recovery stats`, `.replication status` keys

@@ -1,0 +1,68 @@
+# Ch 15 (P.5): INSERT. Rows affected, column lists, expressions, widening, NULL fill, NOT NULL, all-or-nothing.
+> CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT NOT NULL, score REAL, note TEXT, ok BOOLEAN)
+OK
+> INSERT INTO t VALUES (1, 'ann', 2.5, 'first', true)
+OK 1
+> INSERT INTO t VALUES (2, 'bob', 3, NULL, false), (3, 'cy', -1.25, 'x', NULL), (4, 'di', NULL, '', true)
+OK 3
+@rowsort
+> SELECT * FROM t
+| 1|ann|2.5|first|true
+| 2|bob|3.0|\N|false
+| 3|cy|-1.25|x|\N
+| 4|di|\N||true
+OK 4 rows
+# a column list: the others are NULL; the list may be in any order
+> INSERT INTO t (name, id) VALUES ('ed', 5)
+OK 1
+> INSERT INTO t (score, ok, id, name) VALUES (7, false, 6, 'flo')
+OK 1
+@rowsort
+> SELECT id, name, score, note, ok FROM t WHERE id > 4
+| 5|ed|\N|\N|\N
+| 6|flo|7.0|\N|false
+OK 2 rows
+# values are expressions, evaluated left to right; INTEGER widens to REAL, never the other way
+> INSERT INTO t VALUES (3 * 3, 'g' , 1 + 2 * 3, 'a' , 1 < 2)
+OK 1
+> SELECT score, ok FROM t WHERE id = 9
+| 7.0|true
+OK 1 rows
+> INSERT INTO t VALUES (-(2 - 5) + 7, 'minus', 0 - 1, NULL, NULL)
+OK 1
+> SELECT id, score FROM t WHERE name = 'minus'
+| 10|-1.0
+OK 1 rows
+> INSERT INTO t VALUES (11, 'h', 1.5 + 1, 'it''s', true)
+OK 1
+> SELECT note FROM t WHERE id = 11
+| it's
+OK 1 rows
+> INSERT INTO t VALUES (12, 'a|b', 1, 'unterminated
+@error syntax
+# the same insert, with the characters that need escaping in an answer
+> INSERT INTO t VALUES (12, 'a|b\c', 1, 'q', true)
+OK 1
+> SELECT name FROM t WHERE id = 12
+| a\|b\\c
+OK 1 rows
+# the meta-command inserts the same table
+> .insert t 13 'meta' 0.5 NULL true
+OK <rid>
+> SELECT name, score FROM t WHERE id = 13
+| meta|0.5
+OK 1 rows
+@rowsort
+> .scan t
+| 1|ann|2.5|first|true
+| 2|bob|3.0|\N|false
+| 3|cy|-1.25|x|\N
+| 4|di|\N||true
+| 5|ed|\N|\N|\N
+| 6|flo|7.0|\N|false
+| 9|g|7.0|a|true
+| 10|minus|-1.0|\N|\N
+| 11|h|2.5|it's|true
+| 12|a\|b\\c|1.0|q|true
+| 13|meta|0.5|\N|true
+OK 11 rows

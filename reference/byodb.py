@@ -15,6 +15,7 @@ Chapter 11: extendible hashing (.hash create|insert|get|delete|stats, .index cre
 Chapter 12: SQL tokenizer (.tokens).
 Chapter 13: SQL parser (.ast).
 Chapter 14: binder (.bind).
+Chapter 15: the executor: SQL statements run (SELECT with WHERE/LIMIT/OFFSET, INSERT, UPDATE, DELETE, DDL).
 """
 import argparse
 import os
@@ -35,6 +36,7 @@ import hashidx as hashmod  # noqa: E402
 import tokenizer  # noqa: E402
 import sqlparser  # noqa: E402
 import binder  # noqa: E402
+import executor  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -73,7 +75,7 @@ class Server:
     def handle(self, line):
         """Dispatch one non-blank request line (no line terminator)."""
         if not line.startswith("."):
-            return self.syntax("not a meta-command: %s" % line[:60].replace("\n", " "))
+            return self.run_sql(line)
         name, sep, rest = line.partition(" ")
         if name == ".ping":
             if sep:
@@ -135,6 +137,25 @@ class Server:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, "OK")
         return self.syntax("unknown command: %s" % name[:60])
+
+    def run_sql(self, line):
+        """Chapter 15: a line that does not start with a dot is one SQL statement."""
+        try:
+            tree = sqlparser.parse_tree(line)
+        except tokenizer.TokenError as e:
+            return self.emit("ERR syntax: %s" % e)
+        except sqlparser.ParseError as e:
+            return self.emit("ERR syntax: %s" % sqlparser.error_message(line, e))
+        try:
+            binder.bind(tree, self.catalog, self.indexes)
+            rows, status = executor.Executor(self).execute(tree)
+        except binder.BindError as e:
+            return self.emit("ERR %s: %s" % (e.category, e.message.replace("\n", " ")))
+        except RecursionError:
+            return self.emit("ERR capacity: statement nests too deeply")
+        except (executor.ExecError, pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
+            return self.emit("ERR %s: %s" % (e.category, e.message.replace("\n", " ")))
+        self.emit(*rows, status)
 
     @staticmethod
     def decode_arg(rest):

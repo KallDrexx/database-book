@@ -1,0 +1,164 @@
+# Ch 15 (P.7): UPDATE and DELETE. Rows affected, expressions over the old row, WHERE with NULLs, indexes kept in step.
+> CREATE TABLE acct (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, bal INTEGER, rate REAL, vip BOOLEAN)
+OK
+> CREATE INDEX by_owner ON acct (owner)
+OK
+> CREATE UNIQUE INDEX by_bal ON acct (bal)
+OK
+> INSERT INTO acct VALUES (1, 'ann', 100, 0.5, false), (2, 'bob', 200, 1.5, false), (3, 'ann', 300, NULL, true), (4, 'cy', NULL, 2.0, NULL)
+OK 4
+# the number of rows matched, not the number of values that changed
+> UPDATE acct SET bal = bal + 1 WHERE owner = 'ann'
+OK 2
+> UPDATE acct SET vip = true WHERE vip = true
+OK 1
+> UPDATE acct SET bal = bal WHERE id = 2
+OK 1
+> UPDATE acct SET bal = 0 WHERE id = 99
+OK 0
+@rowsort
+> SELECT id, bal FROM acct
+| 1|101
+| 2|200
+| 3|301
+| 4|\N
+OK 4 rows
+# every expression of SET sees the row as it was before the statement
+> UPDATE acct SET id = id + 10, bal = id
+OK 4
+@rowsort
+> SELECT id, bal FROM acct
+| 11|1
+| 12|2
+| 13|3
+| 14|4
+OK 4 rows
+> UPDATE acct SET rate = bal, bal = bal WHERE id = 99
+OK 0
+> CREATE TABLE sw (a INTEGER, b INTEGER)
+OK
+> INSERT INTO sw VALUES (1, 2), (3, 4)
+OK 2
+> UPDATE sw SET a = b, b = a
+OK 2
+@rowsort
+> SELECT a, b FROM sw
+| 2|1
+| 4|3
+OK 2 rows
+# widening, NULL, and several columns at once
+> UPDATE acct SET rate = 1, owner = 'zed', vip = NULL WHERE id = 11
+OK 1
+> UPDATE acct SET rate = NULL WHERE rate > 1
+OK 2
+@rowsort
+> SELECT id, owner, rate, vip FROM acct
+| 11|zed|1.0|\N
+| 12|bob|\N|false
+| 13|ann|\N|true
+| 14|cy|\N|\N
+OK 4 rows
+# indexes follow: old entries gone, new entries found, RIDs unchanged
+> .lookup acct by_owner 'ann'
+| <rid>|13|ann|3|\N|true
+OK 1 rows
+> .lookup acct by_owner 'zed'
+| <rid>|11|zed|1|1.0|\N
+OK 1 rows
+> .lookup acct by_bal 3
+| <rid>|13|ann|3|\N|true
+OK 1 rows
+> .lookup acct by_bal 301
+OK 0 rows
+> .lookup acct acct_pk 14
+| <rid>|14|cy|4|\N|\N
+OK 1 rows
+> .lookup acct acct_pk 4
+OK 0 rows
+# NOT NULL and uniqueness are checked on the result of the whole statement, and a refused UPDATE changes nothing
+> UPDATE acct SET owner = NULL WHERE id = 14
+@error constraint
+> UPDATE acct SET bal = 1 WHERE id > 11
+@error constraint
+> UPDATE acct SET bal = 4 WHERE id = 11
+@error constraint
+> UPDATE acct SET id = 12 WHERE id = 13
+@error constraint
+> UPDATE acct SET bal = bal + 1
+OK 4
+> UPDATE acct SET bal = bal - 1
+OK 4
+> UPDATE acct SET bal = 5 - bal
+OK 4
+@rowsort
+> SELECT id, bal FROM acct
+| 11|4
+| 12|3
+| 13|2
+| 14|1
+OK 4 rows
+> UPDATE acct SET bal = NULL
+OK 4
+> UPDATE acct SET bal = NULL
+OK 4
+> .lookup acct by_bal 1
+OK 0 rows
+# binder errors
+> UPDATE acct SET nothing = 1
+@error name
+> UPDATE acct SET bal = 1, bal = 2
+@error name
+> UPDATE acct SET bal = 'x'
+@error type
+> UPDATE acct SET bal = 1.5
+@error type
+> UPDATE acct SET rate = bal
+OK 4
+> UPDATE acct SET bal = rate
+@error type
+> UPDATE acct SET vip = 1
+@error type
+> UPDATE acct SET bal = 1 WHERE bal
+@error type
+> UPDATE nowhere SET a = 1
+@error name
+# DELETE
+> DELETE FROM acct WHERE owner = 'zed'
+OK 1
+> DELETE FROM acct WHERE id = 99
+OK 0
+> DELETE FROM acct WHERE vip
+OK 1
+> DELETE FROM acct WHERE NOT vip
+OK 1
+@rowsort
+> SELECT id FROM acct
+| 14
+OK 1 rows
+> .lookup acct by_owner 'ann'
+OK 0 rows
+> .lookup acct acct_pk 14
+| <rid>|14|cy|\N|\N|\N
+OK 1 rows
+> DELETE FROM acct
+OK 1
+> SELECT id FROM acct
+OK 0 rows
+> .index stats by_owner
+| height=1
+| nodes=1
+| leaves=1
+| entries=0
+OK
+> DELETE FROM acct
+OK 0
+> DELETE FROM acct WHERE 1
+@error type
+> DELETE FROM nowhere
+@error name
+# the keys are free again
+> INSERT INTO acct VALUES (11, 'new', 1, 0.0, true)
+OK 1
+> .scan acct
+| 11|new|1|0.0|true
+OK 1 rows

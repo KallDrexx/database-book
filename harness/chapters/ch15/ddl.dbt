@@ -1,0 +1,138 @@
+# Ch 15 (P.3): CREATE/DROP TABLE and INDEX run as SQL and build the same catalog entries as .table and .index.
+> CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, score REAL, active BOOLEAN)
+OK
+> .table list
+| users
+OK 1 rows
+> .table describe users
+| id|INTEGER
+| name|TEXT
+| score|REAL
+| active|BOOLEAN
+OK 4 rows
+# the primary key made an index called users_pk, exactly as ':pk' does
+> .index stats users_pk
+| height=1
+| nodes=1
+| leaves=1
+| entries=0
+OK
+> create table USERS2 (a integer)
+OK
+# unquoted names are folded to lower case (chapter 12); a quoted name keeps its case
+> .table list
+| users
+| users2
+OK 2 rows
+> create table "MixedCase" (a integer)
+OK
+> .table list
+| MixedCase
+| users
+| users2
+OK 3 rows
+> DROP TABLE MixedCase
+@error name
+> DROP TABLE "MixedCase"
+OK
+> CREATE TABLE users (x INTEGER)
+@error name
+> CREATE TABLE users2x (a INTEGER, a TEXT)
+@error name
+> CREATE TABLE sys_x (a INTEGER)
+@error name
+# a table made by .table is a SQL table, and the other way round
+> .table create legacy k:INTEGER:pk v:TEXT
+OK
+> INSERT INTO legacy VALUES (1, 'one'), (2, 'two')
+OK 2
+> .insert legacy 3 'three'
+OK <rid>
+@rowsort
+> SELECT k, v FROM legacy
+| 1|one
+| 2|two
+| 3|three
+OK 3 rows
+> .lookup legacy legacy_pk 2
+| <rid>|2|two
+OK 1 rows
+> INSERT INTO legacy VALUES (3, 'again')
+@error constraint
+# indexes
+> CREATE INDEX by_score ON users (score)
+OK
+> CREATE UNIQUE INDEX by_name ON users (name)
+OK
+> CREATE INDEX by_active ON users (active) USING HASH
+OK
+> CREATE INDEX by_both ON users (score, name) USING BTREE
+OK
+> CREATE INDEX by_name ON users (id)
+@error name
+> CREATE INDEX nope ON users (nothing)
+@error name
+> CREATE INDEX nope ON missing (a)
+@error name
+> INSERT INTO users VALUES (1, 'ann', 2.5, true), (2, 'bob', 2.5, false)
+OK 2
+@rowsort
+> .lookup users by_score 2.5
+| <rid>|1|ann|2.5|true
+| <rid>|2|bob|2.5|false
+OK 2 rows
+> .lookup users by_name 'bob'
+| <rid>|2|bob|2.5|false
+OK 1 rows
+> .lookup users by_active false
+| <rid>|2|bob|2.5|false
+OK 1 rows
+> .lookup users by_both 2.5 'ann'
+| <rid>|1|ann|2.5|true
+OK 1 rows
+> INSERT INTO users VALUES (3, 'bob', 1.0, true)
+@error constraint
+@rowsort
+> SELECT id FROM users
+| 1
+| 2
+OK 2 rows
+# a unique index over duplicates cannot be built
+> CREATE UNIQUE INDEX by_score_u ON users (score)
+@error constraint
+> .index drop by_score_u
+@error name
+> DROP INDEX by_score
+OK
+> .lookup users by_score 2.5
+@error name
+> DROP INDEX by_score
+@error name
+> DROP INDEX users_pk
+@error constraint
+> .lookup users users_pk 1
+| <rid>|1|ann|2.5|true
+OK 1 rows
+# dropping a table drops its indexes; the names can be used again
+> DROP TABLE users
+OK
+> .index stats by_name
+@error name
+> DROP TABLE users
+@error name
+> SELECT * FROM users
+@error name
+> CREATE TABLE users (id INTEGER PRIMARY KEY)
+OK
+> CREATE TABLE other (id INTEGER PRIMARY KEY)
+OK
+> .table list
+| legacy
+| other
+| users
+| users2
+OK 4 rows
+> .table drop other
+OK
+> CREATE TABLE other (a INTEGER)
+OK
