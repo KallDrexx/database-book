@@ -1,0 +1,22 @@
+# Ch 21: the new commands, their syntax errors, and a database with nothing to recover (P.4.1, P.5).
+> .recovery stats
+| redo_records=0
+| redo_skipped=0
+| undo_records=0
+| start_lsn=0
+| torn_pages=0
+OK
+> .checkpoint
+OK
+> .checkpoint now
+@error syntax
+> .checkpoint 1
+@error syntax
+> .recovery
+@error syntax
+> .recovery status
+@error syntax
+> .recovery stats now
+@error syntax
+> .recovery STATS
+@error syntax

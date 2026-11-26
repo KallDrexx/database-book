@@ -73,9 +73,9 @@ def test_slot_commands_only_touch_their_own_page(ctx):
     """Other pages keep their exact bytes; page 0 stays a valid header."""
     db = ctx.new_db()
     ids = [int(db.send(".page alloc").detail) for _ in range(3)]
-    pat = {pid: bytes((pid * 31 + i) % 256 for i in range(4096)) for pid in (ids[0], ids[2])}
+    pat = {pid: bytes((pid * 31 + i) % 256 for i in range(4084)) for pid in (ids[0], ids[2])}    # the payload; bytes 0..11 are the prefix
     for pid, data in pat.items():
-        expect(db.send(".page write %d 0 %s" % (pid, data.hex())).ok, "write pattern")
+        expect(db.send(".page write %d 12 %s" % (pid, data.hex())).ok, "write pattern")
     hdr = db.send(".page read 0 0 20").cells()
     sl = Slots(db, ids[1])
     sl.init()
@@ -84,7 +84,7 @@ def test_slot_commands_only_touch_their_own_page(ctx):
     sl.delete(3)
     sl.compact()
     for pid, data in pat.items():
-        r = db.send(".page read %d 0 4096" % pid)
+        r = db.send(".page read %d 12 4084" % pid)
         expect(r.cells() == [[data.hex()]], "page %d changed although only page %d was used" % (pid, ids[1]))
     expect(db.send(".page read 0 0 20").cells() == hdr, "page 0 changed")
     expect(db.send(".page count").status == "OK 4", "slot commands never allocate pages")

@@ -100,13 +100,13 @@ def test_page_size_mismatch_is_refused(ctx):
     """--page-size that disagrees with the file: exit non-zero; the file is not modified."""
     db = ctx.new_db()
     db.send(".page alloc")
-    db.send(".page write 1 0 abcd")
+    db.send(".page write 1 16 abcd")
     db.stop()
     before = open(files.db_path(db), "rb").read()
     _refuses_to_start(db, ["--page-size", "2048"], "page-size mismatch")
     _expect(open(files.db_path(db), "rb").read() == before, "a refused start must not modify db.byo")
     db.start([])
-    r = db.send(".page read 1 0 2")
+    r = db.send(".page read 1 16 2")
     _expect(r.cells() == [["abcd"]], "data intact after a refused start", "| abcd", r.text())
 
 

@@ -29,8 +29,8 @@ class Model:
 
 def _verify_all(db, m, what):
     for pid, content in sorted(m.pages.items()):
-        r = db.send(".page read %d 0 %d" % (pid, m.ps))
-        _expect(r.ok and r.cells() == [[bytes(content).hex()]], "%s: page %d content" % (what, pid),
+        r = db.send(".page read %d 12 %d" % (pid, m.ps - 12))    # bytes 0..11 are the page prefix (chapter 21)
+        _expect(r.ok and r.cells() == [[bytes(content[12:]).hex()]], "%s: page %d content" % (what, pid),
                 "page %d = model" % pid, r.status)
 
 
@@ -56,16 +56,16 @@ def test_random_workload_matches_model(ctx):
         elif roll < 0.70:
             pid = rng.choice(live)
             n = rng.choice([1, 2, 7, 64, 300, ps])
-            n = min(n, ps)
-            off = rng.randint(0, ps - n)
+            n = min(n, ps - 12)
+            off = rng.randint(12, ps - n)
             data = bytes(rng.randrange(256) for _ in range(n))
             r = db.send(".page write %d %d %s" % (pid, off, data.hex()))
             _expect(r.status == "OK", "step %d: write" % step, "OK", r.status)
             m.pages[pid][off:off + n] = data
         elif roll < 0.90:
             pid = rng.choice(live)
-            n = rng.choice([1, 4, 16, 200, ps])
-            off = rng.randint(0, ps - n)
+            n = rng.choice([1, 4, 16, 200, ps - 12])
+            off = rng.randint(12, ps - n)
             r = db.send(".page read %d %d %d" % (pid, off, n))
             want = bytes(m.pages[pid][off:off + n]).hex()
             _expect(r.ok and r.cells() == [[want]], "step %d: read page %d [%d:%d]" % (step, pid, off, off + n),
@@ -107,7 +107,7 @@ def test_free_pages_are_reused_before_growth(ctx):
     db = ctx.new_db()
     ids = [int(db.send(".page alloc").detail) for _ in range(60)]
     for pid in ids:
-        db.send(".page write %d 0 %s" % (pid, ("%02x" % pid) * 40))
+        db.send(".page write %d 16 %s" % (pid, ("%02x" % pid) * 40))
         db.send(".page write %d 4056 %s" % (pid, ("%02x" % pid) * 40))
     freed = rng.sample(ids, 25)
     for pid in freed:
@@ -118,10 +118,10 @@ def test_free_pages_are_reused_before_growth(ctx):
             sorted(freed), sorted(got))
     _expect(db.send(".page count").status == "OK 61", "page count unchanged by reuse")
     for pid in got:
-        r = db.send(".page read %d 0 4096" % pid)
-        _expect(r.cells() == [["00" * 4096]], "reused page %d is all zeros" % pid)
+        r = db.send(".page read %d 12 4084" % pid)
+        _expect(r.cells() == [["00" * 4084]], "reused page %d is all zeros" % pid)
     for pid in set(ids) - set(freed):
-        r = db.send(".page read %d 0 40" % pid)
+        r = db.send(".page read %d 16 40" % pid)
         _expect(r.cells() == [[("%02x" % pid) * 40]], "live page %d disturbed" % pid)
         r = db.send(".page read %d 4056 40" % pid)
         _expect(r.cells() == [[("%02x" % pid) * 40]], "live page %d tail disturbed" % pid)

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-labelledby="t d">
+<title id="t">What redo does with one record</title>
+<desc id="d">A flowchart. Read the record's page. If its checksum fails the page is torn: a full-page image record restores it, any other record cannot be applied and recovery stops. If the checksum is valid, compare the page-LSN with the record's LSN: a page-LSN at least as large means the page already has the record and it is skipped; otherwise the record is applied and the page-LSN becomes the record's LSN.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="438.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Redo, for one record that names page p</text>
+<rect x="410" y="50" width="220" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="520" y="70" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">next record r, LSN L</text>
+<text x="520" y="85" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">from start_lsn on</text>
+<path d="M520 94 L520 120" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="410" y="120" width="220" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="520" y="140" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">read page p</text>
+<text x="520" y="155" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">from the data file</text>
+<path d="M520 164 L520 190" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="410" y="190" width="220" height="44" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="520" y="216.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">checksum valid?</text>
+<path d="M410 212 L250 212" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="330" y="204" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">no</text>
+<rect x="24" y="190" width="226" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="137" y="210" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">torn page</text>
+<text x="137" y="225" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">torn_pages + 1</text>
+<path d="M137 234 L137 262" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="24" y="262" width="226" height="44" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="137" y="288.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">is r a full-page image?</text>
+<path d="M137 306 L137 332" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="150" y="322" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">yes</text>
+<rect x="24" y="332" width="226" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="137" y="352" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">restore the image</text>
+<text x="137" y="367" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">page-LSN := L, go on</text>
+<path d="M250 284 L274 284" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="262" y="276" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">no</text>
+<rect x="274" y="262" width="118" height="44" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="333" y="282" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">stop</text>
+<text x="333" y="297" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">cannot repair</text>
+<path d="M520 234 L520 262" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="532" y="252" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">yes</text>
+<rect x="410" y="262" width="220" height="44" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="520" y="288.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page-LSN(p) at least L?</text>
+<path d="M630 284 L660 284" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="645" y="276" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">yes</text>
+<rect x="660" y="262" width="216" height="44" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="768" y="282" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">skip: p already has r</text>
+<text x="768" y="297" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">redo_skipped + 1</text>
+<path d="M520 306 L520 332" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="532" y="324" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">no</text>
+<rect x="410" y="332" width="220" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="520" y="352" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">apply r to p</text>
+<text x="520" y="367" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">page-LSN := L; redo_records + 1</text>
+<text x="24" y="408" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">A skipped record costs one page read; an applied one costs the read and, later, the write of the page.</text>
+<text x="24" y="426" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">Redo works on the data file directly: it runs before the buffer pool exists.</text>
+</svg>

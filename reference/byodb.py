@@ -19,6 +19,8 @@ Chapter 15: the executor: SQL statements run (SELECT with WHERE/LIMIT/OFFSET, IN
 Chapter 16: ORDER BY, DISTINCT, GROUP BY, aggregates, temp spill (--work-mem, .set agg).
 Chapter 17: joins (.set join nested|block|index|hash|auto).
 Chapter 20: write-ahead log (wal.py): .wal stats|dump, .page lsn, flushes, --fsync, --group-commit-us.
+Chapter 21: crash recovery (recovery.py): page prefix with page-LSN and checksum, full-page images, checkpoints
+            (.checkpoint, --checkpoint-bytes), analysis/redo/undo with CLRs, .recovery stats, fault injection flags.
 """
 import argparse
 import os
@@ -46,11 +48,12 @@ import executor  # noqa: E402
 import sortagg  # noqa: E402
 import stats as statsmod  # noqa: E402
 import wal as walmod  # noqa: E402
+import recovery as recmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
                "--concurrency", "--crash-after-page-writes", "--crash-after-wal-flushes",
-               "--torn-write-at"]
+               "--torn-write-at", "--checkpoint-bytes"]
 SWITCH_FLAGS = ["--sync-commit"]
 
 
@@ -76,6 +79,8 @@ class Server:
         self.wal = None    # chapter 20
         self.held = []     # responses wait here until the command's COMMIT record is on disk
         self.group_deadline = None
+        self.recovery_stats = {}
+        self.ckpt_bytes = 0
 
     def emit(self, *lines):
         self.held.append("".join(l + "\n" for l in lines))
@@ -114,6 +119,14 @@ class Server:
             self.dispatch(line)
         finally:
             self.finish_command()
+        self.maybe_checkpoint()
+
+    def maybe_checkpoint(self):
+        """Chapter 21: the automatic checkpoint, between commands, once enough log has been written since the last one."""
+        w = self.wal
+        if self.ckpt_bytes and w.since_ckpt >= self.ckpt_bytes and self.group_deadline is None \
+                and not self.held and not w.uncommitted:
+            recmod.checkpoint(self.pool, self.disk, w)
 
     def dispatch(self, line):
         """Dispatch one non-blank request line (no line terminator)."""
@@ -173,6 +186,17 @@ class Server:
             except (pager.PagerError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
+        if name == ".checkpoint":
+            if sep:
+                return self.syntax(".checkpoint takes no arguments")
+            recmod.checkpoint(self.pool, self.disk, self.wal)
+            return self.emit("OK")
+        if name == ".recovery":
+            if rest.strip() != "stats":
+                return self.syntax("usage: .recovery stats")
+            st = self.recovery_stats
+            return self.emit(*["| %s=%d" % (k, st[k]) for k in
+                               ("redo_records", "redo_skipped", "undo_records", "start_lsn", "torn_pages")], "OK")
         if name == ".set":
             return self.cmd_set(rest if sep else "")
         if name == ".tokens":
@@ -396,7 +420,7 @@ class Server:
             pid = self._num(args[0], "page id")
             if pid >= d.count:
                 raise pager.io_err("page %d is out of range (page count %d)" % (pid, d.count))
-            return [], "OK %d" % self.wal.page_lsn.get(pid, 0)
+            return [], "OK %d" % self.pool.page_lsn(pid)
         if sub == "read":
             arity(3)
             pid, off, n = (self._num(args[0], "page id"), self._num(args[1], "offset"),
@@ -422,7 +446,7 @@ class Server:
                 recs = recs[len(recs) - n:] if n < len(recs) else recs
             rows = []
             for lsn, typ, payload, size in recs:
-                if typ == walmod.T_COMMIT:
+                if typ in walmod.NO_PAGE:
                     page = "-"
                 else:
                     page = str(struct.unpack_from("<I", payload, 0)[0])
@@ -438,7 +462,7 @@ class Server:
             raise pager.io_err("page 0 is the file header, not a slotted page")
         if pid >= d.count:
             raise pager.io_err("page %d is out of range (page count %d)" % (pid, d.count))
-        return bytearray(self.pool.read(pid, 0, d.page_size))
+        return bytearray(self.pool.read(pid, 0, self.pool.page_size))
 
     def cmd_slot(self, rest):
         toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
@@ -461,7 +485,7 @@ class Server:
         if sub == "init":
             if pid == 0 or pid >= d.count:
                 self._slot_page(pid)             # raises the io error
-            self.pool.write(pid, 0, bytes(slotted.init_page(d.page_size)))
+            self.pool.write(pid, 0, bytes(slotted.init_page(self.pool.page_size)))
             return [], "OK"
         page = self._slot_page(pid)
         if sub == "get":
@@ -902,12 +926,26 @@ def main():
         if eviction not in ("clock", "lru"):
             raise ValueError("--eviction must be clock or lru")
         page_size = int(args.page_size) if args.page_size else None
-        disk = pager.DiskManager(data_dir, page_size)
+        def nonneg(v, name):
+            n = int(v) if v else 0
+            if n < 0:
+                raise ValueError("%s must be a non-negative integer" % name)
+            return n
+        fault = pager.Fault(nonneg(args.crash_after_page_writes, "--crash-after-page-writes"),
+                            nonneg(args.crash_after_wal_flushes, "--crash-after-wal-flushes"),
+                            nonneg(args.torn_write_at, "--torn-write-at"))
+        ckpt_bytes = nonneg(args.checkpoint_bytes, "--checkpoint-bytes") if args.checkpoint_bytes is not None \
+            else 64 * 1024 * 1024
+        disk = pager.DiskManager(data_dir, page_size, fault)
         fsync = (args.fsync or "on") != "off"
         disk.fsync = fsync
         wal = walmod.Wal(data_dir, fsync)
         records = wal.load()
-        walmod.redo(disk, records, wal)      # chapter 20: redo from the start of the retained log
+        if not records:
+            wal.lsn = wal.flushed = max(wal.lsn, disk.lsn_floor())     # numbering never goes back, whatever happened to wal/
+        wal.fault = fault
+        recovery_stats = recmod.Recovery(disk, wal).run(records)   # chapter 21: analysis, redo, undo
+        wal.flushes = 0
         disk.wal = wal
         group_us = max(0, int(args.group_commit_us)) if args.group_commit_us else 0
     except (pager.StartupError, ValueError, OSError) as e:
@@ -916,6 +954,7 @@ def main():
     srv = Server(args, sys.stdout)
     srv.disk = disk
     srv.wal, srv.group_us = wal, group_us
+    srv.recovery_stats, srv.ckpt_bytes = recovery_stats, ckpt_bytes
     srv.pool = pool = poolmod.BufferPool(disk, pool_size, eviction)
     pool.wal = wal
     srv.heap = heap.Heap(pool)
@@ -940,6 +979,8 @@ def main():
         try:
             srv.close_group()
             pool.flush()
+            wal.flush()
+            disk.set_lsn_floor(wal.lsn)
             disk.close()
             wal.retire()                     # every page is in the data file: the log is no longer needed
         finally:

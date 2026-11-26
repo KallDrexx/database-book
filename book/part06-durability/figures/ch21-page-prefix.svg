@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-labelledby="t d">
+<title id="t">The page prefix</title>
+<desc id="d">Byte layout of a page. For a page other than page 0 the first 8 bytes are the page-LSN, the next 4 bytes the checksum, and the rest is the payload that the layers above see. Page 0 keeps its 20-byte file header first; the page-LSN and checksum follow it at bytes 20 to 31.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="328.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Every page starts with a 12-byte prefix (Appendix C.3)</text>
+<text x="24" y="62" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Page n, n at least 1</text>
+<rect x="24" y="74" width="200" height="52" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+<text x="124" y="98" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page-LSN</text>
+<text x="124" y="113" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">bytes 0..7, u64 LE</text>
+<rect x="232" y="74" width="150" height="52" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="307" y="98" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">checksum</text>
+<text x="307" y="113" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">bytes 8..11, u32 LE</text>
+<rect x="390" y="74" width="486" height="52" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="633" y="98" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">payload: P - 12 bytes</text>
+<text x="633" y="113" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">what chapters 4 to 20 store; the pool hands this to the layers</text>
+<text x="24" y="168" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Page 0</text>
+<rect x="24" y="180" width="200" height="52" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="2.5"/>
+<text x="124" y="204" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">file header</text>
+<text x="124" y="219" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">bytes 0..19 (Appendix C.2)</text>
+<rect x="232" y="180" width="150" height="52" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+<text x="307" y="204" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page-LSN</text>
+<text x="307" y="219" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">bytes 20..27</text>
+<rect x="390" y="180" width="150" height="52" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="465" y="204" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">checksum</text>
+<text x="465" y="219" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">bytes 28..31</text>
+<rect x="548" y="180" width="328" height="52" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="712" y="204" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">the rest of page 0</text>
+<text x="712" y="219" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">root pointers from offset 32; yours to arrange</text>
+<text x="24" y="272" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">checksum = CRC-32 (IEEE, as zlib) of the whole page, the 4 checksum bytes counted as zero</text>
+<text x="24" y="292" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">a page that is entirely zero (never written) is valid; any other page whose stored checksum differs from the computed one is damaged</text>
+<text x="24" y="312" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">the page-LSN is the LSN of the last log record applied to the page; it is what redo compares with each record</text>
+</svg>

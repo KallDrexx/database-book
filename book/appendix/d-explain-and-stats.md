@@ -336,8 +336,8 @@ child is its outer input, its second child the inner table's scan; a statement p
 | `bytes` | total size of those records, equal to the sizes of the files in `wal/` added up |
 | `flushes` | log flushes since the process started or `.stats reset` (the `flushes` key of `.stats`) |
 
-`.wal dump [n]` prints `| <lsn>|<TYPE>|<page>|<size>` per record, oldest first (the last `n` if given), then `OK <count> rows`. `<TYPE>` is `PAGE`, `ALLOC`, `FREE` or `COMMIT`; `<page>` is the page the record names, `-` for `COMMIT`; `<size>` is the record's size in bytes.
-`.page lsn <id>` answers `OK <lsn>` (the LSN of the newest retained record naming the page, 0 if none; `ERR io` past the end of the file).
+`.wal dump [n]` prints `| <lsn>|<TYPE>|<page>|<size>` per record, oldest first (the last `n` if given), then `OK <count> rows`. `<TYPE>` is `PAGE`, `ALLOC`, `FREE` or `COMMIT` (chapter 21 adds `FPI`, `CLR`, `ABORT`, `CKPT_BEGIN`, `CKPT_END`); `<page>` is the page the record names, `-` for `COMMIT`, `ABORT`, `CKPT_BEGIN` and `CKPT_END`; `<size>` is the record's size in bytes.
+`.page lsn <id>` answers `OK <lsn>` (the page-LSN, kept in the page since chapter 21; `ERR io` past the end of the file).
 
 ### Counting rules for the log (ch 20)
 
@@ -353,5 +353,19 @@ The log's I/O is not counted in `disk_reads`, `disk_writes` or any pool counter.
 
 Segments: more than `3 MiB` of log is at least 3 files of at most 1,048,576 bytes.
 
-## `.recovery stats` and `.replication status` keys (later chapters)
+### `.recovery stats` and `.checkpoint` (ch 21)
+
+`.recovery stats` describes the recovery that ran when this process started, in five row lines in this order, then a plain `OK`; no page is read or written. A start after a graceful shutdown shows all zeros.
+
+| Key | Meaning |
+|---|---|
+| `redo_records` | records redo applied (a page that lacked them) |
+| `redo_skipped` | records redo found already in their page (page-LSN at least the record's LSN), full-page images of intact pages included |
+| `undo_records` | records undo reverted: the `CLR`s this recovery wrote |
+| `start_lsn` | where redo began: the LSN of the last complete `CKPT_BEGIN`, else of the first retained record, 0 with no log |
+| `torn_pages` | pages whose checksum failed during recovery |
+
+`.checkpoint` answers a bare `OK` after logging `CKPT_BEGIN`, writing every dirty frame, logging `CKPT_END` and deleting the older segments. `--checkpoint-bytes N` takes one by itself when N bytes of log were written since the last (0: never; default 67,108,864). The three fault flags `--crash-after-wal-flushes N`, `--crash-after-page-writes N` and `--torn-write-at N` (0: off) kill the process at the Nth log flush, the Nth page write, or half way through the Nth page write, counted from process start, recovery included.
+
+## `.replication status` keys (later chapters)
 

@@ -4,15 +4,23 @@ Files: DATA_DIR/wal/wal-<first lsn, 16 digits>.log, each at most 1 MiB (a segmen
 The files hold nothing but records. A record is  u32 body length | u32 crc32(body) | body,  with
 body = u64 lsn | u8 type | payload. The LSN of a record is a sequence number: 1 for the first record ever, then +1.
 
-Types and payloads (all little endian):
+Types and payloads (all little endian; offsets of PAGE and CLR runs are physical offsets in the page):
   PAGE   (1)  u32 page | u16 nruns | per run: u32 offset | u32 n_after | u32 n_before | after | before
-  ALLOC  (2)  u32 page | u32 page count after | u32 free-list head after
-  FREE   (3)  u32 page | u32 previous free-list head
+  ALLOC  (2)  u32 page | u32 page count after | u32 free-list head after | u8 reused (1: popped from the free list)
+  FREE   (3)  u32 page | u32 previous free-list head | the page's payload before the free (P - 12 bytes; redo makes the
+                payload the 4-byte pointer plus zeros)
   COMMIT (4)  (empty)
+Chapter 21:
+  FPI    (5)  u32 page | the whole page image as it was before the page's first change since the last checkpoint
+  CLR    (6)  u32 page | u64 undo_next | u8 inner (1 PAGE as above with no before bytes, 10 SETHDR) | inner payload
+                SETHDR: u32 page count | u32 free-list head | u32 n | n bytes that become the page's payload (zero padded)
+  ABORT  (7)  (empty) ends a statement whose undo is complete
+  CKPT_BEGIN (8)  (empty)
+  CKPT_END   (9)  u64 LSN of the matching CKPT_BEGIN
 
-Recovery (redo from the start): read every record up to the first damaged one, drop the records after the last
-COMMIT, apply the rest in order. A graceful shutdown flushes every page and retires the log (an empty segment
-named after the next LSN keeps the numbering going).
+Recovery (chapter 21, recovery.py): analysis, redo from the last complete checkpoint, undo of the unfinished
+statement with CLRs. A graceful shutdown flushes every page and retires the log (an empty segment named after
+the next LSN keeps the numbering going).
 """
 import os
 import struct
@@ -21,7 +29,12 @@ import zlib
 
 SEGMENT_MAX = 1 << 20
 T_PAGE, T_ALLOC, T_FREE, T_COMMIT = 1, 2, 3, 4
-NAMES = {T_PAGE: "PAGE", T_ALLOC: "ALLOC", T_FREE: "FREE", T_COMMIT: "COMMIT"}
+T_FPI, T_CLR, T_ABORT, T_CKPT_BEGIN, T_CKPT_END = 5, 6, 7, 8, 9
+T_SETHDR = 10          # inner operation of a CLR
+NAMES = {T_PAGE: "PAGE", T_ALLOC: "ALLOC", T_FREE: "FREE", T_COMMIT: "COMMIT", T_FPI: "FPI", T_CLR: "CLR",
+         T_ABORT: "ABORT", T_CKPT_BEGIN: "CKPT_BEGIN", T_CKPT_END: "CKPT_END"}
+NO_PAGE = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END)
+ENDS_STATEMENT = (T_COMMIT, T_ABORT)
 FRAME = struct.Struct("<II")
 BODY = struct.Struct("<QB")
 PAGE_HEAD = struct.Struct("<IH")
@@ -70,7 +83,9 @@ class Wal:
         self.nrecords = 0
         self.nbytes = 0
         self.uncommitted = False
-        self.page_lsn = {}
+        self.fpi_done = set()     # pages whose before-image is already in the log since the last checkpoint
+        self.fault = None
+        self.since_ckpt = 0       # bytes appended since the last checkpoint began
 
     # -- files ------------------------------------------------------------
     def _segments(self):
@@ -107,7 +122,7 @@ class Wal:
             pos = end
 
     def load(self):
-        """Read the retained log, cut a damaged tail and everything after the last COMMIT; return the records to redo."""
+        """Read the retained log and cut a damaged tail; return every intact record (recovery decides what to redo and undo)."""
         recs = []            # (lsn, type, payload, size)
         cuts = []            # per record: (segment name, start offset)
         segs = self._segments()
@@ -132,17 +147,6 @@ class Wal:
                 with open(self._path(name), "r+b") as fh:
                     fh.truncate(pos)
                 broken = True
-        keep = len(recs)
-        while keep and recs[keep - 1][1] != T_COMMIT:
-            keep -= 1
-        if keep < len(recs):
-            name, pos = cuts[keep]
-            with open(self._path(name), "r+b") as fh:
-                fh.truncate(pos)
-            for later in self._segments():
-                if later > name:
-                    os.unlink(self._path(later))
-            recs = recs[:keep]
         self.nrecords = len(recs)
         self.nbytes = sum(r[3] for r in recs)
         if recs:
@@ -188,6 +192,7 @@ class Wal:
         self.buf += frame
         self.nrecords += 1
         self.nbytes += len(frame)
+        self.since_ckpt += len(frame)
         return self.lsn
 
     def log_page(self, pid, runs):
@@ -197,26 +202,72 @@ class Wal:
             parts.append(after)
             parts.append(before)
         self.uncommitted = True
-        lsn = self._append(T_PAGE, b"".join(parts))
-        self.page_lsn[pid] = lsn
-        return lsn
+        return self._append(T_PAGE, b"".join(parts))
 
-    def log_alloc(self, pid, count_after, head_after):
+    def log_alloc(self, pid, count_after, head_after, reused):
         self.uncommitted = True
-        lsn = self._append(T_ALLOC, struct.pack("<III", pid, count_after, head_after))
-        self.page_lsn[pid] = lsn
-        return lsn
+        self.fpi_done.add(pid)
+        return self._append(T_ALLOC, struct.pack("<IIIB", pid, count_after, head_after, reused))
 
-    def log_free(self, pid, prev_head):
+    def log_free(self, pid, prev_head, old_payload):
         self.uncommitted = True
-        lsn = self._append(T_FREE, struct.pack("<II", pid, prev_head))
-        self.page_lsn[pid] = lsn
-        return lsn
+        self.fpi_done.add(pid)
+        return self._append(T_FREE, struct.pack("<II", pid, prev_head) + old_payload)
 
     def log_commit(self):
         lsn = self._append(T_COMMIT, b"")
         self.uncommitted = False
         return lsn
+
+    def fpi_before(self, pid, img):
+        """The first change to a page since the last checkpoint is preceded by a record holding the page as it was."""
+        if pid in self.fpi_done:
+            return
+        self.fpi_done.add(pid)
+        self.uncommitted = True
+        self._append(T_FPI, struct.pack("<I", pid) + bytes(img))
+
+    def log_clr_page(self, pid, undo_next, runs):
+        parts = [struct.pack("<IQBH", pid, undo_next, T_PAGE, len(runs))]
+        for off, after in runs:
+            parts.append(RUN_HEAD.pack(off, len(after), 0))
+            parts.append(after)
+        return self._append(T_CLR, b"".join(parts))
+
+    def log_clr_hdr(self, pid, undo_next, count, head, payload):
+        return self._append(T_CLR, struct.pack("<IQBIII", pid, undo_next, T_SETHDR, count, head, len(payload)) + payload)
+
+    def log_abort(self):
+        lsn = self._append(T_ABORT, b"")
+        self.uncommitted = False
+        return lsn
+
+    def log_ckpt_begin(self):
+        self.since_ckpt = 0
+        return self._append(T_CKPT_BEGIN, b"")
+
+    def log_ckpt_end(self, begin_lsn):
+        return self._append(T_CKPT_END, struct.pack("<Q", begin_lsn))
+
+    def truncate_before(self, lsn):
+        """Delete the segments that hold only records older than `lsn` (a segment is deleted if the next one starts at or before it)."""
+        segs = self._segments()
+        gone = [segs[i] for i in range(len(segs) - 1) if int(segs[i + 1][4:-4]) <= lsn]
+        for name in gone:
+            os.unlink(self._path(name))
+        if gone and self.fsync:
+            self._fsync_dir(self.dir)
+        if gone:
+            recs = self.read_all_flushed()
+            self.nrecords = len(recs)
+            self.nbytes = sum(r[3] for r in recs) + len(self.buf)
+
+    def read_all_flushed(self):
+        data = b""
+        for name in self._segments():
+            with open(self._path(name), "rb") as fh:
+                data += fh.read()
+        return list(self.parse(data))
 
     def flush(self):
         if not self.buf:
@@ -228,6 +279,8 @@ class Wal:
         self.buf.clear()
         self.flushes += 1
         self.flushed = self.lsn
+        if self.fault is not None:
+            self.fault.wal_flushed()
 
     def _write_all(self):
         view = memoryview(bytes(self.buf))
@@ -256,34 +309,3 @@ class Wal:
             if name != new:
                 os.unlink(self._path(name))
         self.nrecords = self.nbytes = 0
-        self.page_lsn.clear()
-
-
-def redo(disk, records, wal):
-    """Apply the records in order to the data file (not counted as I/O) and rebuild the page-LSN table."""
-    import pager
-    fd, ps = disk.fd, disk.page_size
-    count, head = disk.count, disk.free_head
-    for lsn, typ, payload, _ in records:
-        if typ == T_PAGE:
-            pid, nruns = PAGE_HEAD.unpack_from(payload, 0)
-            pos = PAGE_HEAD.size
-            for _ in range(nruns):
-                off, na, nb = RUN_HEAD.unpack_from(payload, pos)
-                pos += RUN_HEAD.size
-                os.pwrite(fd, payload[pos:pos + na], pid * ps + off)
-                pos += na + nb
-            wal.page_lsn[pid] = lsn
-        elif typ == T_ALLOC:
-            pid, count, head = struct.unpack("<III", payload)
-            os.pwrite(fd, bytes(ps), pid * ps)
-            wal.page_lsn[pid] = lsn
-        elif typ == T_FREE:
-            pid, prev = struct.unpack("<II", payload)
-            os.pwrite(fd, struct.pack("<I", prev), pid * ps)
-            head = pid
-            wal.page_lsn[pid] = lsn
-    if records:
-        os.pwrite(fd, pager.HEADER.pack(pager.MAGIC, ps, count, head), 0)
-        os.ftruncate(fd, count * ps)
-        disk.count, disk.free_head = count, head

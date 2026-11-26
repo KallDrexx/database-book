@@ -5,7 +5,7 @@ OK 1
 OK 2
 > .page alloc
 OK 3
-> .page write 2 0 ffffffffffffffff
+> .page write 2 16 ffffffffffffffff
 OK
 > .page write 2 4088 eeeeeeeeeeeeeeee
 OK
@@ -18,7 +18,7 @@ OK 4
 OK 2
 > .page count
 OK 4
-> .page read 2 0 8
+> .page read 2 16 8
 | 0000000000000000
 OK
 > .page read 2 4088 8

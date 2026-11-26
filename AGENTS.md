@@ -86,7 +86,7 @@ These decisions are fixed so the chapters build on one another and the harness c
 
 - **Files:** one data file `DATA_DIR/db.byo` plus a write-ahead log `DATA_DIR/wal/` (segment files). Temporary spill files go in `DATA_DIR/tmp/`.
 - **Pages:** fixed size, default **4096 bytes**, configurable with `--page-size` (any power of two from 1024 to 65536). Page 0 is the file header. Page IDs are unsigned 32-bit integers.
-- **Byte-exact pieces** (specified in Appendix C; the harness checks these bytes directly): the varint encoding, the 20-byte file header (magic `BYODB\0\0\1`, page size, page count, free-list head), and the 8-byte page-LSN plus 4-byte checksum at the start of every page from ch 21 on. Everything else about the on-disk format is the reader's choice, guided by the book.
+- **Byte-exact pieces** (specified in Appendix C; the harness checks these bytes directly): the varint encoding, the 20-byte file header (magic `BYODB\0\0\1`, page size, page count, free-list head), and the 8-byte page-LSN plus 4-byte checksum at the start of every page from ch 21 on (on page 0, right after the 20-byte header). Everything else about the on-disk format is the reader's choice, guided by the book.
 - **Record layout:** slotted pages; records are addressed by a **RID** = `page_id:slot`. The layout is the reader's choice within an overhead budget of 64 bytes per page and 8 bytes per slot entry (Appendix C.5).
 - **Large records:** overflow page chains for records larger than ¼ page.
 - **Buffer pool:** fixed number of frames (`--pool-size`, default 256); eviction policy chosen with `--eviction clock|lru` (default `clock`).
@@ -289,7 +289,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 21 — Crash Recovery
 - **Concept:** ARIES-lite: analysis (dirty page table, active transactions), redo (repeat history), undo with compensation log records; idempotence; fuzzy checkpoints and WAL truncation; torn pages, checksums, and full-page images; recovering from a crash during recovery.
-- **Reader builds:** The three-phase recovery manager, checkpoints (`.checkpoint` and a periodic automatic one), page checksums, full-page images after each checkpoint, and fault-injection flags the harness uses to crash at exact points: `--crash-after-page-writes N`, `--crash-after-wal-flushes N`, `--torn-write-at N`. Meta-command: `.recovery stats` (`redo_records`, `undo_records`, `start_lsn`).
+- **Reader builds:** The three-phase recovery manager, checkpoints (`.checkpoint` and a periodic automatic one), page checksums, full-page images after each checkpoint, and fault-injection flags the harness uses to crash at exact points: `--crash-after-page-writes N`, `--crash-after-wal-flushes N`, `--torn-write-at N`. Meta-command: `.recovery stats` (`redo_records`, `redo_skipped`, `undo_records`, `start_lsn`, `torn_pages`); `.checkpoint`; flag `--checkpoint-bytes N` (the automatic checkpoint).
 - **Performance focus:** Recovery time ∝ log since the last checkpoint; checkpoint frequency versus runtime I/O; full-page-image log bloat.
 - **Validation:** `--chapter 21`. Checks: hundreds of seeded crash loops (randomized workload, crash at a random injected point, restart, compare against the model of acknowledged statements); multi-row statements interrupted by a crash are entirely absent (statement atomicity via undo); torn writes are detected by checksum and repaired; crashing during recovery and recovering again gives the same result; after `.checkpoint`, `.recovery stats` `redo_records` is bounded by work done since the checkpoint; the WAL directory size stops growing across checkpoint cycles.
 
@@ -366,6 +366,7 @@ The reader supplies a launch command, such as `./target/release/byodb` or `pytho
       [--work-mem N] [--fsync on|off] [--group-commit-us N]
       [--listen PORT] [--replicate-from HOST:PORT] [--sync-commit]
       [--concurrency locking|mvcc]
+      [--checkpoint-bytes N]
       [--crash-after-page-writes N] [--crash-after-wal-flushes N] [--torn-write-at N]
 ```
 

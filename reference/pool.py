@@ -9,6 +9,8 @@ coherent with it (raw_read / raw_write / free below).
 Counters: pool_hits, pool_misses, evictions, dirty_writes. A write-back of a dirty frame counts one
 dirty_write and one disk_write. A miss counts one disk_read (through the disk manager).
 """
+import struct
+
 import pager
 import wal as walmod
 
@@ -36,10 +38,11 @@ class BufferPool:
         self.tick = 0
         self.stats_reset()
 
-    # passthroughs so the heap can treat the pool as "the disk"
+    # passthroughs so the heap can treat the pool as "the disk". Chapter 21: the layers above see a page's payload,
+    # the bytes after the 12-byte prefix; offsets they pass to read/write are payload offsets (page 0 is physical).
     @property
     def page_size(self):
-        return self.disk.page_size
+        return self.disk.usable
 
     @property
     def count(self):
@@ -51,8 +54,8 @@ class BufferPool:
     # -- replacement ---------------------------------------------------------
     def _write_back(self, f):
         if self.wal is not None:         # the WAL rule: the log reaches the disk before the page it describes
-            self.wal.flush_to(self.wal.page_lsn.get(f.pid, 0))
-        self.disk._pwrite(f.pid, 0, bytes(f.data))
+            self.wal.flush_to(pager.page_lsn_of(f.pid, f.data))
+        self.disk.write_image(f.pid, f.data)      # stamps the checksum
         f.dirty = False
         self.dirty_writes += 1
 
@@ -100,7 +103,7 @@ class BufferPool:
         else:
             i = self._find_slot()            # may raise ERR capacity: an error changes no counter
             self.misses += 1
-            f = Frame(pid, bytearray(self.disk._pread(pid, 0, self.disk.page_size)))
+            f = Frame(pid, self.disk.read_page(pid))
             self.table[pid], self.where[pid], self.slots[i] = f, i, f
         self.tick += 1
         f.pins += 1
@@ -138,27 +141,37 @@ class BufferPool:
         return n, dropped
 
     # -- the interface the heap and slot layers use (they never touch the disk manager) -------
+    def _check_usable(self, pid, off, n):
+        if pid >= self.disk.count:
+            raise pager.io_err("page %d is out of range (page count %d)" % (pid, self.disk.count))
+        if off + n > self.disk.usable:
+            raise pager.io_err("bytes %d..%d are outside a %d-byte page" % (off, off + n, self.disk.usable))
+
     def read(self, pid, off, n):
         if pid == 0:
             return self.disk.read(pid, off, n)
-        self.disk._check_range(pid, off, n)
+        self._check_usable(pid, off, n)
         f = self.pin(pid)
         try:
-            return bytes(f.data[off:off + n])
+            o = pager.PREFIX + off
+            return bytes(f.data[o:o + n])
         finally:
             self.unpin(pid)
 
     def write(self, pid, off, data):
         if pid == 0:
             raise pager.io_err("page 0 is the file header and cannot be written")
-        self.disk._check_range(pid, off, len(data))
+        self._check_usable(pid, off, len(data))
         f = self.pin(pid)
         try:
+            o = pager.PREFIX + off
             if self.wal is not None:
-                runs = walmod.diff_runs(f.data[off:off + len(data)], data, off)
+                runs = walmod.diff_runs(f.data[o:o + len(data)], data, o)
                 if runs:
-                    self.wal.log_page(pid, runs)
-            f.data[off:off + len(data)] = data
+                    self.wal.fpi_before(pid, f.data)
+                    lsn = self.wal.log_page(pid, runs)
+                    struct.pack_into("<Q", f.data, 0, lsn)      # the page-LSN lives in the page
+            f.data[o:o + len(data)] = data
         finally:
             self.unpin(pid, True)
 
@@ -172,7 +185,7 @@ class BufferPool:
         f = self.table.get(pid)
         if f is not None and f.pins:
             raise pager.io_err("page %d is pinned and cannot be freed" % pid)
-        self.disk.free(pid)              # range checks first; then forget the frame without writing it
+        self.disk.free(pid, f.data if f is not None else None)   # range checks first; then forget the frame without writing it
         if f is not None:
             i = self.where.pop(pid)
             self.slots[i] = None
@@ -183,16 +196,16 @@ class BufferPool:
         f = self.table.get(pid)
         if f is not None:
             self.disk._check_range(pid, off, n)
-            return bytes(f.data[off:off + n])
+            img = pager.stamp(pid, bytearray(f.data))      # the prefix a reader sees is always consistent
+            return bytes(img[off:off + n])
         return self.disk.read(pid, off, n)
 
     def raw_write(self, pid, off, data):
-        if self.wal is not None:
-            self.disk._check_range(pid, off, len(data))
-            if pid != 0:
-                self.wal.log_page(pid, [(off, bytes(data), b"")])
-                self.wal.flush()
-        self.disk.write(pid, off, data)          # exactly one disk write
         f = self.table.get(pid)
-        if f is not None:
-            f.data[off:off + len(data)] = data   # the frame mirrors it; its dirty bit is unchanged
+        self.disk.write(pid, off, data, base=f.data if f is not None else None)   # exactly one disk write; the frame mirrors it
+
+    def page_lsn(self, pid):
+        """The page-LSN, from the frame if the page is cached, else from the page on disk (not counted as I/O)."""
+        f = self.table.get(pid)
+        img = f.data if f is not None else self.disk.peek(pid)
+        return pager.page_lsn_of(pid, img)

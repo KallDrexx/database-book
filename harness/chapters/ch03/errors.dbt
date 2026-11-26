@@ -1,7 +1,7 @@
 # Ch 3: error classification (P.6). Syntax errors first, then range errors; state never changes.
 > .page alloc
 OK 1
-> .page write 1 0 aabbccdd
+> .page write 1 16 aabbccdd
 OK
 # --- syntax: shape of the request ---
 > .page
@@ -26,61 +26,61 @@ OK
 @error syntax
 > .page free +1
 @error syntax
-> .page write 1 0
+> .page write 1 16
 @error syntax
-> .page write 1 0 aa bb
+> .page write 1 16 aa bb
 @error syntax
-> .page write 1 0 abc
+> .page write 1 16 abc
 @error syntax
-> .page write 1 0 AB
+> .page write 1 16 AB
 @error syntax
-> .page write 1 0 zz
+> .page write 1 16 zz
 @error syntax
-> .page write 1 0 0xaa
+> .page write 1 16 0xaa
 @error syntax
 > .page write 1 -1 aa
 @error syntax
-> .page read 1 0
+> .page read 1 16
 @error syntax
-> .page read 1 0 0
+> .page read 1 16 0
 @error syntax
 > .page read 1 -1 4
 @error syntax
 > .page read one 0 4
 @error syntax
 # syntax is checked before range: the page does not exist AND the hex is odd
-> .page write 99 0 abc
+> .page write 99 16 abc
 @error syntax
 > .stats frobnicate
 @error syntax
 > .stats reset now
 @error syntax
 # --- io: well-formed but out of range ---
-> .page read 99 0 1
+> .page read 99 16 1
 @error io
-> .page read 3 0 1
+> .page read 3 16 1
 @error io
-> .page read 4294967296 0 1
+> .page read 4294967296 16 1
 @error io
-> .page read 99999999999999999999999999 0 1
+> .page read 99999999999999999999999999 16 1
 @error io
 > .page read 1 4096 1
 @error io
 > .page read 1 4095 2
 @error io
-> .page read 1 0 4097
+> .page read 1 16 4097
 @error io
 > .page read 1 99999999999999999999999999 1
 @error io
-> .page read 1 0 99999999999999999999999999
+> .page read 1 16 99999999999999999999999999
 @error io
-> .page write 99 0 aa
+> .page write 99 16 aa
 @error io
 > .page write 1 4095 aabb
 @error io
 > .page write 1 4096 aa
 @error io
-> .page write 1 0 aabbccdd
+> .page write 1 16 aabbccdd
 OK
 > .page free 99
 @error io
@@ -89,7 +89,7 @@ OK
 # --- nothing changed, and the process is still running ---
 > .page count
 OK 2
-> .page read 1 0 4
+> .page read 1 16 4
 | aabbccdd
 OK
 > .page read 1 4090 6

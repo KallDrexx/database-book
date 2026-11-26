@@ -10,3 +10,7 @@ Run the harness against it:
     python3 harness/run.py --cmd "python3 reference/byodb.py" --chapter 1
 
 It grows chapter by chapter, alongside the harness.
+
+Chapter 21 adds `recovery.py` (analysis, redo, undo with CLRs, checkpoints), the page prefix in `pager.py`
+and `pool.py` (page-LSN and CRC-32 on every page; the pool presents the payload to the layers), the new record
+types in `wal.py`, and the fault-injection flags in `byodb.py`.

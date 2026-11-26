@@ -20,13 +20,13 @@ OK
 > .page read 1 16382 2
 | abcd
 OK
-> .page write 2 0 0102
+> .page write 2 16 0102
 OK
 @restart
 > .page read 1 16382 2
 | abcd
 OK
-> .page read 2 0 2
+> .page read 2 16 2
 | 0102
 OK
 > .page read 0 12 4

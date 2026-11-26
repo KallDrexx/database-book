@@ -8,21 +8,21 @@ OK 2
 > .page count
 OK 3
 # A new page is all zeros.
-> .page read 1 0 8
+> .page read 1 16 8
 | 0000000000000000
 OK
-> .page write 1 0 deadbeef
+> .page write 1 16 deadbeef
 OK
-> .page read 1 0 8
+> .page read 1 16 8
 | deadbeef00000000
 OK
 # A write touches only the bytes it names.
-> .page write 1 2 ff
+> .page write 1 18 ff
 OK
-> .page read 1 0 4
+> .page read 1 16 4
 | deadffef
 OK
-> .page read 2 0 4
+> .page read 2 16 4
 | 00000000
 OK
 # The last bytes of a 4096-byte page.
@@ -43,8 +43,8 @@ OK
 > .page read  2   4092	4
 | 010203ee
 OK
-> .page write	1		0 77
+> .page write	1		16 77
 OK
-> .page read 1 0 1
+> .page read 1 16 1
 | 77
 OK

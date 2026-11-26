@@ -39,7 +39,8 @@ A decoder must reject a varint longer than 10 bytes, a truncated varint, a non-c
 ## C.2 File header (page 0)
 
 Page 0 of `DATA_DIR/db.byo` begins with a fixed header. Bytes after the header, up to the end
-of page 0, are yours (the catalog root pointer, for example, may go there).
+of page 0, are yours (the catalog root pointer, for example, may go there), except that from chapter 21
+bytes 20 to 31 hold the page prefix (C.3).
 
 | Offset | Size | Field | Encoding |
 |---|---|---|---|
@@ -57,25 +58,29 @@ Notes:
 - File size must equal `page count x page size` after any graceful shutdown.
 - Page IDs are unsigned 32-bit integers; page `n` lives at byte offset `n x page size`.
 - A newly created database is exactly one page: the header followed by zeros (page count 1,
-  free-list head 0). A page returned by the allocator is always all zeros.
+  free-list head 0; from chapter 21 the prefix at bytes 20 to 31 is not zero). A page returned by the allocator is all zeros (from chapter 21, apart from its prefix, C.3).
 - A file whose magic is wrong, whose page size field is invalid, whose page count is 0, or that
   is shorter than `page count x page size` must be refused. A longer file may be truncated to
   `page count x page size`.
 - How free pages link to each other (for example, the next-free page ID in the first 4 bytes of
   each free page) is your choice.
 
-## C.3 Page prefix (from chapter 21, provisional)
+## C.3 Page prefix (chapter 21)
 
-From chapter 21, every data page starts with a 12-byte prefix. Chapter 21 finalizes this
-layout:
+From chapter 21, every page carries a 12-byte prefix. For a page other than page 0 it is the first 12 bytes:
 
 | Offset | Size | Field | Encoding |
 |---|---|---|---|
-| 0 | 8 | page-LSN | unsigned 64-bit LE; LSN of the last log record applied to the page |
-| 8 | 4 | checksum | unsigned 32-bit LE; CRC-32 (IEEE 802.3, as in zlib) of the whole page with these 4 bytes treated as zero |
+| 0 | 8 | page-LSN | unsigned 64-bit LE; LSN of the last log record that changed the page (0 if none) |
+| 8 | 4 | checksum | unsigned 32-bit LE; CRC-32 (IEEE 802.3, as in zlib) of the whole page, these 4 bytes taken as zero |
 
-Chapter 20 does not use the prefix: it keeps page-LSNs in memory (C.11). Chapter 21 settles the open points: whether page 0 carries the prefix after its 20-byte header,
-the checksum of an all-zero never-written page, and the exact torn-write detection rules.
+**Page 0** keeps its 20-byte file header (C.2) first, and carries the same two fields right after it: page-LSN at bytes 20 to 27, checksum at bytes 28 to 31 (computed over the whole of page 0, the checksum bytes taken as zero). The root pointers recommended in C.6 to C.10 stay at offsets 32 and up.
+
+- A page whose bytes are **all zero** is valid and has no checksum to verify (a page the file grew by, never written).
+- Any other page is valid exactly when its stored checksum equals the computed one. The harness checks every page of `db.byo` after a graceful shutdown, and reads it directly after a crash to find pages that fail.
+- A page read into the buffer pool that fails its checksum is `ERR io`. The raw `.page read` does not check.
+- The bytes after the prefix are the page's **payload**; the layers above the buffer pool see only that (`P - 12` bytes). Bytes 0 to 11 of a page cannot be written with `.page write`.
+- A free page (C.2) keeps its next-free pointer in the first 4 bytes of its payload and zeros after it; an allocated page is zeros after its prefix.
 
 ## C.4 Value and key encodings (chapter 2)
 
@@ -91,7 +96,7 @@ Nothing about the layout of a slotted page is byte-exact. The harness checks it 
 behavior and an **overhead budget**: at most **64 bytes per page** and **8 bytes per slot-directory
 entry** (so a page of `P` bytes holds at least `floor((P - 64) / (n + 8))` records of `n` bytes).
 Chapter 4 recommends a 16-byte header and 4-byte slot entries, and chapter 21 adds the 12-byte prefix
-of C.3, so leave room for it inside the 64 bytes.
+of C.3 (which the buffer pool hides from the layers), so leave room for it inside the 64 bytes.
 
 ## C.6 Heap files (chapter 5)
 
@@ -154,3 +159,21 @@ Recommended record layout (all little endian; Figure 20.3). The CRC-32 is IEEE 8
 Payloads: `PAGE`: `u32 page`, `u16 run count`, then per run `u32 offset`, `u32 n_after`, `u32 n_before`, the after bytes, the before bytes (`n_before` is 0 when the old bytes are unknown).
 `ALLOC`: `u32 page`, `u32 page count after`, `u32 free-list head after`. `FREE`: `u32 page`, `u32 previous free-list head`. `COMMIT`: empty (a record of 17 bytes).
 Page-LSNs are kept in memory in chapter 20 (a map from page id to the LSN of the newest record naming it) and rebuilt by recovery; chapter 21 moves them into the page prefix of C.3.
+
+### Chapter 21 additions
+
+Segments and LSNs are as above. New record types (all little endian; offsets of `PAGE` and `CLR` runs are physical offsets in the page; `P` is the page size):
+
+| Type | Name | Payload |
+|---|---|---|
+| 1 | `PAGE` | as above; every run has its before-bytes (`n_before = n_after`) |
+| 2 | `ALLOC` | `u32 page`, `u32 page count after`, `u32 free-list head after`, `u8 reused` (1: the page was popped from the free list; the pointer it held is the head after) |
+| 3 | `FREE` | `u32 page`, `u32 previous free-list head`, the page's `P - 12` payload bytes before the free |
+| 4 | `COMMIT` | empty |
+| 5 | `FPI` | `u32 page`, the `P` bytes of the page before its first change since the checkpoint (a record of `P + 21` bytes) |
+| 6 | `CLR` | `u32 page`, `u64 undo_next`, `u8 inner` (1: `PAGE` runs with no before-bytes; 10: header set), the inner payload (header set: `u32 page count`, `u32 free-list head`, `u32 n`, `n` bytes that become the page's payload, zero padded) |
+| 7 | `ABORT` | empty |
+| 8 | `CKPT_BEGIN` | empty |
+| 9 | `CKPT_END` | `u64` LSN of the matching `CKPT_BEGIN` |
+
+The harness reads only the `.wal dump` view of these (type name, page, size) and, for `FPI`, that the size is at least `P`. Page 0 may also hold, at byte 64, a `u64` remembering how far the log had numbered when it was retired at a graceful shutdown, so that LSNs continue even if `wal/` is deleted (chapter 21, P.4.6); it is suggested, not checked.

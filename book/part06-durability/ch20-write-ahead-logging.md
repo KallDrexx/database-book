@@ -163,7 +163,7 @@ On startup, before the first command, the database looks at the log directory.
 
 **Read.** Read the segments in order and parse the records one after another. Stop at the first record that is **damaged**: its length runs past the end of the file, or its checksum does not match, or its LSN is not the previous one plus one. A crash that interrupted the last write leaves exactly such a tail. Truncate the file there: whatever follows is garbage, and new records will be appended after the last intact one.
 
-**Cut.** Statements have no undo yet, and a statement is only complete if its `COMMIT` is in the log. So drop every record after the **last `COMMIT`** record (truncate the log there too). Those records belong to a statement that never finished, and replaying half of it would produce exactly the partial update the log is supposed to prevent. They can only exist if the WAL rule flushed them early, because a statement that does not commit does not flush.
+**Cut.** Statements have no undo yet, and a statement is only complete if its `COMMIT` is in the log. So drop every record after the **last `COMMIT`** record (truncate the log there too). Those records belong to a statement that never finished, and replaying half of it would produce exactly the partial update the log is supposed to prevent. They can only exist if the WAL rule flushed them early, because a statement that does not commit does not flush. (Chapter 21 replaces this step: those records are undone, not dropped.)
 
 **Replay.** Apply the surviving records **in order**, to the data file directly (not through the buffer pool: no frames yet, and these writes do not count in `disk_writes`):
 
@@ -179,7 +179,7 @@ Then write the header's final page count and free-list head and make the file ex
 
 Why is that correct, whatever the data file contains? Replay starts at the **first record that is still in the log**, which is the first record written since the data file last was complete (Concept 7). Every record sets bytes to a value that the log fixes; applying them in order writes each byte of each touched page to the last value any record gave it. A page the data file already had in a newer state is overwritten with the older records' values first and the newer ones afterwards, ending in the same final bytes. That is what **idempotent** and **redo of history** mean here: replaying the whole sequence from the start gives the same result no matter how much of it had already reached the file. A crash in the middle of recovery is harmless for the same reason: replay again.
 
-A detail worth stopping at: replay rebuilds the **page-LSN table**. Each record sets its page's LSN to its own, so after recovery `.page lsn` has the value it had before the crash, for every page the retained log touches.
+A detail worth stopping at: replay rebuilds the **page-LSN table**. Each record sets its page's LSN to its own, so after recovery `.page lsn` has the value it had before the crash, for every page the retained log touches. (Chapter 21 moves the page-LSN into the page, and this table goes away.)
 
 This recovery is deliberately incomplete, and you should know how:
 
@@ -326,7 +326,7 @@ A change that does not alter any byte (a write of the bytes already there) need 
 
 `<TYPE>` is one of `PAGE`, `ALLOC`, `FREE`, `COMMIT`; `<page>` is the page the record names (for `COMMIT`, a single `-`); `<size>` is the size in bytes of the record in the log file.
 
-**`.page lsn <id>`** answers `OK <lsn>`: the page-LSN, the LSN of the newest retained record of type `PAGE`, `ALLOC` or `FREE` that names the page, or 0 if there is none (never changed, or the log was retired). Page 0 has one too. `<id>` past the end of the file is `ERR io`.
+**`.page lsn <id>`** answers `OK <lsn>`: the page-LSN, the LSN of the newest retained record of type `PAGE`, `ALLOC` or `FREE` that names the page, or 0 if there is none (never changed, or the log was retired). Page 0 has one too. (From chapter 21 the page-LSN is stored in the page, so after a graceful restart `.page lsn` is no longer 0.) `<id>` past the end of the file is `ERR io`.
 
 **`.stats`** gains the key `flushes`, printed after `temp_pages_written`; `.stats reset` zeroes it, and nothing else of the log.
 
@@ -350,7 +350,7 @@ The log of one single-row `INSERT` into a table with a primary key and a 40-byte
 Every start, before the first request, performs the three steps of Concept 8 on the log in `DATA_DIR/wal/`:
 
 1. **Read** the records in order and stop at the first damaged one (P.9).
-2. **Cut**: discard everything after the last `COMMIT`, and remove the discarded bytes from the files (so later records are appended after the last intact record, not after the garbage).
+2. **Cut**: discard everything after the last `COMMIT`, and remove the discarded bytes from the files (so later records are appended after the last intact record, not after the garbage). Chapter 21 keeps the garbage cut but replaces the cut at the last `COMMIT` by undo.
 3. **Replay** the remaining records in order against `db.byo`, and rebuild the page-LSN table. The writes of recovery are not counted in `disk_reads`, `disk_writes`, or any `.stats` counter, and `flushes` starts at 0 after recovery.
 
 After recovery, the database state is the state after the last acknowledged command, `.wal stats` shows the retained log (after a crash between commands, `records`, `bytes`, `lsn` and `flushed_lsn` are all what they were at the crash, since every record was committed and flushed), and the log is **kept**: a crash right after recovery, repeated any number of times, must give the same state and the same `.wal stats` (`records`, `bytes`, `lsn`). The file is exactly `page count x page size` bytes afterwards (Appendix C.2).
@@ -359,7 +359,7 @@ The database must also start when the log directory is missing or empty, and whe
 
 ### P.8 Graceful shutdown retires the log
 
-`.exit` and end of input: flush the log, write every dirty frame to the data file (the WAL rule is satisfied), `fsync` the data file (if `--fsync on`), and **retire the log**: delete every record, leaving no byte of log in `wal/`, only something that remembers the numbering (the book's design: an empty segment named for the next LSN). After the next start, `.wal stats` shows `records=0`, `bytes=0`, and **the same `lsn` and `flushed_lsn` as at shutdown**; the first record of the new run has LSN `lsn + 1`; `.page lsn` is 0 for every page.
+`.exit` and end of input: flush the log, write every dirty frame to the data file (the WAL rule is satisfied), `fsync` the data file (if `--fsync on`), and **retire the log**: delete every record, leaving no byte of log in `wal/`, only something that remembers the numbering (the book's design: an empty segment named for the next LSN). After the next start, `.wal stats` shows `records=0`, `bytes=0`, and **the same `lsn` and `flushed_lsn` as at shutdown**; the first record of the new run has LSN `lsn + 1`; `.page lsn` is 0 for every page (until chapter 21, which keeps it in the page, where it survives).
 
 ### P.9 Damaged tails
 
@@ -464,7 +464,7 @@ Use `--through 20` to include chapters 1 to 19. The tests are in `harness/chapte
 | `test_every_changing_statement_commits_once` | For 15 changing commands (SQL, `.table`, `.heap`, `.btree`, `.hash`, DDL): new records end in exactly one `COMMIT`, `flushed_lsn = lsn` when the reply arrives, `flushes` grew. For 12 reading commands: no record, no flush. |
 | `test_failed_statements_log_nothing` | `ERR constraint`, `type`, `name`, `syntax` and a division by zero add no record. |
 | `test_dump_arguments_and_totals` | LSNs are 1, 2, 3, ...; `.wal dump n` is the last `n`; `bytes` equals the sum of the sizes in the dump and of the files in `wal/`; every statement has a `COMMIT`; `ALLOC` records appear. |
-| `test_page_lsn_is_the_last_record_that_touched_the_page` | For every page, `.page lsn` equals the newest dump record naming it, and no page-LSN exceeds `flushed_lsn`. |
+| `test_page_lsn_is_the_last_record_that_touched_the_page` | For every page, `.page lsn` equals the newest dump record that changed it (chapter 21: an `FPI` changes nothing), and no page-LSN exceeds `flushed_lsn`. |
 | `test_the_wal_rule_forces_flushes_before_page_writes` | A 4-frame pool and one 800-row statement: dirty write-backs happen and the statement flushes more than once; `.pool flush` and reads flush nothing. |
 | `test_raw_page_write_is_logged_before_it_is_written` | `.page write` logs `PAGE` then `COMMIT`, with one `disk_write` and no `disk_read`. |
 | `test_log_volume_is_a_delta_not_a_page` | 300 single-row inserts at two page sizes: 40 to 1,024 bytes of log and 1.0 to 1.25 flushes per insert. |
@@ -472,7 +472,7 @@ Use `--through 20` to include chapters 1 to 19. The tests are in `harness/chapte
 | `test_every_acknowledged_statement_survives_kill` | 12 rounds of random statements and `kill -9`, each compared with the model, through the table and the secondary index. |
 | `test_crash_loops_with_assorted_settings` | Five configurations (page size 1,024 to 16,384; a pool of 3 to 256 frames; both policies; group commit) with crash loops. |
 | `test_redo_is_idempotent_and_the_log_survives_recovery` | Four recoveries in a row see the same log and state, and later work builds on it. |
-| `test_clean_shutdown_retires_the_log_and_keeps_the_numbering` | After a graceful restart `records=0`, `bytes=0`, `lsn` unchanged, page-LSNs 0, the next record is `lsn + 1`. |
+| `test_clean_shutdown_retires_the_log_and_keeps_the_numbering` | After a graceful restart `records=0`, `bytes=0`, `lsn` unchanged, no page-LSN above `lsn` (chapter 21: they persist in the page), the next record is `lsn + 1`. |
 | `test_log_segments` | More than 3 MiB of log: at least 3 files of at most 1,048,576 bytes whose sizes add up to `bytes`, each named after the LSN of its first record; recovery reads them all. |
 | `test_a_damaged_log_tail_is_cut_not_trusted`, `test_a_cut_commit_record_loses_exactly_that_statement` | Garbage appended to the newest segment; the last record cut by 1, 3 and 7 bytes. |
 | `test_big_statement_with_stolen_pages_commits_whole` | A 1,500-row insert and a 1,500-row update with a 4-frame pool, then `kill -9`. |

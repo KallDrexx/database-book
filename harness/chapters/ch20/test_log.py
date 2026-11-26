@@ -114,7 +114,7 @@ def test_dump_arguments_and_totals(ctx):
 
 
 def test_page_lsn_is_the_last_record_that_touched_the_page(ctx):
-    """P.4: `.page lsn <id>` is the LSN of the newest PAGE, ALLOC or FREE record naming the page (0 if none)."""
+    """P.4: `.page lsn <id>` is the LSN of the newest PAGE, ALLOC or FREE record that changed the page (0 if none; chapter 21: a full-page image changes nothing)."""
     db, log = _new(ctx, ["--pool-size", "8", "--page-size", "1024"])
     t = Table()
     t.create(db)
@@ -125,7 +125,7 @@ def test_page_lsn_is_the_last_record_that_touched_the_page(ctx):
     recs = log.dump()
     newest = {}
     for lsn, typ, page, _ in recs:
-        if page is not None:
+        if page is not None and typ != "FPI":
             newest[page] = lsn
     count = log.page_count()
     for pid in range(count):

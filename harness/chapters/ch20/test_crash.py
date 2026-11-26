@@ -91,8 +91,8 @@ def test_clean_shutdown_retires_the_log_and_keeps_the_numbering(ctx):
     expect(after["lsn"] == before["lsn"] and after["flushed_lsn"] == before["lsn"],
            "LSNs never go back: lsn and flushed_lsn continue where they stopped", before["lsn"], after)
     expect(sum(n for _, n in wal_files(db)) == 0, "no byte of log is left in wal/", 0, wal_files(db))
-    expect(all(log.page_lsn(p) == 0 for p in range(log.page_count())),
-           "the page-LSN table is rebuilt from the log, so with an empty log every page-LSN is 0", 0, "some page has an LSN")
+    expect(all(log.page_lsn(p) <= after["lsn"] for p in range(log.page_count())),
+           "since chapter 21 the page-LSN lives in the page, so it survives the retired log, and never exceeds `lsn`", "<= %d" % after["lsn"], "some page has a larger LSN")
     t.check(db, "after the clean restart", rng)
     run_batch(db, t, rng, 5)
     recs = log.dump()
@@ -191,7 +191,7 @@ def test_a_cut_commit_record_loses_exactly_that_statement(ctx):
             f.truncate(size - cut)
         db.start(flags)
         recs = Log(db).dump()
-        expect(recs[-1][1] == "COMMIT", "the log now ends at a COMMIT", "COMMIT", recs[-3:])
+        expect(recs[-1][1] in ("COMMIT", "ABORT"), "the log now ends at a statement boundary (chapter 20 cut the unfinished statement away, chapter 21 undoes it and ends with an ABORT)", "COMMIT or ABORT", recs[-3:])
         t.rows = keep
         t.check(db, "the cut statement is absent (%d bytes cut)" % cut, rng)
         t.rows[i] = (3, "cut me")
@@ -252,7 +252,7 @@ def test_meta_command_structures_survive_kill(ctx):
     for i in range(60):
         db.send(".insert m %d 'm%d'" % (i, i))
     p = int(db.send(".page alloc").detail)
-    db.send(".page write %d 10 0badf00d" % p)
+    db.send(".page write %d 20 0badf00d" % p)
     q = int(db.send(".page alloc").detail)
     db.send(".page free %d" % q)
     count = int(db.send(".page count").detail)
@@ -272,7 +272,7 @@ def test_meta_command_structures_survive_kill(ctx):
         expect(r.cells() == ([[str(hs[k])]] if k in hs else []), "hash get %d" % k, hs.get(k), r.cells())
     r = db.send(".scan m")
     expect(len(r.rows) == 60, "table m has its 60 rows", 60, len(r.rows))
-    expect(db.send(".page read %d 10 4" % p).rows == ["| 0badf00d"], "the raw page write survived", "0badf00d", "other")
+    expect(db.send(".page read %d 20 4" % p).rows == ["| 0badf00d"], "the raw page write survived", "0badf00d", "other")
     expect(int(db.send(".page count").detail) == count, "the page count is as before", count, db.send(".page count").detail)
     r = db.send(".page alloc")
     expect(int(r.detail) == q, "the freed page is the first one reused", q, r.detail)
@@ -340,7 +340,7 @@ def test_alloc_and_free_are_redone(ctx):
     db = ctx.new_db(flags)
     ids = [int(db.send(".page alloc").detail) for _ in range(8)]
     for i in ids[:4]:
-        db.send(".page write %d 0 %02x%02x" % (i, i, i))
+        db.send(".page write %d 16 %02x%02x" % (i, i, i))
     for i in (ids[1], ids[5]):
         db.send(".page free %d" % i)
     count = int(db.send(".page count").detail)
@@ -349,7 +349,7 @@ def test_alloc_and_free_are_redone(ctx):
     size = os.path.getsize(os.path.join(db.data_dir, "db.byo"))
     expect(size == count * 1024, "the file is page count x page size", count * 1024, size)
     for i in (ids[0], ids[2], ids[3]):
-        r = db.send(".page read %d 0 2" % i)
+        r = db.send(".page read %d 16 2" % i)
         expect(r.rows == ["| %02x%02x" % (i, i)], "page %d keeps its bytes" % i, "%02x%02x" % (i, i), r.rows)
     got = {int(db.send(".page alloc").detail), int(db.send(".page alloc").detail)}
     expect(got == {ids[1], ids[5]}, "the two freed pages come back before the file grows", {ids[1], ids[5]}, got)

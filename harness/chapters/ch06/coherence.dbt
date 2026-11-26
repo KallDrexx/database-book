@@ -64,13 +64,13 @@ OK 0
 OK 1
 > .pool flush
 OK 0
-> .page read 1 0 8
+> .page read 1 16 8
 | 0000000000000000
 OK
 > .pool pin 1
 OK
 > .pool unpin 1
 OK
-> .page read 1 0 8
+> .page read 1 16 8
 | 0000000000000000
 OK

@@ -42,8 +42,8 @@ def test_read_and_write_cost_one_io_each(ctx):
     ids = [int(db.send(".page alloc").detail) for _ in range(30)]
     for i in range(120):
         pid = rng.choice(ids)
-        n = rng.choice([1, 2, 100, 4096])
-        off = rng.randint(0, 4096 - n)
+        n = rng.choice([1, 2, 100, 4084])      # from chapter 21 the first 12 bytes of a page are its prefix
+        off = rng.randint(12, 4096 - n)
         if rng.random() < 0.5:
             r, rd, wr = _cost(db, ".page read %d %d %d" % (pid, off, n))
             want = (1, 0)
@@ -57,15 +57,15 @@ def test_there_is_no_cache_yet(ctx):
     """Reading the same page again costs a disk_read again; a read after a write reads the disk."""
     db = ctx.new_db()
     db.send(".page alloc")
-    db.send(".page write 1 0 abcd")
+    db.send(".page write 1 16 abcd")
     db.send(".stats reset")
     for _ in range(10):
-        db.send(".page read 1 0 2")
+        db.send(".page read 1 16 2")
     s = db.stats()
     _expect(s["disk_reads"] == 10 and s["disk_writes"] == 0, "10 reads of one page",
             "reads=10 writes=0", s)
-    db.send(".page write 1 0 ef")
-    r = db.send(".page read 1 0 2")
+    db.send(".page write 1 16 ef")
+    r = db.send(".page read 1 16 2")
     s = db.stats()
     _expect(r.cells() == [["efcd"]], "read after write sees the write", "efcd", r.text())
     _expect(s["disk_reads"] == 11 and s["disk_writes"] == 1, "write then read",

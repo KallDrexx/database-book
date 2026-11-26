@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" role="img" aria-labelledby="t d">
+<title id="t">A checkpoint, and the log it releases</title>
+<desc id="d">Three log segments. A checkpoint appends CKPT_BEGIN in segment 2, writes every dirty frame from the buffer pool to the data file, appends CKPT_END, and deletes segment 1, which holds only older records. Redo will start at CKPT_BEGIN. On the right, the first change to page 7 after CKPT_BEGIN is preceded by a full-page image; the second is not.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="918.5" height="428.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Checkpoint: begin, write the dirty pages, end, drop the old log</text>
+<rect x="24" y="70" width="260" height="64" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="154" y="100" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">segment 1</text>
+<text x="154" y="115" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">deleted: only older records</text>
+<rect x="292" y="70" width="330" height="64" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="457" y="88" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">segment 2</text>
+<rect x="630" y="70" width="266" height="64" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="763" y="88" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">segment 3 (active)</text>
+<rect x="380" y="98" width="100" height="28" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="430" y="116.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">CKPT_BEGIN</text>
+<rect x="490" y="98" width="100" height="28" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="540" y="116.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">CKPT_END</text>
+<text x="430" y="62" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">LSN 200</text>
+<text x="540" y="62" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">201</text>
+<path d="M430 138 L430 164" fill="none" stroke="#B8860B" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="444" y="158" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">redo starts here: start_lsn</text>
+<text x="24" y="196" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Between BEGIN and END</text>
+<rect x="24" y="208" width="108" height="40" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+<text x="78" y="226" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 3</text>
+<text x="78" y="241" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">dirty</text>
+<circle cx="118" cy="218" r="9" fill="#B45309"/>
+<text x="118" y="222" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#FFFFFF">D</text>
+<rect x="144" y="208" width="108" height="40" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+<text x="198" y="226" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 7</text>
+<text x="198" y="241" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">dirty</text>
+<circle cx="238" cy="218" r="9" fill="#B45309"/>
+<text x="238" y="222" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#FFFFFF">D</text>
+<rect x="264" y="208" width="108" height="40" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+<text x="318" y="226" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 9</text>
+<text x="318" y="241" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">dirty</text>
+<circle cx="358" cy="218" r="9" fill="#B45309"/>
+<text x="358" y="222" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#FFFFFF">D</text>
+<rect x="384" y="208" width="108" height="40" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+<text x="438" y="226" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 12</text>
+<text x="438" y="241" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">clean</text>
+<path d="M78 248 L78 276" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="24" y="276" width="108" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="78" y="292" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 3</text>
+<text x="78" y="307" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">on disk, current</text>
+<path d="M198 248 L198 276" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="144" y="276" width="108" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="198" y="292" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 7</text>
+<text x="198" y="307" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">on disk, current</text>
+<path d="M318 248 L318 276" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="264" y="276" width="108" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="318" y="292" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 9</text>
+<text x="318" y="307" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">on disk, current</text>
+<text x="24" y="338" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">every dirty frame is written (the WAL rule first),</text>
+<text x="24" y="356" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">then the data file is made durable</text>
+<text x="540" y="196" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">After CKPT_BEGIN</text>
+<rect x="540" y="208" width="86" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="583" y="234.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">FPI 7</text>
+<rect x="634" y="208" width="86" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="677" y="234.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE 7</text>
+<rect x="728" y="208" width="86" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="771" y="234.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE 7</text>
+<rect x="822" y="208" width="86" height="44" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="865" y="234.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">COMMIT</text>
+<text x="583" y="270" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">full image</text>
+<text x="677" y="270" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">1st change</text>
+<text x="771" y="270" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">2nd change</text>
+<text x="540" y="300" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">one image of at least a page per page per checkpoint;</text>
+<text x="540" y="318" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">it repairs a page torn by a later write (Figure 21.7).</text>
+<text x="24" y="392" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">Only then is segment 1 deleted: a crash before CKPT_END is flushed leaves the previous checkpoint in charge and the old log in place.</text>
+<text x="24" y="412" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">A checkpoint writes pages once per interval; in return recovery never looks before CKPT_BEGIN.</text>
+</svg>
