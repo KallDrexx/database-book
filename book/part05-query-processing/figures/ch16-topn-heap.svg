@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" role="img" aria-labelledby="t d">
+  <title id="t">Top-N with a heap of k rows</title>
+  <desc id="d">A stream of keys 7, 2, 9, 4, 1 with k = 3. The heap keeps the three smallest keys seen so far with the largest at the root; each new key is compared with the root and either replaces it or is dropped.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="340" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">ORDER BY x LIMIT 3: keep the 3 smallest keys seen; the root is the largest of them</text>
+  <text class="s" x="24" y="62" text-anchor="start">arrives</text>
+  <text class="s" x="110" y="62" text-anchor="start">heap after (root first)</text>
+  <text class="s" x="330" y="62" text-anchor="start">what happened</text>
+  <rect x="24" y="72" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="52.0" y="92.0" text-anchor="middle">7</text>
+  <rect x="110" y="72" width="190" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="205.0" y="92.0" text-anchor="middle">7</text>
+  <text class="" x="330" y="92" text-anchor="start">heap not full: add</text>
+  <rect x="24" y="112" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="52.0" y="132.0" text-anchor="middle">2</text>
+  <rect x="110" y="112" width="190" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="205.0" y="132.0" text-anchor="middle">7  2</text>
+  <text class="" x="330" y="132" text-anchor="start">heap not full: add</text>
+  <rect x="24" y="152" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="52.0" y="172.0" text-anchor="middle">9</text>
+  <rect x="110" y="152" width="190" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="205.0" y="172.0" text-anchor="middle">9  7  2</text>
+  <text class="" x="330" y="172" text-anchor="start">now full; root 9</text>
+  <rect x="24" y="192" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="52.0" y="212.0" text-anchor="middle">4</text>
+  <rect x="110" y="192" width="190" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="205.0" y="212.0" text-anchor="middle">7  4  2</text>
+  <text class="" x="330" y="212" text-anchor="start">4 &lt; 9: replace the root</text>
+  <rect x="24" y="232" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="52.0" y="252.0" text-anchor="middle">1</text>
+  <rect x="110" y="232" width="190" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="205.0" y="252.0" text-anchor="middle">4  2  1</text>
+  <text class="" x="330" y="252" text-anchor="start">1 &lt; 7: replace the root</text>
+  <rect x="24" y="276" width="852" height="52" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="38" y="298" text-anchor="start">Cost: one comparison with the root per row, and a heap update only when the row beats the root:</text>
+  <text class="s" x="38" y="316" text-anchor="start">O(N log k) time, memory for k rows, no temp page.</text>
+  <rect x="560" y="72" width="316" height="190" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="574" y="96" text-anchor="start">Result, in order</text>
+  <text class="m" x="574" y="118" text-anchor="start">Sort the k rows of the heap:  1  2  4</text>
+  <text class="n" x="574" y="146" text-anchor="start">If k rows do not fit in memory</text>
+  <text class="s" x="574" y="166" text-anchor="start">the operator becomes a full external</text>
+  <text class="s" x="574" y="184" text-anchor="start">sort. Rows the heap already dropped</text>
+  <text class="s" x="574" y="202" text-anchor="start">could not be in the answer, so nothing</text>
+  <text class="s" x="574" y="220" text-anchor="start">is lost.</text>
+</svg>

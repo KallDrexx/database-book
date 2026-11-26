@@ -1,0 +1,230 @@
+# Ch 16 (P.3): ORDER BY. NULL is the smallest value (first ascending, last descending); keys are compared as in chapter 15;
+# every query ends in a key that is unique, so the expected order does not depend on the scan order.
+> CREATE TABLE p (id INTEGER PRIMARY KEY, name TEXT, age INTEGER, score REAL, ok BOOLEAN)
+OK
+> INSERT INTO p VALUES (1, 'bob', 30, 2.5, true), (2, 'Ann', NULL, 1.5, false), (3, 'cy', 25, NULL, NULL), (4, 'ann', 30, 2.5, true), (5, NULL, 25, 0.5, false), (6, 'Bob', 41, -1.0, true)
+OK 6
+
+# INTEGER, ascending and descending, NULL first / last
+> SELECT id FROM p ORDER BY age, id
+| 2
+| 3
+| 5
+| 1
+| 4
+| 6
+OK 6 rows
+> SELECT id FROM p ORDER BY age DESC, id DESC
+| 6
+| 4
+| 1
+| 5
+| 3
+| 2
+OK 6 rows
+> SELECT id FROM p ORDER BY age DESC, id ASC
+| 6
+| 1
+| 4
+| 3
+| 5
+| 2
+OK 6 rows
+> select id from p order by age asc, id desc
+| 2
+| 5
+| 3
+| 4
+| 1
+| 6
+OK 6 rows
+
+# TEXT: bytes of UTF-8, so capitals come before lower case; NULL first
+> SELECT id FROM p ORDER BY name, id
+| 5
+| 2
+| 6
+| 4
+| 1
+| 3
+OK 6 rows
+> SELECT id FROM p ORDER BY name DESC, id
+| 3
+| 1
+| 4
+| 6
+| 2
+| 5
+OK 6 rows
+
+# REAL and BOOLEAN (false < true)
+> SELECT id FROM p ORDER BY score, id
+| 3
+| 6
+| 5
+| 2
+| 1
+| 4
+OK 6 rows
+> SELECT id FROM p ORDER BY ok, id
+| 3
+| 2
+| 5
+| 1
+| 4
+| 6
+OK 6 rows
+> SELECT id FROM p ORDER BY ok DESC, id
+| 1
+| 4
+| 6
+| 2
+| 5
+| 3
+OK 6 rows
+
+# an expression as a key
+> SELECT id FROM p ORDER BY -age, id
+| 2
+| 6
+| 1
+| 4
+| 3
+| 5
+OK 6 rows
+> SELECT id FROM p ORDER BY age * 2 + score, id
+| 2
+| 3
+| 5
+| 1
+| 4
+| 6
+OK 6 rows
+
+# several keys, mixed directions
+> SELECT id FROM p ORDER BY age DESC, name
+| 6
+| 4
+| 1
+| 5
+| 3
+| 2
+OK 6 rows
+> SELECT id FROM p ORDER BY ok, age DESC, id DESC
+| 3
+| 5
+| 2
+| 6
+| 4
+| 1
+OK 6 rows
+
+# an output alias is a key; a key that is not in the select list is allowed (without DISTINCT)
+> SELECT name AS n, age FROM p ORDER BY n, id
+| \N|25
+| Ann|\N
+| Bob|41
+| ann|30
+| bob|30
+| cy|25
+OK 6 rows
+> SELECT name FROM p ORDER BY age, id
+| Ann
+| cy
+| \N
+| bob
+| ann
+| Bob
+OK 6 rows
+> SELECT age + 1 AS a1 FROM p ORDER BY a1 DESC, id
+| 42
+| 31
+| 31
+| 26
+| 26
+| \N
+OK 6 rows
+
+# WHERE first, then ORDER BY, then LIMIT and OFFSET
+> SELECT id FROM p WHERE age > 25 ORDER BY score DESC, id
+| 1
+| 4
+| 6
+OK 3 rows
+> SELECT id FROM p ORDER BY id DESC LIMIT 2 OFFSET 1
+| 5
+| 4
+OK 2 rows
+> SELECT id FROM p ORDER BY age, id LIMIT 3
+| 2
+| 3
+| 5
+OK 3 rows
+> SELECT id FROM p ORDER BY age, id LIMIT 0
+OK 0 rows
+> SELECT id FROM p ORDER BY id LIMIT 5 OFFSET 10
+OK 0 rows
+> SELECT id FROM p ORDER BY id LIMIT 100 OFFSET 4
+| 5
+| 6
+OK 2 rows
+> SELECT * FROM p WHERE id <= 3 ORDER BY name DESC, id
+| 3|cy|25|\N|\N
+| 1|bob|30|2.5|true
+| 2|Ann|\N|1.5|false
+OK 3 rows
+
+# a constant key orders nothing: every row is a tie
+@rowsort
+> SELECT id FROM p ORDER BY 1
+| 1
+| 2
+| 3
+| 4
+| 5
+| 6
+OK 6 rows
+> SELECT id FROM p WHERE id > 100 ORDER BY id
+OK 0 rows
+
+# the extremes of INTEGER, TEXT edge cases, a column with NULL only
+> CREATE TABLE q (k INTEGER PRIMARY KEY, v INTEGER, w TEXT, z REAL)
+OK
+> INSERT INTO q VALUES (1, 9223372036854775807, 'abc', 1e300), (2, -9223372036854775808, 'ab', -1e300), (3, 0, '', 5e-324), (4, -1, 'z', 0.0), (5, NULL, 'é', -5e-324), (6, 1, 'Z', NULL), (7, 1, 'a', 2.0)
+OK 7
+> SELECT v FROM q ORDER BY v, k
+| \N
+| -9223372036854775808
+| -1
+| 0
+| 1
+| 1
+| 9223372036854775807
+OK 7 rows
+> SELECT v FROM q ORDER BY v DESC, k DESC
+| 9223372036854775807
+| 1
+| 1
+| 0
+| -1
+| -9223372036854775808
+| \N
+OK 7 rows
+> SELECT w FROM q ORDER BY w
+| 
+| Z
+| a
+| ab
+| abc
+| z
+| é
+OK 7 rows
+> SELECT k FROM q ORDER BY z, k
+| 6
+| 2
+| 5
+| 4
+| 3
+| 7
+| 1
+OK 7 rows

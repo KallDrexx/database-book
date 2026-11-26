@@ -1,0 +1,86 @@
+# Ch 16 (P.4, P.7, P.8): run-time errors in the new operators, SUM's exactness, and the .set meta-command.
+> CREATE TABLE p (id INTEGER PRIMARY KEY, name TEXT, age INTEGER)
+OK
+> INSERT INTO p VALUES (1, 'bob', 30), (2, 'Ann', NULL), (3, 'cy', 25)
+OK 3
+# an error in any row of a sort key, a select item, an aggregate argument or HAVING is the whole answer
+> SELECT id FROM p ORDER BY 10 / (id - 3)
+@error type
+> SELECT 10 / (id - 3) FROM p ORDER BY id
+@error type
+> SELECT DISTINCT 10 / (id - 3) FROM p
+@error type
+> SELECT age, sum(10 / (id - 3)) FROM p GROUP BY age
+@error type
+> SELECT age FROM p GROUP BY age HAVING 10 / (count(*) - 1) > 0
+@error type
+# with LIMIT 0 nothing is read, so nothing is evaluated (P.3.5)
+> SELECT id FROM p ORDER BY 10 / (id - 3) LIMIT 0
+OK 0 rows
+> SELECT id FROM p WHERE id < 3 ORDER BY 10 / (id - 3)
+| 2
+| 1
+OK 2 rows
+# ... and nothing changed
+> SELECT count(*) FROM p
+| 3
+OK 1 rows
+
+# SUM of INTEGER is the exact sum; only a result outside 64 bits is an error, whatever the order of the rows
+> CREATE TABLE big (k INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO big VALUES (1, 9223372036854775807), (2, 1), (3, -1), (4, -9223372036854775808), (5, 9223372036854775807)
+OK 5
+> SELECT sum(v) FROM big
+| 9223372036854775806
+OK 1 rows
+> SELECT sum(v) FROM big WHERE k <= 2
+@error type
+> SELECT k, sum(v) FROM big WHERE k <= 2 GROUP BY k ORDER BY k
+| 1|9223372036854775807
+| 2|1
+OK 2 rows
+> SELECT sum(v) FROM big WHERE k IN (1, 5)
+@error type
+> SELECT sum(v) FROM big WHERE k <= 2 OR k >= 4
+| 9223372036854775807
+OK 1 rows
+> SELECT min(v), max(v), count(v) FROM big
+| -9223372036854775808|9223372036854775807|5
+OK 1 rows
+> SELECT avg(v) FROM big WHERE k IN (1, 5)
+| 9.223372036854776e+18
+OK 1 rows
+
+# .set agg
+> .set agg hash
+OK
+> .set agg sort
+OK
+> SELECT sum(v) FROM big WHERE k IN (1, 5, 4)
+| 9223372036854775806
+OK 1 rows
+> .set agg auto
+OK
+> .set agg
+@error syntax
+> .set agg fast
+@error syntax
+> .set agg hash sort
+@error syntax
+> .set
+@error syntax
+> .set nothing hash
+@error syntax
+> .stats reset
+OK
+> .stats
+| disk_reads=0
+| disk_writes=0
+| pool_hits=0
+| pool_misses=0
+| evictions=0
+| dirty_writes=0
+| heap_reads=0
+| temp_pages_written=0
+OK

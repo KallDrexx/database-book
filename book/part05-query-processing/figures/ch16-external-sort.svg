@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 456" role="img" aria-labelledby="t d">
+  <title id="t">External merge sort with a budget of four pages</title>
+  <desc id="d">Twenty-four pages of input are cut into six sorted runs of four pages and written to temp files. A first merge pass with fan-in three merges them into two runs, and a final merge streams the sorted result to the client. Temp pages written: 24 in run generation and 24 in the first merge pass.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="456" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">N = 24 pages of rows, memory B = 4 pages: runs of 4 pages, merges of 3 runs</text>
+  <text class="n" x="24" y="62" text-anchor="start">1. Run generation: fill memory, sort, write a run (24 pages written)</text>
+  <rect x="24" y="74" width="120" height="56" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="84.0" y="100.0" text-anchor="middle">input</text>
+  <text class="s" x="84.0" y="117.0" text-anchor="middle">24 pages</text>
+  <rect x="184" y="74" width="120" height="56" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="244.0" y="100.0" text-anchor="middle">memory</text>
+  <text class="s" x="244.0" y="117.0" text-anchor="middle">4 pages, sorted</text>
+  <path class="ar" d="M144,102 L184,102"/>
+  <rect x="344" y="74" width="82" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="385.0" y="100.0" text-anchor="middle">run 1</text>
+  <text class="s" x="385.0" y="117.0" text-anchor="middle">4 pages</text>
+  <path class="ar" d="M304,102 L344,102"/>
+  <rect x="438" y="74" width="82" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="479.0" y="100.0" text-anchor="middle">run 2</text>
+  <text class="s" x="479.0" y="117.0" text-anchor="middle">4 pages</text>
+  <rect x="532" y="74" width="82" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="573.0" y="100.0" text-anchor="middle">run 3</text>
+  <text class="s" x="573.0" y="117.0" text-anchor="middle">4 pages</text>
+  <rect x="626" y="74" width="82" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="667.0" y="100.0" text-anchor="middle">run 4</text>
+  <text class="s" x="667.0" y="117.0" text-anchor="middle">4 pages</text>
+  <rect x="720" y="74" width="82" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="761.0" y="100.0" text-anchor="middle">run 5</text>
+  <text class="s" x="761.0" y="117.0" text-anchor="middle">4 pages</text>
+  <rect x="814" y="74" width="82" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="855.0" y="100.0" text-anchor="middle">run 6</text>
+  <text class="s" x="855.0" y="117.0" text-anchor="middle">4 pages</text>
+  <text class="s" x="344" y="150" text-anchor="start">R = ceil(N / B) = 6 runs, each sorted by itself</text>
+  <text class="n" x="24" y="184" text-anchor="start">2. Merge pass 1: fan-in B - 1 = 3 (three input pages, one output page); writes 24 pages</text>
+  <rect x="24" y="198" width="82" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="65.0" y="216.0" text-anchor="middle">run 1</text>
+  <text class="s" x="65.0" y="233.0" text-anchor="middle">4 pages</text>
+  <path class="ar" d="M65,238 L65,258"/>
+  <rect x="118" y="198" width="82" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="159.0" y="216.0" text-anchor="middle">run 2</text>
+  <text class="s" x="159.0" y="233.0" text-anchor="middle">4 pages</text>
+  <path class="ar" d="M159,238 L159,258"/>
+  <rect x="212" y="198" width="82" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="253.0" y="216.0" text-anchor="middle">run 3</text>
+  <text class="s" x="253.0" y="233.0" text-anchor="middle">4 pages</text>
+  <path class="ar" d="M253,238 L253,258"/>
+  <rect x="306" y="198" width="82" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="347.0" y="216.0" text-anchor="middle">run 4</text>
+  <text class="s" x="347.0" y="233.0" text-anchor="middle">4 pages</text>
+  <path class="ar" d="M347,238 L347,258"/>
+  <rect x="400" y="198" width="82" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="441.0" y="216.0" text-anchor="middle">run 5</text>
+  <text class="s" x="441.0" y="233.0" text-anchor="middle">4 pages</text>
+  <path class="ar" d="M441,238 L441,258"/>
+  <rect x="494" y="198" width="82" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="535.0" y="216.0" text-anchor="middle">run 6</text>
+  <text class="s" x="535.0" y="233.0" text-anchor="middle">4 pages</text>
+  <path class="ar" d="M535,238 L535,258"/>
+  <rect x="24" y="258" width="270" height="40" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="159.0" y="276.0" text-anchor="middle">merge</text>
+  <text class="s" x="159.0" y="293.0" text-anchor="middle">1 page per run + 1 output page</text>
+  <rect x="344" y="258" width="270" height="40" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="479.0" y="276.0" text-anchor="middle">merge</text>
+  <text class="s" x="479.0" y="293.0" text-anchor="middle">1 page per run + 1 output page</text>
+  <rect x="24" y="318" width="270" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="159.0" y="336.0" text-anchor="middle">run A</text>
+  <text class="s" x="159.0" y="353.0" text-anchor="middle">12 pages</text>
+  <rect x="344" y="318" width="270" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="479.0" y="336.0" text-anchor="middle">run B</text>
+  <text class="s" x="479.0" y="353.0" text-anchor="middle">12 pages</text>
+  <path class="ar" d="M159,298 L159,318"/>
+  <path class="ar" d="M479,298 L479,318"/>
+  <text class="n" x="500" y="392" text-anchor="start">3. Final merge: fan-in 2; writes 0 pages</text>
+  <rect x="159" y="410" width="320" height="30" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="319.0" y="430.0" text-anchor="middle">merge</text>
+  <path class="ar" d="M159,358 L159,410"/>
+  <path class="ar" d="M479,358 L479,410"/>
+  <rect x="660" y="410" width="270" height="30" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="n" x="795.0" y="430.0" text-anchor="middle">rows to the client, in order</text>
+  <path class="ar" d="M479,425 L660,425"/>
+  <rect x="660" y="258" width="270" height="100" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="674" y="284" text-anchor="start">Passes: m = ceil(log_{B-1} R)</text>
+  <text class="s" x="674" y="306" text-anchor="start">R = 6, B - 1 = 3: m = 2</text>
+  <text class="s" x="674" y="326" text-anchor="start">Temp pages written: N x m = 48</text>
+  <text class="s" x="674" y="346" text-anchor="start">(run generation + merge pass 1)</text>
+</svg>

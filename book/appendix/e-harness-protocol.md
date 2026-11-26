@@ -154,8 +154,10 @@ SQL statements (chapter 15) are lines that do not start with `.`. `CREATE TABLE`
 answers one `ERR` line and no row lines, and the statement changes nothing. Errors are classified `ERR syntax` (the tokenizer or parser, with `at <line>:<col>`),
 then `ERR name` and `ERR type` (the binder), then at run time `ERR type` (INTEGER overflow, division by zero, a REAL that is not finite),
 `ERR constraint` (`NOT NULL`, `PRIMARY KEY`, unique) and `ERR capacity` (an index key over a quarter page). `NOT NULL` is enforced for `.insert` and `.update` too.
-Features of later chapters (joins, `ORDER BY`, `DISTINCT`, `GROUP BY` and aggregates, `EXPLAIN`, `ANALYZE`, `VACUUM`, transactions, cursors) may answer anything
+Features of later chapters (joins, `EXPLAIN`, `ANALYZE`, `VACUUM`, transactions, cursors) may answer anything
 well-formed until their chapter. Chapter 15 gives the exact rules.
+
+From chapter 16 a `SELECT` over one table also runs `ORDER BY` (NULL smallest, ties in scan order), `DISTINCT`, `GROUP BY`, `HAVING` and the aggregates `COUNT(*)`, `COUNT`, `SUM`, `MIN`, `MAX`, `AVG`. `--work-mem N` is the budget of one sort, aggregation or `DISTINCT` in pages (default 64, at least 3); what does not fit is written to `DATA_DIR/tmp/` (deleted when the statement ends and at startup) and counted in `temp_pages_written`. `.set agg hash|sort|auto` chooses how aggregating queries find their groups: it answers `OK`, changes cost and not answers, lasts until the process exits, and any other `.set` form is `ERR syntax`. Chapter 16 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.

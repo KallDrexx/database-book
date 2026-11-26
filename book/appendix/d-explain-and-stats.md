@@ -16,7 +16,7 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 | `evictions` | ch 6 | frames that held a page and were reclaimed for another page |
 | `dirty_writes` | ch 6 | write-backs of dirty frames, by eviction, `.pool flush` or `.pool clear` (each is also a `disk_write`) |
 | `heap_reads` | ch 10 | rows fetched from the heap by `.lookup` (0 for a covering index); printed after `dirty_writes`; zeroed by `.stats reset` |
-| `temp_pages_written` | ch 16 | pages spilled to `DATA_DIR/tmp/` |
+| `temp_pages_written` | ch 16 | pages of `page_size` bytes written to `DATA_DIR/tmp/` by sorts, aggregations and `DISTINCT` (reads are not counted; temp I/O is not in `disk_reads`, `disk_writes` or any pool counter); printed after `heap_reads`; zeroed by `.stats reset` |
 | `flushes` | ch 20 | WAL flushes |
 
 (Later chapters complete this table; the above are the keys named in AGENTS.md.)
@@ -199,11 +199,29 @@ indexes of the table, `h_j` the height of index `j`. Measured after `.pool clear
 
 A `SELECT` writes no page. Chapter 15 requires only `SeqScan`, so a statement that names an indexed column may read the whole table until chapter 18 chooses an `IndexScan`.
 
+### Counting rules for sorting and aggregation (ch 16)
+
+One new `.stats` key, `temp_pages_written`. Temp files live in `DATA_DIR/tmp/` and are deleted when the statement ends. `B` is `--work-mem` (at least 3), `M = B x page_size`
+bytes of payload (8 per INTEGER or REAL, 1 per BOOLEAN, UTF-8 length per TEXT, 0 per NULL), `P` the pages of the table, `N` the pages of payload of a sort
+(its rows are the select list plus hidden sort keys; for sort aggregation the group key and aggregate argument cells), `N_in` the pages of aggregation input rows,
+`S` the pages of group state (key payload plus 8 per aggregate call). Measured after `.pool clear` and `.stats reset`, with the catalog warm:
+
+| Statement | `disk_reads` | `disk_writes` | `temp_pages_written` |
+|---|---|---|---|
+| any `ORDER BY`, `GROUP BY`, aggregate or `DISTINCT` over a table | at most `P` | 0 | see below |
+| sort with payload at most `M / 2`; top-N whose `LIMIT + OFFSET` rows have payload at most `M / 2`; hash aggregation or `DISTINCT` with total group size at most `M / 2` | at most `P` | 0 | 0 |
+| sort with payload over `2M` | at most `P` | 0 | at least `N - 2B`, at most `2N m + R + 2` with `R = ceil(2N / (B - 2))`, `m = max(1, ceil(log_{max(2,B-2)} R))` |
+| hash aggregation or `DISTINCT` with total size over `2M` | at most `P` | 0 | at least 1; at least `0.5 N_in` when `S >= 10 B` and the groups have equal row counts; at most `2 N_in L + 2 F L + 4` with `F = max(2, B - 2)`, `L = max(1, ceil(log_F (S / B)))` |
+| `ORDER BY ... LIMIT 0` | at most 2 | 0 | 0 |
+| `DISTINCT ... LIMIT k`, no `ORDER BY`, the first `r` rows holding `k` different rows | at most `ceil(r / rows per page) + 6` | 0 | 0 |
+
+No operator holds more than `2M` of payload in memory (except one row or group larger than that); the lower bounds assume a temp encoding at least as large as the payload, the upper bounds allow twice it. Sort aggregation with a group key sorts all its input, so it follows the sort rows even for few groups; hash aggregation of few groups writes nothing whatever the table's size.
+
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)
 ### Operator names
 
-Chapter 15 introduces these operator names; `EXPLAIN` (chapter 18) prints them. Later chapters add Sort, TopN, aggregates and joins.
+Chapters 15 and 16 introduce these operator names; `EXPLAIN` (chapter 18) prints them. Chapter 17 adds the joins.
 
 | Operator | Chapter | Meaning |
 |---|---|---|
@@ -212,5 +230,10 @@ Chapter 15 introduces these operator names; `EXPLAIN` (chapter 18) prints them. 
 | `Filter` | 15 | keeps the rows for which a condition is true |
 | `Project` | 15 | computes the select list |
 | `Limit` | 15 | skips `OFFSET` rows, passes at most `LIMIT` rows, then stops asking its child |
+| `Sort` | 16 | external merge sort by the `ORDER BY` keys; ties keep scan order |
+| `TopN` | 16 | the first `LIMIT + OFFSET` rows in key order, from a bounded heap |
+| `HashAggregate` | 16 | groups with a hash table that spills by partitioning |
+| `SortAggregate` | 16 | sorts by the group key, then folds consecutive equal keys |
+| `HashDistinct` | 16 | returns a row the first time it is seen; spills by partitioning |
 ### Indentation and annotations (`rows=<estimate>`, ch 19)
 ## `.wal stats`, `.recovery stats`, `.replication status` keys

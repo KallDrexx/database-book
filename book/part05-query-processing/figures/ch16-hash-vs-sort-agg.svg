@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" role="img" aria-labelledby="t d">
+  <title id="t">Hash aggregation and sort aggregation</title>
+  <desc id="d">Left: rows arrive in any order and a hash table keeps one running state per group. Right: rows are sorted by the group key, so each group is a consecutive run and only one state is alive at a time.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">SELECT g, sum(v) FROM t GROUP BY g</text>
+  <rect x="20" y="48" width="450" height="316" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="34" y="72" text-anchor="start">HashAggregate: input in any order</text>
+  <rect x="34" y="86" width="80" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="74.0" y="105.0" text-anchor="middle">(b, 5)</text>
+  <rect x="34" y="120" width="80" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="74.0" y="139.0" text-anchor="middle">(a, 1)</text>
+  <rect x="34" y="154" width="80" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="74.0" y="173.0" text-anchor="middle">(b, 2)</text>
+  <rect x="34" y="188" width="80" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="74.0" y="207.0" text-anchor="middle">(c, 7)</text>
+  <rect x="34" y="222" width="80" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="74.0" y="241.0" text-anchor="middle">(a, 4)</text>
+  <text class="s" x="34" y="270" text-anchor="start">rows of (g, v)</text>
+  <rect x="190" y="86" width="250" height="180" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="n" x="204" y="108" text-anchor="start">hash table: key -&gt; state</text>
+  <rect x="204" y="120" width="60" height="34" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="234.0" y="142.0" text-anchor="middle">a</text>
+  <rect x="270" y="120" width="160" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="350.0" y="142.0" text-anchor="middle">sum = 5</text>
+  <rect x="204" y="162" width="60" height="34" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="234.0" y="184.0" text-anchor="middle">b</text>
+  <rect x="270" y="162" width="160" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="350.0" y="184.0" text-anchor="middle">sum = 7</text>
+  <rect x="204" y="204" width="60" height="34" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="234.0" y="226.0" text-anchor="middle">c</text>
+  <rect x="270" y="204" width="160" height="34" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="350.0" y="226.0" text-anchor="middle">sum = 7</text>
+  <path class="ar" d="M114,168 L190,168"/>
+  <text class="s" x="34" y="296" text-anchor="start">Memory: one state per group (payload of the key</text>
+  <text class="s" x="34" y="314" text-anchor="start">+ 8 bytes per aggregate). The input is read once and</text>
+  <text class="s" x="34" y="332" text-anchor="start">never stored. Output order: whatever the table gives.</text>
+  <rect x="490" y="48" width="450" height="316" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="504" y="72" text-anchor="start">SortAggregate: sort by g first</text>
+  <rect x="504" y="86" width="80" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="544.0" y="105.0" text-anchor="middle">(a, 1)</text>
+  <rect x="504" y="120" width="80" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="544.0" y="139.0" text-anchor="middle">(a, 4)</text>
+  <rect x="504" y="154" width="80" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="544.0" y="173.0" text-anchor="middle">(b, 5)</text>
+  <rect x="504" y="188" width="80" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="544.0" y="207.0" text-anchor="middle">(b, 2)</text>
+  <rect x="504" y="222" width="80" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="544.0" y="241.0" text-anchor="middle">(c, 7)</text>
+  <text class="s" x="504" y="270" text-anchor="start">sorted rows</text>
+  <text class="s" x="620" y="104" text-anchor="start">group a</text>
+  <path class="ln" d="M600,90 L600,142"/>
+  <text class="s" x="620" y="172" text-anchor="start">group b</text>
+  <path class="ln" d="M600,158 L600,210"/>
+  <text class="s" x="620" y="230" text-anchor="start">group c</text>
+  <path class="ln" d="M600,226 L600,244"/>
+  <rect x="720" y="100" width="200" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="820.0" y="125.0" text-anchor="middle">a: sum = 5, emit</text>
+  <rect x="720" y="168" width="200" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="820.0" y="193.0" text-anchor="middle">b: sum = 7, emit</text>
+  <rect x="720" y="226" width="200" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="820.0" y="251.0" text-anchor="middle">c: sum = 7, emit</text>
+  <text class="s" x="504" y="296" text-anchor="start">Memory: one state; the cost is the sort of all the input.</text>
+  <text class="s" x="504" y="314" text-anchor="start">The output is ordered by g for free, which helps an</text>
+  <text class="s" x="504" y="332" text-anchor="start">ORDER BY g above it or a merge join (chapter 17).</text>
+</svg>

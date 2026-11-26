@@ -1,0 +1,129 @@
+# Ch 16 (P.4, P.5): the aggregate functions, GROUP BY and HAVING.
+> CREATE TABLE p (id INTEGER PRIMARY KEY, name TEXT, age INTEGER, score REAL, ok BOOLEAN)
+OK
+> INSERT INTO p VALUES (1, 'bob', 30, 2.5, true), (2, 'Ann', NULL, 1.5, false), (3, 'cy', 25, NULL, NULL), (4, 'ann', 30, 2.5, true), (5, NULL, 25, 0.5, false), (6, 'Bob', 41, -1.0, true)
+OK 6
+
+# one group: the whole table. COUNT(*) counts rows, COUNT(e) the non-NULL values; the others ignore NULL
+> SELECT count(*), count(age), count(name), count(score), count(ok) FROM p
+| 6|5|5|5|5
+OK 1 rows
+> SELECT sum(age), min(age), max(age), avg(age) FROM p
+| 151|25|41|30.2
+OK 1 rows
+> SELECT sum(score), min(score), max(score), avg(score) FROM p
+| 6.0|-1.0|2.5|1.2
+OK 1 rows
+> SELECT min(name), max(name), min(ok), max(ok) FROM p
+| Ann|cy|false|true
+OK 1 rows
+
+# no input rows: still one row for a query without GROUP BY
+> SELECT count(*), count(age), sum(age), min(age), max(age), avg(age) FROM p WHERE id > 100
+| 0|0|\N|\N|\N|\N
+OK 1 rows
+> SELECT sum(score), min(name), max(ok) FROM p WHERE id > 100
+| \N|\N|\N
+OK 1 rows
+# ... and none with GROUP BY
+> SELECT age, count(*) FROM p WHERE id > 100 GROUP BY age
+OK 0 rows
+# every value NULL
+> SELECT count(age), sum(age), min(age), avg(age), count(*) FROM p WHERE id = 2
+| 0|\N|\N|\N|1
+OK 1 rows
+
+# expressions inside and around aggregates
+> SELECT sum(age * 2), sum(age) + 1, count(*) * 10, max(age) - min(age), count(age + 1) FROM p
+| 302|152|60|16|5
+OK 1 rows
+> SELECT sum(age) / count(age), avg(age) * 2, -sum(age), sum(age) % 7 FROM p
+| 30|60.4|-151|4
+OK 1 rows
+# only rows that WHERE keeps are evaluated
+> SELECT sum(100 / (age - 25)) FROM p WHERE age > 25
+| 46
+OK 1 rows
+> SELECT sum(100 / (age - 25)) FROM p WHERE age >= 25
+@error type
+
+# GROUP BY: NULLs form one group; the output order is yours unless ORDER BY says otherwise
+> SELECT age, count(*) FROM p GROUP BY age ORDER BY age
+| \N|1
+| 25|2
+| 30|2
+| 41|1
+OK 4 rows
+@rowsort
+> SELECT age, count(*) FROM p GROUP BY age
+| \N|1
+| 25|2
+| 30|2
+| 41|1
+OK 4 rows
+> SELECT ok, count(*), sum(age), min(name), max(score) FROM p GROUP BY ok ORDER BY ok
+| \N|1|25|cy|\N
+| false|2|25|Ann|1.5
+| true|3|101|Bob|2.5
+OK 3 rows
+> SELECT score, count(*) FROM p GROUP BY score ORDER BY score
+| \N|1
+| -1.0|1
+| 0.5|1
+| 1.5|1
+| 2.5|2
+OK 5 rows
+> SELECT name, age, count(*) FROM p GROUP BY name, age ORDER BY name DESC, age
+| cy|25|1
+| bob|30|1
+| ann|30|1
+| Bob|41|1
+| Ann|\N|1
+| \N|25|1
+OK 6 rows
+# a group key may be an expression, used in the select list or around it
+> SELECT age / 10, count(*) FROM p GROUP BY age / 10 ORDER BY age / 10
+| \N|1
+| 2|2
+| 3|2
+| 4|1
+OK 4 rows
+> SELECT age / 10 + 1, count(*) FROM p GROUP BY age / 10 ORDER BY 1 + age / 10 DESC
+| 5|1
+| 4|2
+| 3|2
+| \N|1
+OK 4 rows
+> SELECT count(*) FROM p GROUP BY age ORDER BY count(*) DESC, age
+| 2
+| 2
+| 1
+| 1
+OK 4 rows
+> SELECT DISTINCT count(*) FROM p GROUP BY age ORDER BY count(*)
+| 1
+| 2
+OK 2 rows
+
+# HAVING keeps the groups for which it is true; it may use aggregates that the select list does not show
+> SELECT age, count(*) c FROM p GROUP BY age HAVING count(*) > 1 ORDER BY age
+| 25|2
+| 30|2
+OK 2 rows
+> SELECT age FROM p GROUP BY age HAVING sum(score) > 2 ORDER BY age
+| 30
+OK 1 rows
+> SELECT ok FROM p GROUP BY ok HAVING sum(age) = 25 AND count(*) = 2
+| false
+OK 1 rows
+> SELECT ok, sum(age) AS total FROM p GROUP BY ok ORDER BY total DESC, ok
+| true|101
+| \N|25
+| false|25
+OK 3 rows
+> SELECT age FROM p GROUP BY age HAVING count(*) > 5
+OK 0 rows
+> SELECT age, count(*) FROM p WHERE id > 1 GROUP BY age ORDER BY count(*), age LIMIT 2
+| \N|1
+| 30|1
+OK 2 rows

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="t d">
+  <title id="t">Hash aggregation that outgrows its memory</title>
+  <desc id="d">Groups that are already in the hash table keep being updated in memory. Rows of new groups that arrive when the table is full are written to partition files chosen by a hash of the key. After the input ends, memory is emptied, and each partition is aggregated by the same procedure with a different hash.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">Hybrid spilling: seen groups stay in memory, new groups go to partitions</text>
+  <rect x="24" y="60" width="120" height="60" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="84.0" y="88.0" text-anchor="middle">input rows</text>
+  <text class="s" x="84.0" y="105.0" text-anchor="middle">one pass</text>
+  <rect x="214" y="60" width="250" height="120" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+  <text class="n" x="339" y="82" text-anchor="middle">hash table (full: budget M)</text>
+  <rect x="230" y="96" width="62" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="261.0" y="116.0" text-anchor="middle">g1</text>
+  <rect x="302" y="96" width="62" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="333.0" y="116.0" text-anchor="middle">g2</text>
+  <rect x="374" y="96" width="62" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="405.0" y="116.0" text-anchor="middle">g3</text>
+  <text class="s" x="339" y="150" text-anchor="middle">row of a group in the table:</text>
+  <text class="s" x="339" y="168" text-anchor="middle">update its state, no I/O</text>
+  <path class="ar" d="M144,90 L214,90"/>
+  <text class="s" x="150" y="74" text-anchor="start">seen</text>
+  <path class="ar" d="M104,120 L104,230 L214,230"/>
+  <text class="s" x="30" y="214" text-anchor="start">new group,</text>
+  <text class="s" x="30" y="230" text-anchor="start">table full</text>
+  <rect x="214" y="206" width="86" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="257.0" y="232.0" text-anchor="middle">P0</text>
+  <text class="s" x="257.0" y="249.0" text-anchor="middle">temp file</text>
+  <rect x="310" y="206" width="86" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="353.0" y="232.0" text-anchor="middle">P1</text>
+  <text class="s" x="353.0" y="249.0" text-anchor="middle">temp file</text>
+  <rect x="406" y="206" width="86" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="449.0" y="232.0" text-anchor="middle">P2</text>
+  <text class="s" x="449.0" y="249.0" text-anchor="middle">temp file</text>
+  <text class="s" x="214" y="286" text-anchor="start">partition = hash(level, key) mod F</text>
+  <text class="s" x="214" y="304" text-anchor="start">F files, one output page each</text>
+  <rect x="560" y="60" width="376" height="120" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="574" y="84" text-anchor="start">After the input ends</text>
+  <text class="s" x="574" y="106" text-anchor="start">1. emit the groups in memory</text>
+  <text class="s" x="574" y="126" text-anchor="start">2. free the table</text>
+  <text class="s" x="574" y="146" text-anchor="start">3. for each partition: the same procedure,</text>
+  <text class="s" x="574" y="164" text-anchor="start">   with hash(level + 1, key)</text>
+  <rect x="560" y="206" width="376" height="120" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="574" y="230" text-anchor="start">Why it is correct</text>
+  <text class="s" x="574" y="250" text-anchor="start">A group is either in the table from its first row</text>
+  <text class="s" x="574" y="268" text-anchor="start">on, or it never enters the table at this level, so</text>
+  <text class="s" x="574" y="286" text-anchor="start">all of its rows are in the same partition.</text>
+  <text class="s" x="574" y="308" text-anchor="start">Temp pages written &lt;= N_in x levels.</text>
+  <rect x="24" y="350" width="912" height="36" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="38" y="373" text-anchor="start">Memory use is bounded by M plus F output pages; the input is read once from the table and once per level from the partitions.</text>
+</svg>

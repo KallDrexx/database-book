@@ -1,0 +1,94 @@
+# Ch 16 (P.6): DISTINCT. Rows are equal if every cell is equal; NULL equals NULL here (and in GROUP BY).
+> CREATE TABLE p (id INTEGER PRIMARY KEY, name TEXT, age INTEGER, score REAL, ok BOOLEAN)
+OK
+> INSERT INTO p VALUES (1, 'bob', 30, 2.5, true), (2, 'Ann', NULL, 1.5, false), (3, 'cy', 25, NULL, NULL), (4, 'ann', 30, 2.5, true), (5, NULL, 25, 0.5, false), (6, 'Bob', 41, -1.0, true)
+OK 6
+> SELECT DISTINCT age FROM p ORDER BY age
+| \N
+| 25
+| 30
+| 41
+OK 4 rows
+@rowsort
+> SELECT DISTINCT age FROM p
+| \N
+| 25
+| 30
+| 41
+OK 4 rows
+> SELECT DISTINCT age, ok FROM p ORDER BY age, ok
+| \N|false
+| 25|\N
+| 25|false
+| 30|true
+| 41|true
+OK 5 rows
+> SELECT DISTINCT ok FROM p ORDER BY ok DESC
+| true
+| false
+| \N
+OK 3 rows
+> SELECT DISTINCT age FROM p ORDER BY age DESC LIMIT 2 OFFSET 1
+| 30
+| 25
+OK 2 rows
+> SELECT DISTINCT age / 10 FROM p ORDER BY age / 10 DESC
+| 4
+| 3
+| 2
+| \N
+OK 4 rows
+> SELECT DISTINCT age / 10 AS decade FROM p ORDER BY decade
+| \N
+| 2
+| 3
+| 4
+OK 4 rows
+# text is compared byte for byte: 'ann', 'Ann' and 'Bob', 'bob' are four different values
+> SELECT DISTINCT name FROM p WHERE name LIKE '%b' ORDER BY name
+| Bob
+| bob
+OK 2 rows
+> SELECT DISTINCT name FROM p WHERE name LIKE '%n%' ORDER BY name
+| Ann
+| ann
+OK 2 rows
+> SELECT DISTINCT age FROM p WHERE id > 100
+OK 0 rows
+> SELECT DISTINCT age FROM p ORDER BY age LIMIT 0
+OK 0 rows
+
+# duplicates over all columns, including NULLs, are one row
+> CREATE TABLE d (x INTEGER, y TEXT)
+OK
+> INSERT INTO d VALUES (1, 'a'), (1, 'a'), (1, 'b'), (NULL, NULL), (NULL, NULL), (NULL, 'a'), (2, NULL), (2, NULL)
+OK 8
+@rowsort
+> SELECT DISTINCT * FROM d
+| 1|a
+| 1|b
+| \N|\N
+| \N|a
+| 2|\N
+OK 5 rows
+@rowsort
+> SELECT DISTINCT x FROM d
+| 1
+| \N
+| 2
+OK 3 rows
+> SELECT DISTINCT x, y FROM d ORDER BY y DESC, x DESC
+| 1|b
+| 1|a
+| \N|a
+| 2|\N
+| \N|\N
+OK 5 rows
+> SELECT count(*) FROM d
+| 8
+OK 1 rows
+> SELECT x, count(*), count(y) FROM d GROUP BY x ORDER BY x
+| \N|3|1
+| 1|3|3
+| 2|2|0
+OK 3 rows

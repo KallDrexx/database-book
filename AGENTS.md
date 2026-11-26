@@ -253,7 +253,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 16 — Sorting and Aggregation
 - **Concept:** In-memory sort versus external merge sort (run generation, k-way merge, number of passes); `ORDER BY`, `LIMIT` + top-N; `DISTINCT`; hash aggregation versus sort aggregation; `GROUP BY`/`HAVING`; spilling to `DATA_DIR/tmp/`.
-- **Reader builds:** Sort, TopN, HashAggregate, and SortAggregate operators, with external sorting limited by a memory budget measured in buffer pool pages (`--work-mem` pages, default 64).
+- **Reader builds:** Sort, TopN, HashAggregate, SortAggregate, and a streaming hash `DISTINCT`, with external sorting and hash spilling limited by a memory budget measured in buffer pool pages (`--work-mem` pages, default 64), a `temp_pages_written` counter, and a manual selector `.set agg hash|sort|auto` so both aggregation algorithms can be tested before the optimizer chooses.
 - **Performance focus:** I/O cost of external sort, `2N × (1 + ⌈log_{B−1}(N/B)⌉)`; top-N with a heap in O(N log k); when hash aggregation beats sort aggregation and vice versa.
 - **Validation:** `--chapter 16`. Checks: `ORDER BY` on multiple keys, mixing ASC/DESC and NULL ordering (NULLs first ascending, as documented); `--work-mem 8` sorting a table 50× larger than the budget succeeds and returns correct results; `.stats` `temp_pages_written` is within the pass-count bound; aggregates (`COUNT(*)`, `COUNT(col)` ignoring NULLs, `SUM`, `MIN`, `MAX`, `AVG` as REAL), empty-group behavior, `HAVING`; `ORDER BY ... LIMIT 10` doesn't spill.
 
@@ -402,6 +402,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 13 | `.ast <sql>` (argument escapes as for `.tokens`; one row holding the S-expression, then `OK`; errors `ERR syntax: ... at <line>:<col>`) |
 | 14 | `.bind <sql>` (argument escapes as for `.tokens`; a `SELECT` answers one row `name:TYPE` per output column then `OK`, any other statement a bare `OK`; errors `ERR name`, `ERR type`, `ERR capacity`, or the parser's `ERR syntax: ... at <line>:<col>`) |
 | 15 | none: a line that does not start with `.` is one SQL statement (`CREATE`/`DROP`, `INSERT`, `SELECT` over one table with `WHERE`/`LIMIT`, `UPDATE`, `DELETE`); `NOT NULL` is enforced everywhere rows are written |
+| 16 | `.set agg hash\|sort\|auto` (answers `OK`; any other `.set` form is `ERR syntax`); `.stats` gains `temp_pages_written`; `--work-mem` takes effect |
 | 17 | `.set join nested\|block\|index\|hash\|auto` |
 | 19 | `.stats table <t>` |
 | 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |

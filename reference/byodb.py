@@ -37,6 +37,7 @@ import tokenizer  # noqa: E402
 import sqlparser  # noqa: E402
 import binder  # noqa: E402
 import executor  # noqa: E402
+import sortagg  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -124,6 +125,8 @@ class Server:
             except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
+        if name == ".set":
+            return self.cmd_set(rest if sep else "")
         if name == ".tokens":
             return self.cmd_tokens(rest if sep else "")
         if name == ".ast":
@@ -160,6 +163,14 @@ class Server:
     @staticmethod
     def decode_arg(rest):
         return re.sub(r"\\([n\\])", lambda m: "\n" if m.group(1) == "n" else "\\", rest)
+
+    def cmd_set(self, rest):
+        """Chapter 16: `.set agg hash|sort|auto`. The setting lasts until the process exits."""
+        toks = rest.split()
+        if len(toks) == 2 and toks[0] == "agg" and toks[1] in ("hash", "sort", "auto"):
+            self.agg_mode = toks[1]
+            return self.emit("OK")
+        self.syntax("usage: .set agg hash|sort|auto")
 
     def cmd_ast(self, rest):
         text = self.decode_arg(rest)
@@ -267,6 +278,7 @@ class Server:
             self.disk.stats_reset()
             self.pool.stats_reset()
             self.indexes.heap_reads = 0
+            self.temp.reset()
             return [], "OK"
         if toks:
             raise codec.syntax("usage: .stats [reset]")
@@ -274,7 +286,8 @@ class Server:
         return (["| disk_reads=%d" % self.disk.reads, "| disk_writes=%d" % self.disk.writes,
                  "| pool_hits=%d" % p.hits, "| pool_misses=%d" % p.misses,
                  "| evictions=%d" % p.evictions, "| dirty_writes=%d" % p.dirty_writes,
-                 "| heap_reads=%d" % self.indexes.heap_reads], "OK")
+                 "| heap_reads=%d" % self.indexes.heap_reads,
+                 "| temp_pages_written=%d" % self.temp.pages_written], "OK")
 
     def cmd_page(self, rest):
         toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
@@ -756,6 +769,12 @@ def main():
     srv.btrees = btmod.Registry(pool)
     srv.hashes = hashmod.HashStore(pool)
     srv.indexes = ixmod.IndexManager(pool, srv.catalog, srv.hashes)
+    srv.temp = sortagg.TempSpace(data_dir, disk.page_size)
+    srv.agg_mode = "auto"
+    try:
+        srv.work_mem = max(3, int(args.work_mem)) if args.work_mem is not None else 64
+    except ValueError:
+        srv.work_mem = 64
     try:
         srv.run(sys.stdin.buffer)
     finally:

@@ -10,11 +10,16 @@ INSERT, UPDATE and DELETE are two-phase: the child pipeline is drained first (th
 is evaluated and every constraint is checked on the final state, and only then are heap and indexes changed.
 A statement that fails therefore changes nothing (there is no log yet).
 
-Features of later chapters (joins, ORDER BY, DISTINCT, GROUP BY and aggregates, EXPLAIN, ANALYZE, VACUUM,
-transactions, cursors) are refused with ERR syntax.
+Chapter 16 adds the blocking operators (sortagg.py): ORDER BY (Sort or TopN), DISTINCT, GROUP BY / HAVING and the
+aggregates (HashAggregate or SortAggregate). The plan of a SELECT is
+    Limit( Strip( Sort|TopN( HashDistinct( Project( Filter( Aggregate( Project( Filter( SeqScan ))))))))
+with every stage optional.
+
+Features of later chapters (joins, EXPLAIN, ANALYZE, VACUUM, transactions, cursors) are refused with ERR syntax.
 """
 import codec
 import index as ixmod
+import sortagg
 import sqlparser
 from binder import unname
 
@@ -235,8 +240,11 @@ def compile_expr(e, sc):
             res = None if s is None or p is None else like(s, p)
             return not3(res) if neg else res
         return like_
+    if h == "slot":              # chapter 16: a group key or an aggregate, already computed (a column of the group row)
+        i = e[1]
+        return lambda r: r[i]
     if h == "call":
-        raise later("aggregate functions", 16)
+        raise AssertionError("aggregate call outside an aggregating query")
     raise AssertionError("unknown node %r" % (h,))
 
 
@@ -372,30 +380,139 @@ class Executor:
             plan = Filter(plan, compile_expr(where, sc))
         return plan
 
+    # ---- SELECT -------------------------------------------------------------------------
+    @staticmethod
+    def norm(e):
+        """A comparable form of an expression: a column is its bare name (one table, so qualifiers add nothing)."""
+        if e[0] == "col":
+            return ("col", unname(e[-1]))
+        return (e[0],) + tuple(Executor.norm(x) if isinstance(x, tuple) else x for x in e[1:])
+
+    @staticmethod
+    def calls_in(e, out):
+        if e[0] == "call":
+            out.append(e)
+            return
+        for x in e[1:]:
+            if isinstance(x, tuple):
+                Executor.calls_in(x, out)
+
+    def subst(self, e, keymap, aggmap):
+        """Replace every subtree that is a group key, and every aggregate call, by a reference to its column of the group row."""
+        n = self.norm(e)
+        if n in keymap:
+            return ("slot", keymap[n])
+        if e[0] == "call":
+            return ("slot", aggmap[n])
+        return (e[0],) + tuple(self.subst(x, keymap, aggmap) if isinstance(x, tuple) else x for x in e[1:])
+
     def select(self, node):
         part = {p[0]: p for p in node[1:] if isinstance(p, tuple)}
-        if "distinct" in node[1:2]:
-            raise later("DISTINCT", 16)
-        if "group-by" in part or "having" in part:
-            raise later("GROUP BY", 16)
-        if "order-by" in part:
-            raise later("ORDER BY", 16)
+        distinct = "distinct" in node[1:2]
         srcs = part["from"][1:]
         if len(srcs) != 1 or srcs[0][0] == "join":
             raise later("joins", 17)
         t, sc = self.source(srcs[0])
-        exprs = []
+        srv = self.srv
+        space, B = srv.temp, srv.work_mem
+        # the select list: * expands to column references; an alias names its item
+        items, aliases = [], {}
         for it in part["items"][1:]:
             if it[0] == "star":
-                for i in range(len(t.cols)):
+                for _n, (cname, _ty) in zip(range(len(t.cols)), t.cols):
                     if len(it) == 1 or unname(it[1]) == sc.rv:
-                        exprs.append(lambda r, i=i: r[i])
-                continue
-            exprs.append(compile_expr(it[1] if it[0] == "as" else it, sc))
-        plan = Project(self.scan_plan(t, sc, self.where_of(node)), exprs)
-        if "limit" in part:
-            plan = Limit(plan, int(part["limit"][1]), int(part["offset"][1]) if "offset" in part else 0)
-        rows = drain(plan)
+                        items.append(("col", cname))
+            elif it[0] == "as":
+                aliases.setdefault(unname(it[2]), it[1])
+                items.append(it[1])
+            else:
+                items.append(it)
+        orders = []                                    # (expression after alias substitution, descending)
+        for d, e in part.get("order-by", ("order-by",))[1:]:
+            if e[0] == "col" and len(e) == 2 and unname(e[1]) in aliases:
+                e = aliases[unname(e[1])]
+            orders.append((e, d == "desc"))
+        group = list(part.get("group-by", ("group-by",))[1:])
+        having = part["having"][1] if "having" in part else None
+        calls = []
+        for e in items + [x for x, _d in orders] + ([having] if having else []):
+            self.calls_in(e, calls)
+        aggregating = bool(group or calls)
+        plan = self.scan_plan(t, sc, self.where_of(node))
+        if aggregating:
+            keymap = {}
+            for g in group:
+                keymap.setdefault(self.norm(g), len(keymap))
+            aggmap, aggs, argfns = {}, [], []
+            nk = len(keymap)
+            for c in calls:
+                n = self.norm(c)
+                if n in aggmap:
+                    continue
+                f = unname(c[1])
+                if c[2] == "*":
+                    fn, col = "count*", None
+                else:
+                    fn = f
+                    col = nk + len(argfns)
+                    argfns.append(compile_expr(c[2], sc))
+                aggmap[n] = nk + len(aggs)
+                aggs.append((fn, col))
+            seen = set()
+            infns = []
+            for g in group:
+                n = self.norm(g)
+                if n not in seen:
+                    seen.add(n)
+                    infns.append(compile_expr(g, sc))
+            plan = Project(plan, infns + argfns)
+            mode = srv.agg_mode
+            if mode == "sort":
+                plan = sortagg.SortAggregate(plan, nk, aggs, space, B)
+            else:
+                plan = sortagg.HashAggregate(plan, nk, aggs, space, B)
+            # after aggregation every expression is over the group row: [keys..., aggregate results...]
+            sub = lambda e: self.subst(e, keymap, aggmap)
+            empty = Scope()
+            if having is not None:
+                plan = Filter(plan, compile_expr(sub(having), empty))
+            items_c = [sub(e) for e in items]
+            orders = [(sub(e), d) for e, d in orders]
+            scope = empty
+        else:
+            items_c, scope = items, sc
+        # sort keys: the select-list column with the same expression, else a hidden column after the items
+        ncols = len(items_c)
+        item_norm = {}
+        for i, e in enumerate(items_c):
+            item_norm.setdefault(self.norm(e) if e[0] != "slot" else e, i)
+        hidden, spec = [], []
+        for e, d in orders:
+            n = self.norm(e) if e[0] != "slot" else e
+            if n in item_norm:
+                spec.append((item_norm[n], d))
+            else:
+                hidden.append(e)
+                item_norm[n] = ncols + len(hidden) - 1
+                spec.append((item_norm[n], d))
+        plan = Project(plan, [compile_expr(e, scope) for e in items_c + hidden])
+        if distinct:
+            plan = sortagg.HashDistinct(plan, space, B)
+        limit = int(part["limit"][1]) if "limit" in part else None
+        offset = int(part["offset"][1]) if "offset" in part else 0
+        if spec:
+            if limit is not None:
+                plan = sortagg.TopN(plan, spec, limit + offset, space, B)
+            else:
+                plan = sortagg.Sort(plan, spec, space, B)
+            if hidden:
+                plan = sortagg.Strip(plan, ncols)
+        if limit is not None:
+            plan = Limit(plan, limit, offset)
+        try:
+            rows = drain(plan)
+        except sortagg.AggError as e:
+            raise type_err(str(e))
         return [self.fmt_row(r[1]) for r in rows], "OK %d rows" % len(rows)
 
     @staticmethod

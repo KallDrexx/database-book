@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="t d">
+  <title id="t">Sort keys as bytes</title>
+  <desc id="d">A table of example values with their key-part bytes for ascending and descending order. NULL is tag 00 and sorts first ascending; a descending key part has every byte inverted, so NULL is ff and sorts last, and the arrival number is appended to break ties.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="900" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">One sort key per row: key parts joined, descending parts inverted, arrival number last</text>
+  <rect x="24" y="56" width="150" height="28" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="99.0" y="75.0" text-anchor="middle">value</text>
+  <rect x="180" y="56" width="250" height="28" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="305.0" y="75.0" text-anchor="middle">ascending part</text>
+  <rect x="440" y="56" width="440" height="28" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="660.0" y="75.0" text-anchor="middle">descending part (every byte inverted)</text>
+  <rect x="24" y="92" width="150" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="99.0" y="112.0" text-anchor="middle">NULL</text>
+  <rect x="180" y="92" width="250" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="305.0" y="112.0" text-anchor="middle">00</text>
+  <rect x="440" y="92" width="440" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="660.0" y="112.0" text-anchor="middle">ff</text>
+  <rect x="24" y="128" width="150" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="99.0" y="148.0" text-anchor="middle">25</text>
+  <rect x="180" y="128" width="250" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="305.0" y="148.0" text-anchor="middle">01 80 00 00 00 00 00 00 19</text>
+  <rect x="440" y="128" width="440" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="660.0" y="148.0" text-anchor="middle">fe 7f ff ff ff ff ff ff e6</text>
+  <rect x="24" y="164" width="150" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="99.0" y="184.0" text-anchor="middle">30</text>
+  <rect x="180" y="164" width="250" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="305.0" y="184.0" text-anchor="middle">01 80 00 00 00 00 00 00 1e</text>
+  <rect x="440" y="164" width="440" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="660.0" y="184.0" text-anchor="middle">fe 7f ff ff ff ff ff ff e1</text>
+  <rect x="24" y="200" width="150" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="99.0" y="220.0" text-anchor="middle">'ab'</text>
+  <rect x="180" y="200" width="250" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="305.0" y="220.0" text-anchor="middle">01 61 62 00 00</text>
+  <rect x="440" y="200" width="440" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="660.0" y="220.0" text-anchor="middle">fe 9e 9d ff ff</text>
+  <rect x="24" y="236" width="150" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="99.0" y="256.0" text-anchor="middle">'abc'</text>
+  <rect x="180" y="236" width="250" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="305.0" y="256.0" text-anchor="middle">01 61 62 63 00 00</text>
+  <rect x="440" y="236" width="440" height="30" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="660.0" y="256.0" text-anchor="middle">fe 9e 9d 9c ff ff</text>
+  <text class="s" x="24" y="290" text-anchor="start">Ascending: NULL (00) &lt; 25 &lt; 30 and 'ab' &lt; 'abc', by plain byte comparison. Descending: 30 &lt; 25 &lt; NULL, and 'abc' &lt; 'ab'.</text>
+  <text class="s" x="24" y="310" text-anchor="start">A whole key for  ORDER BY age DESC, name  is  [age part, inverted] [name part]  followed by the 8-byte arrival number.</text>
+  <rect x="24" y="322" width="856" height="42" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="ms" x="36" y="340" text-anchor="start">fe 7f ff ff ff ff ff ff e1</text>
+  <text class="ms" x="240" y="340" text-anchor="start">|</text>
+  <text class="ms" x="256" y="340" text-anchor="start">01 61 62 00 00</text>
+  <text class="ms" x="380" y="340" text-anchor="start">|</text>
+  <text class="ms" x="396" y="340" text-anchor="start">00 00 00 00 00 00 00 07</text>
+  <text class="s" x="36" y="357" text-anchor="start">age = 30, descending</text>
+  <text class="s" x="256" y="357" text-anchor="start">name = 'ab'</text>
+  <text class="s" x="396" y="357" text-anchor="start">arrival number 7: equal rows keep scan order</text>
+</svg>

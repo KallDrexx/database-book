@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" role="img" aria-labelledby="t d">
+  <title id="t">Where sorting and grouping sit in a plan</title>
+  <desc id="d">A SELECT plan as a row of operators from SeqScan to Limit. Scan, Filter, Project and Limit pass rows through one at a time; Aggregate and Sort are blocking and read all of their input before they return a row; Distinct streams.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="360" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">A SELECT with every clause: stages in the order the rows pass through them</text>
+  <rect x="20" y="70" width="90" height="62" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="65.0" y="99.0" text-anchor="middle">SeqScan</text>
+  <text class="s" x="65.0" y="116.0" text-anchor="middle">t</text>
+  <rect x="124" y="70" width="90" height="62" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="169.0" y="99.0" text-anchor="middle">Filter</text>
+  <text class="s" x="169.0" y="116.0" text-anchor="middle">WHERE</text>
+  <path class="ar" d="M111,101 L123,101"/>
+  <rect x="228" y="70" width="90" height="62" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="273.0" y="99.0" text-anchor="middle">Project</text>
+  <text class="s" x="273.0" y="116.0" text-anchor="middle">keys, args</text>
+  <path class="ar" d="M215,101 L227,101"/>
+  <rect x="332" y="70" width="90" height="62" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="2.5"/>
+  <rect x="336" y="74" width="82" height="54" rx="4" fill="none" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="377.0" y="99.0" text-anchor="middle">Aggregate</text>
+  <text class="s" x="377.0" y="116.0" text-anchor="middle">GROUP BY</text>
+  <path class="ar" d="M319,101 L331,101"/>
+  <rect x="436" y="70" width="90" height="62" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="481.0" y="99.0" text-anchor="middle">Filter</text>
+  <text class="s" x="481.0" y="116.0" text-anchor="middle">HAVING</text>
+  <path class="ar" d="M423,101 L435,101"/>
+  <rect x="540" y="70" width="90" height="62" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="585.0" y="99.0" text-anchor="middle">Project</text>
+  <text class="s" x="585.0" y="116.0" text-anchor="middle">select list</text>
+  <path class="ar" d="M527,101 L539,101"/>
+  <rect x="644" y="70" width="90" height="62" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="689.0" y="99.0" text-anchor="middle">Distinct</text>
+  <text class="s" x="689.0" y="116.0" text-anchor="middle">DISTINCT</text>
+  <path class="ar" d="M631,101 L643,101"/>
+  <rect x="748" y="70" width="90" height="62" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="2.5"/>
+  <rect x="752" y="74" width="82" height="54" rx="4" fill="none" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="793.0" y="99.0" text-anchor="middle">Sort / TopN</text>
+  <text class="s" x="793.0" y="116.0" text-anchor="middle">ORDER BY</text>
+  <path class="ar" d="M735,101 L747,101"/>
+  <rect x="852" y="70" width="90" height="62" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="897.0" y="99.0" text-anchor="middle">Limit</text>
+  <text class="s" x="897.0" y="116.0" text-anchor="middle">n rows</text>
+  <path class="ar" d="M839,101 L851,101"/>
+  <text class="s" x="24" y="168" text-anchor="start">Streaming: a row goes in, a row may come out. The next row is read only when the parent asks for it.</text>
+  <text class="s" x="24" y="188" text-anchor="start">Blocking (double border): the operator reads its whole input before it returns its first row.</text>
+  <rect x="20" y="214" width="440" height="110" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="34" y="238" text-anchor="start">Stops early with LIMIT</text>
+  <text class="m" x="34" y="260" text-anchor="start">SELECT a FROM t LIMIT 10</text>
+  <text class="m" x="34" y="280" text-anchor="start">SELECT DISTINCT a FROM t LIMIT 3</text>
+  <text class="s" x="34" y="300" text-anchor="start">Scan reads a page or two, then Limit stops asking.</text>
+  <rect x="480" y="214" width="460" height="110" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="494" y="238" text-anchor="start">Reads everything first</text>
+  <text class="m" x="494" y="260" text-anchor="start">SELECT a FROM t ORDER BY b LIMIT 10</text>
+  <text class="m" x="494" y="280" text-anchor="start">SELECT g, count(*) FROM t GROUP BY g</text>
+  <text class="s" x="494" y="300" text-anchor="start">Every page of t is read before the first row comes back.</text>
+</svg>
