@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" role="img" aria-labelledby="t d">
+<title id="t">The visibility rule</title>
+<desc id="d">A decision chain for one version with creator xmin and deleter xmax, as seen by a reader with its own transaction id and a snapshot. First: is the creator the reader itself or a transaction that ended before the snapshot? If not, the version is not visible. If yes, does it have a deleter? If not, it is visible. If it does, is the deleter the reader or a transaction that ended before the snapshot? If yes the version is not visible because it was deleted. If not, it is visible.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="428.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Is this version visible to me?</text>
+<rect x="24" y="60" width="200" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="124.0" y="87.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">version</text>
+<text x="124.0" y="105.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">(xmin, xmax)</text>
+<rect x="270" y="60" width="230" height="64" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="385.0" y="87.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">xmin is me, or ended</text>
+<text x="385.0" y="105.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">before my snapshot?</text>
+<rect x="540" y="60" width="210" height="64" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="645.0" y="96.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">xmax = 0 ?</text>
+<rect x="540" y="190" width="210" height="64" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="645.0" y="217.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">xmax is me, or ended</text>
+<text x="645.0" y="235.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">before my snapshot?</text>
+<line x1="224" y1="92" x2="270" y2="92" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="500" y1="92" x2="540" y2="92" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="520" y="84" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">yes</text>
+<line x1="645" y1="124" x2="645" y2="190" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="658" y="160" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">no</text>
+<rect x="270" y="190" width="230" height="64" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="385.0" y="217.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">not visible</text>
+<text x="385.0" y="235.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">created by a stranger</text>
+<line x1="385" y1="124" x2="385" y2="190" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="398" y="160" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">no</text>
+<rect x="570" y="290" width="150" height="56" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="645.0" y="313.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">not visible</text>
+<text x="645.0" y="331.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">deleted</text>
+<line x1="645" y1="254" x2="645" y2="290" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="658" y="276" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">yes</text>
+<rect x="790" y="190" width="86" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="833.0" y="226.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">visible</text>
+<path d="M 750 92 L 833 92 L 833 190" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="790" y="84" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">yes</text>
+<line x1="750" y1="222" x2="790" y2="222" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="770" y="214" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">no</text>
+<text x="24" y="386" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">"Ended before my snapshot" means: id &lt; horizon and not in the in-progress set.</text>
+<text x="24" y="408" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">A transaction that rolled back left no versions, so every transaction that is not in progress counts as committed.</text>
+</svg>

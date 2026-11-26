@@ -1,0 +1,52 @@
+# Chapter 26 (P.5.5): snapshot isolation is not serializable. Two doctors are on call; each checks that the other is, then goes off call.
+# The rows they write are different, so there is no conflict, and the rule "someone is on call" is broken.
+@flags --concurrency mvcc
+> CREATE TABLE doctors (name TEXT PRIMARY KEY, on_call BOOLEAN)
+OK
+> INSERT INTO doctors VALUES ('alice', true), ('bob', true)
+OK 2
+@session 1
+> BEGIN
+OK
+> SELECT COUNT(*) FROM doctors WHERE on_call
+| 2
+OK 1 rows
+@session 2
+> BEGIN
+OK
+> SELECT COUNT(*) FROM doctors WHERE on_call
+| 2
+OK 1 rows
+@session 1
+> UPDATE doctors SET on_call = false WHERE name = 'alice'
+OK 1
+@session 2
+> UPDATE doctors SET on_call = false WHERE name = 'bob'
+OK 1
+@session 1
+> COMMIT
+OK
+@session 2
+> COMMIT
+OK
+> SELECT COUNT(*) FROM doctors WHERE on_call
+| 0
+OK 1 rows
+# the same schedule over one row would have been a conflict
+> UPDATE doctors SET on_call = true
+OK 2
+@session 1
+> BEGIN
+OK
+> UPDATE doctors SET on_call = false WHERE name = 'alice'
+OK 1
+@session 2
+> BEGIN
+OK
+> UPDATE doctors SET on_call = false WHERE name = 'alice'
+@error conflict
+> ROLLBACK
+OK
+@session 1
+> COMMIT
+OK

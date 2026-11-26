@@ -1,0 +1,98 @@
+# Chapter 26 (P.6): ROLLBACK removes the versions a transaction created and restores the rows it deleted or replaced, table and indexes alike;
+# a failed statement undoes only itself and the transaction goes on.
+@flags --concurrency mvcc
+> CREATE TABLE r (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> CREATE INDEX r_v ON r (v)
+OK
+> INSERT INTO r VALUES (1, 10), (2, 20), (3, 30)
+OK 3
+> BEGIN
+OK
+> UPDATE r SET v = v + 100
+OK 3
+> DELETE FROM r WHERE id = 2
+OK 1
+> INSERT INTO r VALUES (4, 40)
+OK 1
+@rowsort
+> SELECT id, v FROM r
+| 1|110
+| 3|130
+| 4|40
+OK 3 rows
+> ROLLBACK
+OK
+@rowsort
+> SELECT id, v FROM r
+| 1|10
+| 2|20
+| 3|30
+OK 3 rows
+> .lookup r r_v 20
+| <rid>|2|20
+OK 1 rows
+> .lookup r r_v 110
+OK 0 rows
+> .lookup r r_v 40
+OK 0 rows
+# every row can be changed again: no xmax of the rolled back transaction is left
+> UPDATE r SET v = v + 1
+OK 3
+# a failed statement inside a transaction: only that statement is undone
+> BEGIN
+OK
+> INSERT INTO r VALUES (5, 50)
+OK 1
+> INSERT INTO r VALUES (6, 60), (7, 70), (1, 0)
+@error constraint
+> UPDATE r SET id = 1 WHERE id = 5
+@error constraint
+> INSERT INTO r VALUES (8, 80)
+OK 1
+> COMMIT
+OK
+@rowsort
+> SELECT id, v FROM r
+| 1|11
+| 2|21
+| 3|31
+| 5|50
+| 8|80
+OK 5 rows
+# a statement that fails in autocommit changes nothing
+> INSERT INTO r VALUES (9, 90), (1, 1)
+@error constraint
+> SELECT id FROM r WHERE id = 9
+OK 0 rows
+# ROLLBACK without BEGIN, nested BEGIN
+> ROLLBACK
+@error txn
+> BEGIN
+OK
+> BEGIN
+@error txn
+> ROLLBACK
+OK
+# a transaction still open when the process exits is rolled back
+@session 2
+> BEGIN
+OK
+> INSERT INTO r VALUES (20, 200)
+OK 1
+> DELETE FROM r WHERE id = 1
+OK 1
+@restart
+@rowsort
+> SELECT id, v FROM r
+| 1|11
+| 2|21
+| 3|31
+| 5|50
+| 8|80
+OK 5 rows
+> .stats table r
+| analyzed=false
+| live_versions=5
+| dead_versions=3
+OK

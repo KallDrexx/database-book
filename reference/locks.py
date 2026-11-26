@@ -66,6 +66,7 @@ class Deadlock(Exception):
 class LockManager:
     def __init__(self, escalation=1000):
         self.escalation = escalation
+        self.off = False      # chapter 26: with mvcc nothing is locked
         self.holders = {}     # resource -> {session: mode}
         self.queues = {}      # resource -> [(session, mode)]
         self.by_sess = {}     # session -> {resource: mode}
@@ -109,12 +110,16 @@ class LockManager:
 
     def force(self, sess, res, mode):
         """Record a lock that cannot conflict (a row this statement just created, a row a failed uniqueness check read)."""
+        if self.off:
+            return
         cur = self.held(sess, res)
         want = mode if cur is None else lub(cur, mode)
         if want != cur:
             self._grant(sess, res, want)
 
     def acquire(self, sess, res, mode):
+        if self.off:
+            return
         cur = self.held(sess, res)
         want = mode if cur is None else lub(cur, mode)
         if want == cur:

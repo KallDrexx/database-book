@@ -1,0 +1,61 @@
+# Chapter 26 (P.10): after a crash only committed transactions exist. The rows of transactions that were in progress, their index
+# entries, and the xmax they had set, are gone.
+@flags --concurrency mvcc
+> CREATE TABLE k (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> CREATE INDEX k_v ON k (v)
+OK
+> INSERT INTO k VALUES (1, 10), (2, 20), (3, 30)
+OK 3
+@session 2
+> BEGIN
+OK
+> UPDATE k SET v = 21 WHERE id = 2
+OK 1
+> INSERT INTO k VALUES (4, 40)
+OK 1
+@session 3
+> BEGIN
+OK
+> DELETE FROM k WHERE id = 1
+OK 1
+> INSERT INTO k VALUES (5, 50)
+OK 1
+@session 1
+# an autocommit statement that commits: the log up to here reaches the disk
+> UPDATE k SET v = 31 WHERE id = 3
+OK 1
+@crash
+@rowsort
+> SELECT id, v FROM k
+| 1|10
+| 2|20
+| 3|31
+OK 3 rows
+> .lookup k k_v 40
+OK 0 rows
+> .lookup k k_v 21
+OK 0 rows
+> .lookup k k_v 20
+| <rid>|2|20
+OK 1 rows
+# the open transactions left no version and no xmax: the rows 1 and 2 are live, the old version of 3 is the only dead one
+> .stats table k
+| analyzed=false
+| live_versions=3
+| dead_versions=1
+OK
+# the aborted transactions' keys and rows can be used again
+> INSERT INTO k VALUES (4, 40), (5, 50)
+OK 2
+> UPDATE k SET v = v + 1 WHERE id = 1
+OK 1
+> DELETE FROM k WHERE id = 2
+OK 1
+@rowsort
+> SELECT id, v FROM k
+| 1|11
+| 3|31
+| 4|40
+| 5|50
+OK 4 rows

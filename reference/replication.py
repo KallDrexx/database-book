@@ -105,6 +105,7 @@ class Replication:
         self.next_try = 0.0
         self.hellos = False
         self.pending = []              # records of the statement in progress: received, in the log, not applied
+        self.remote_active = set()     # chapter 26 (mvcc): transactions of the primary that have begun and not ended
         self.applied = 0
         self.primary_lsn = 0
         self.snap = None               # [file, path, lsn, page_size, page_count, bytes_left]
@@ -510,6 +511,10 @@ class Replication:
         pids = set()
         ckpt_begin = None
         for lsn, typ, body in ready:
+            if typ == W.T_BEGIN:
+                self.remote_active.add(struct.unpack_from("<Q", body, 0)[0])
+            elif typ in (W.T_COMMIT, W.T_ABORT) and len(body) == 8:
+                self.remote_active.discard(struct.unpack_from("<Q", body, 0)[0])
             if typ in (W.T_PAGE, W.T_FPI, W.T_ALLOC, W.T_FREE, W.T_CLR):
                 pids.add(struct.unpack_from("<I", body, 0)[0])
                 rec.redo(lsn, typ, body)
@@ -547,6 +552,7 @@ class Replication:
         srv.pool.reset()
         srv.rebuild_layers()
         self.pending = []
+        self.remote_active = set()
         self.applied = lsn
         self.primary_lsn = max(self.primary_lsn, lsn)
         self.snapshots_installed += 1

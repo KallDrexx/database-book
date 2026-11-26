@@ -457,3 +457,16 @@ Counting rules for `lock_grants` (one per lock first taken or upgraded; the harn
 | `INSERT` of `n` rows, below escalation | `3 + n` |
 
 `lock_waits` grows by one per request that waits, and `deadlocks` by one per victim. `--lock-escalation N` (default 1000, 0 = off) is described in chapter 25 P.8. `.session <n>` (a positive integer, `OK`) selects the current session; `.txn status` answers for it, with process-wide counters.
+
+## Versions: `VACUUM` and `.stats table` (ch 26)
+
+With `--concurrency mvcc`, `.stats table <t>` (chapter 19) prints two more rows after the rows it printed before (after `analyzed=false` when the table has no statistics, otherwise after the column rows), and reads the table to count them:
+
+    | live_versions=<n>
+    | dead_versions=<n>
+
+`dead_versions` counts the stored versions whose deleter (`xmax`) is set and is not a transaction in progress; `live_versions` counts all other stored versions, including those a transaction in progress has deleted. In the default mode the two keys are not printed.
+
+`VACUUM` and `VACUUM <table>` answer `OK <n>` where `n` is the number of versions removed (each with its index entries): those whose deleter ended before the snapshot of every open transaction and of the `VACUUM` itself. An unknown table is `ERR name`; inside a transaction `ERR txn` (mvcc). In the default mode `n` is always 0. After a `VACUUM` with no other transaction open, `dead_versions` is 0 and every index holds exactly `live_versions` entries. `.stats`, `.index stats` and `.page count` show the effect on I/O and space: a table without `VACUUM` has `(R + 1)` versions per row after `R` rounds of updating all rows, and a cold scan reads about `(R + 1)` times as many pages; with `VACUUM` after each round the page count settles. Chapter 26 gives the exact rules.
+
+`.txn status` in mvcc mode: `txid` and `first_lsn` are the transaction's id (0 until its first row change), `records` is the length of its undo list (one per version created and one per deleter mark set).

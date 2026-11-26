@@ -39,12 +39,13 @@ T_FPI, T_CLR, T_ABORT, T_CKPT_BEGIN, T_CKPT_END = 5, 6, 7, 8, 9
 T_SETHDR = 10          # inner operation of a CLR
 T_TIMELINE = 11
 T_BEGIN = 12
+T_STMT = 13            # chapter 26 (mvcc): the end of a statement of an open transaction
 NAMES = {T_PAGE: "PAGE", T_ALLOC: "ALLOC", T_FREE: "FREE", T_COMMIT: "COMMIT", T_FPI: "FPI", T_CLR: "CLR",
-         T_ABORT: "ABORT", T_CKPT_BEGIN: "CKPT_BEGIN", T_CKPT_END: "CKPT_END", T_TIMELINE: "TIMELINE", T_BEGIN: "BEGIN"}
-NO_PAGE = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE, T_BEGIN)
+         T_ABORT: "ABORT", T_CKPT_BEGIN: "CKPT_BEGIN", T_CKPT_END: "CKPT_END", T_TIMELINE: "TIMELINE", T_BEGIN: "BEGIN", T_STMT: "STMT"}
+NO_PAGE = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE, T_BEGIN, T_STMT)
 UNTRACKED = (T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE)
-ENDS_STATEMENT = (T_COMMIT, T_ABORT, T_TIMELINE)
-BATCH_END = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE)
+ENDS_STATEMENT = (T_COMMIT, T_ABORT, T_TIMELINE, T_STMT)
+BATCH_END = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE, T_STMT)
 FRAME = struct.Struct("<II")
 BODY = struct.Struct("<QB")
 PAGE_HEAD = struct.Struct("<IH")
@@ -212,7 +213,7 @@ class Wal:
         self.nrecords += 1
         self.nbytes += len(frame)
         self.since_ckpt += len(frame)
-        if typ in (T_COMMIT, T_ABORT):
+        if typ in (T_COMMIT, T_ABORT, T_STMT):
             self.track = []
             self.last_end = self.lsn
         elif typ not in UNTRACKED:
@@ -258,8 +259,21 @@ class Wal:
         self.fpi_done.add(pid)
         return self._append(T_FREE, struct.pack("<II", pid, prev_head) + old_payload)
 
-    def log_commit(self):
-        lsn = self._append(T_COMMIT, b"")
+    def log_commit(self, xid=None):
+        lsn = self._append(T_COMMIT, b"" if xid is None else struct.pack("<Q", xid))
+        self.uncommitted = False
+        return lsn
+
+    # -- chapter 26 (mvcc) -------------------------------------------------------
+    def log_begin_now(self):
+        """The transaction id of an mvcc transaction is the LSN of its BEGIN record, written just before its first row change."""
+        self._check_fail()
+        lsn = self._append(T_BEGIN, struct.pack("<Q", self.lsn + 1))
+        self.uncommitted = True
+        return lsn
+
+    def log_stmt(self):
+        lsn = self._append(T_STMT, b"")
         self.uncommitted = False
         return lsn
 
@@ -282,8 +296,8 @@ class Wal:
     def log_clr_hdr(self, pid, undo_next, count, head, payload):
         return self._append(T_CLR, struct.pack("<IQBIII", pid, undo_next, T_SETHDR, count, head, len(payload)) + payload)
 
-    def log_abort(self):
-        lsn = self._append(T_ABORT, b"")
+    def log_abort(self, xid=None):
+        lsn = self._append(T_ABORT, b"" if xid is None else struct.pack("<Q", xid))
         self.uncommitted = False
         return lsn
 

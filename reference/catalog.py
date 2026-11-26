@@ -40,6 +40,7 @@ class Catalog:
         self.sys_columns = heapmod.Heap(pool, root_off=COLUMNS_OFF)
         self.tables = None
         self.stats = None      # chapter 19: the statistics store, set by the server
+        self.wrap = None       # chapter 26: with mvcc, the function that puts the transaction rules around a table's heap
 
     def load(self):
         if self.tables is not None:
@@ -81,6 +82,8 @@ class Catalog:
             raise codec.CodecError("name", "no such table: %s" % name[:60])
         if t.heap is None:
             t.heap = heapmod.Heap(self.pool, root=t.root)
+            if self.wrap is not None:
+                t.heap = self.wrap(t.heap)
         return t
 
     def names(self):
@@ -105,7 +108,7 @@ class Catalog:
         t = Table(tid, name, h.root, list(cols))
         t.pk = [c for c, _t in cols if c in pk]
         t.notnull = set(t.pk) | {c for c, _t in cols if c in notnull}
-        t.heap = h
+        t.heap = h if self.wrap is None else self.wrap(h)
         for i, (cname, typ) in enumerate(cols):
             stored = typ + ":pk" if cname in pk else typ + ":nn" if cname in notnull else typ
             t.col_rids.append(self.sys_columns.insert(codec.enc_row(C_TYPES, [tid, i, cname, stored])))

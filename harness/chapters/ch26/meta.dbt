@@ -1,0 +1,62 @@
+# Chapter 26 (P.7): the row commands of chapters 7 and 10 follow the same rules; the other commands that write run outside a transaction.
+@flags --concurrency mvcc
+> .table create m id:INTEGER:pk v:TEXT
+OK
+> .insert m 1 'a'
+OK <rid>
+> .insert m 2 'b'
+OK <rid>
+> .insert m 2 'dup'
+@error constraint
+@session 2
+> BEGIN
+OK
+> .insert m 3 'c'
+OK <rid>
+@session 1
+@rowsort
+> .scan m
+| 1|a
+| 2|b
+OK 2 rows
+> .insert m 3 'x'
+@error conflict
+@session 2
+@rowsort
+> .scan m
+| 1|a
+| 2|b
+| 3|c
+OK 3 rows
+# the writing commands that are not row commands run outside a transaction
+> .btree create bt INTEGER
+@error txn
+> .heap insert 00
+@error txn
+> .page alloc
+@error txn
+> .hash create h INTEGER
+@error txn
+> ROLLBACK
+OK
+> .btree create bt INTEGER
+OK
+> .btree insert bt 5 50
+OK
+# a checkpoint needs every transaction with changes to have ended
+> BEGIN
+OK
+> .insert m 4 'd'
+OK <rid>
+> .checkpoint
+@error txn
+> COMMIT
+OK
+> .checkpoint
+OK
+@rowsort
+> .scan m
+| 1|a
+| 2|b
+| 4|d
+OK 3 rows

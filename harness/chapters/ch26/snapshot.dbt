@@ -1,0 +1,111 @@
+# Chapter 26 (P.3, P.4): a transaction reads from the snapshot it took at BEGIN; readers never wait, and a reader never sees uncommitted data.
+@flags --concurrency mvcc
+> CREATE TABLE acct (id INTEGER PRIMARY KEY, name TEXT, bal INTEGER)
+OK
+> INSERT INTO acct VALUES (1, 'ann', 100), (2, 'bob', 200), (3, 'cy', 300)
+OK 3
+@session 1
+> BEGIN
+OK
+> SELECT bal FROM acct WHERE id = 1
+| 100
+OK 1 rows
+@session 2
+> BEGIN
+OK
+> UPDATE acct SET bal = 111 WHERE id = 1
+OK 1
+> DELETE FROM acct WHERE id = 3
+OK 1
+> INSERT INTO acct VALUES (4, 'di', 400)
+OK 1
+# the writer sees its own changes
+@rowsort
+> SELECT id, bal FROM acct
+| 1|111
+| 2|200
+| 4|400
+OK 3 rows
+# nothing waits: the reader sees the committed state, not the writer's changes
+@session 1
+@rowsort
+> SELECT id, bal FROM acct
+| 1|100
+| 2|200
+| 3|300
+OK 3 rows
+# an autocommit reader of a third session sees the same
+@session 3
+@rowsort
+> SELECT id, bal FROM acct
+| 1|100
+| 2|200
+| 3|300
+OK 3 rows
+> SELECT bal FROM acct WHERE id = 4
+OK 0 rows
+# the writer commits; the open transaction of session 1 keeps its snapshot, in a scan, a point read and an aggregate
+@session 2
+> COMMIT
+OK
+@session 1
+@rowsort
+> SELECT id, bal FROM acct
+| 1|100
+| 2|200
+| 3|300
+OK 3 rows
+> SELECT bal FROM acct WHERE id = 1
+| 100
+OK 1 rows
+> SELECT bal FROM acct WHERE id = 3
+| 300
+OK 1 rows
+> SELECT bal FROM acct WHERE id = 4
+OK 0 rows
+> SELECT COUNT(*), SUM(bal) FROM acct
+| 3|600
+OK 1 rows
+# session 3, which has no open transaction, takes a new snapshot with every statement
+@session 3
+@rowsort
+> SELECT id, bal FROM acct
+| 1|111
+| 2|200
+| 4|400
+OK 3 rows
+# when session 1 ends its transaction, its next snapshot sees the commit
+@session 1
+> COMMIT
+OK
+@rowsort
+> SELECT id, bal FROM acct
+| 1|111
+| 2|200
+| 4|400
+OK 3 rows
+# a rolled back writer is never seen by anyone
+@session 2
+> BEGIN
+OK
+> UPDATE acct SET bal = 999 WHERE id = 2
+OK 1
+> INSERT INTO acct VALUES (5, 'ed', 500)
+OK 1
+@session 1
+> SELECT bal FROM acct WHERE id = 2
+| 200
+OK 1 rows
+@session 2
+> ROLLBACK
+OK
+@session 1
+@rowsort
+> SELECT id, bal FROM acct
+| 1|111
+| 2|200
+| 4|400
+OK 3 rows
+# nothing in this chapter's mode locks or waits
+> .locks
+OK

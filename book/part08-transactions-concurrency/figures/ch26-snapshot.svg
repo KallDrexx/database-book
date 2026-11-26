@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="t d">
+<title id="t">What a snapshot contains</title>
+<desc id="d">A timeline with four lanes. Transaction 10 begins and commits before the reader takes its snapshot. Transaction 20 has begun and is still running when the snapshot is taken, and commits afterwards. Transaction 50 begins writing after the snapshot, so its id is above the horizon. The snapshot is a horizon, the LSN just after the last one written, plus the set of transactions in progress, which here is transaction 20. Only transaction 10 is visible to the reader.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="418.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">A snapshot is a horizon and a list of transactions in progress</text>
+<rect x="24" y="70" width="60" height="40" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="54.0" y="94.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">T10</text>
+<line x1="92" y1="90" x2="880" y2="90" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="170" y="74" width="210" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="275.0" y="94.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">committed: visible</text>
+<text x="164" y="95" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">BEGIN</text>
+<text x="386" y="95" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">COMMIT</text>
+<rect x="24" y="130" width="60" height="40" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="54.0" y="154.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">T20</text>
+<line x1="92" y1="150" x2="880" y2="150" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="290" y="134" width="370" height="32" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="475.0" y="154.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">in progress at S: not visible</text>
+<text x="284" y="155" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">BEGIN</text>
+<text x="666" y="155" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">COMMIT</text>
+<rect x="24" y="190" width="60" height="40" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="54.0" y="214.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">T50</text>
+<line x1="92" y1="210" x2="880" y2="210" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="580" y="194" width="240" height="32" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="700.0" y="214.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">begins after S: not visible</text>
+<text x="574" y="215" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">BEGIN</text>
+<text x="826" y="215" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">...</text>
+<rect x="24" y="250" width="60" height="40" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="54.0" y="274.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">reader</text>
+<line x1="92" y1="270" x2="880" y2="270" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<path d="M 470 60 L 470 296" fill="none" stroke="#C2185B" stroke-width="2.5"/>
+<rect x="410" y="298" width="120" height="28" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+<text x="470.0" y="316.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">snapshot S</text>
+<text x="478" y="56" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C2185B">horizon = 41</text>
+<rect x="24" y="340" width="852" height="64" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="40" y="366" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">S = (horizon 41, in progress {20}).  A transaction t has ended before S if t &lt; 41 and t is not in the set: here 10 only (50 is above 41).</text>
+<text x="40" y="388" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">T20's COMMIT comes later, but its changes stay invisible to this reader for as long as the reader keeps S.</text>
+</svg>

@@ -1,0 +1,95 @@
+# Chapter 26 (P.5): first updater wins. A row that another transaction has changed, and that has not ended, or has ended since my
+# snapshot, cannot be changed by me: ERR conflict, at once, with no waiting. A failed statement leaves the transaction open.
+@flags --concurrency mvcc
+> CREATE TABLE c (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO c VALUES (1, 10), (2, 20), (3, 30)
+OK 3
+@session 1
+> BEGIN
+OK
+> UPDATE c SET v = 11 WHERE id = 1
+OK 1
+@session 2
+> BEGIN
+OK
+# the same row, while the first updater has not ended
+> UPDATE c SET v = 12 WHERE id = 1
+@error conflict
+> DELETE FROM c WHERE id = 1
+@error conflict
+# a statement that finds one conflicting row among several changes none of them
+> UPDATE c SET v = v + 100
+@error conflict
+> SELECT id, v FROM c WHERE id = 2
+| 2|20
+OK 1 rows
+# another row is free
+> UPDATE c SET v = 22 WHERE id = 2
+OK 1
+# the transaction is still open and can commit what it has
+> COMMIT
+OK
+@session 1
+> COMMIT
+OK
+@rowsort
+> SELECT id, v FROM c
+| 1|11
+| 2|22
+| 3|30
+OK 3 rows
+# a row that has been committed by someone else since my snapshot
+> BEGIN
+OK
+> SELECT v FROM c WHERE id = 3
+| 30
+OK 1 rows
+@session 2
+> UPDATE c SET v = 33 WHERE id = 3
+OK 1
+@session 1
+> UPDATE c SET v = 31 WHERE id = 3
+@error conflict
+> DELETE FROM c WHERE id = 3
+@error conflict
+> SELECT v FROM c WHERE id = 3
+| 30
+OK 1 rows
+> ROLLBACK
+OK
+# after the rollback a new transaction has a new snapshot, and can change the row
+> UPDATE c SET v = 34 WHERE id = 3
+OK 1
+# a delete wins the same way
+@session 1
+> BEGIN
+OK
+> DELETE FROM c WHERE id = 1
+OK 1
+@session 2
+> BEGIN
+OK
+> UPDATE c SET v = 0 WHERE id = 1
+@error conflict
+> ROLLBACK
+OK
+@session 1
+> ROLLBACK
+OK
+# the same row twice in one transaction is no conflict
+> BEGIN
+OK
+> UPDATE c SET v = 12 WHERE id = 1
+OK 1
+> UPDATE c SET v = v + 1 WHERE id = 1
+OK 1
+> DELETE FROM c WHERE id = 1
+OK 1
+> INSERT INTO c VALUES (1, 99)
+OK 1
+> COMMIT
+OK
+> SELECT v FROM c WHERE id = 1
+| 99
+OK 1 rows

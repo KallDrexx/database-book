@@ -226,7 +226,7 @@ class IndexManager:
             raise codec.syntax("a column appears twice in the index")
         probe = Index(None if is_hash else btmod.Tree(self, name, "BYTES", 0, None), t.id, cols, flags, name)
         entries, seen = [], set()
-        for rid, data in t.heap.scan():
+        for rid, data in getattr(t.heap, "live_scan", t.heap.scan)():       # chapter 26: every version nobody has deleted
             vals = codec.dec_row(t.types, data)
             e, colvals, k = self.entry(t, probe, vals, rid)
             if len(k if is_hash else e) > self.pool.page_size // 4:
@@ -306,7 +306,7 @@ class IndexManager:
             return []
         prefix = codec.enc_key([t.cols[p][1] for p in pos[:len(vals)]], vals)
         found = self.matches(ix, prefix)
-        covering = set(pos) == set(range(len(names)))
+        covering = set(pos) == set(range(len(names))) and not hasattr(t.heap, "try_get")   # versions need their header (chapter 26)
         out = []
         for key, rid in found:
             if covering:
@@ -315,8 +315,11 @@ class IndexManager:
                 for p, v in zip(pos, cv):
                     row[p] = v
             else:
-                row = codec.dec_row(t.types, t.heap.get(rid))
+                d = t.heap.try_get(rid) if hasattr(t.heap, "try_get") else t.heap.get(rid)
                 self.heap_reads += 1
+                if d is None:
+                    continue
+                row = codec.dec_row(t.types, d)
             out.append((rid, [codec.fmt_cell(ty, v) if v is not None else "\\N" for ty, v in zip(t.types, row)]))
         return out
 

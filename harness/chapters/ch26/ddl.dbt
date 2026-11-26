@@ -1,0 +1,70 @@
+# Chapter 26 (P.7): in this mode nothing waits. Schema changes and maintenance run outside a transaction, and a schema change refuses
+# (ERR conflict) while any other session has a transaction open.
+@flags --concurrency mvcc
+> CREATE TABLE d (a INTEGER PRIMARY KEY, b INTEGER)
+OK
+> INSERT INTO d VALUES (1, 1)
+OK 1
+> BEGIN
+OK
+> CREATE TABLE e (a INTEGER)
+@error txn
+> DROP TABLE d
+@error txn
+> CREATE INDEX d_b ON d (b)
+@error txn
+> .table create f a:INTEGER
+@error txn
+> ROLLBACK
+OK
+@session 2
+> BEGIN
+OK
+> SELECT a FROM d
+| 1
+OK 1 rows
+@session 1
+> CREATE TABLE e (a INTEGER)
+@error conflict
+> DROP TABLE d
+@error conflict
+> CREATE INDEX d_b ON d (b)
+@error conflict
+> .table create f a:INTEGER
+@error conflict
+> .index create d_b d b
+@error conflict
+# maintenance does not need the others to end, and reading and writing go on
+> ANALYZE
+OK
+> VACUUM
+OK 0
+> INSERT INTO d VALUES (2, 2)
+OK 1
+@session 2
+> COMMIT
+OK
+@session 1
+> CREATE TABLE e (a INTEGER)
+OK
+# a new index has an entry for each version with no deleter, not for the dead ones
+> UPDATE d SET b = b + 10
+OK 2
+> CREATE INDEX d_b ON d (b)
+OK
+> .index stats d_b
+| height=1
+| nodes=1
+| leaves=1
+| entries=2
+OK
+@rowsort
+> SELECT a FROM d WHERE b > 10
+| 1
+| 2
+OK 2 rows
+> DROP TABLE e
+OK
+> .table list
+| d
+OK 1 rows

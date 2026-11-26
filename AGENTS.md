@@ -331,7 +331,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 26 — MVCC and Snapshot Isolation
 - **Concept:** Multi-version concurrency control; version chains and visibility rules (xmin/xmax, snapshots); readers don't block writers; first-updater-wins conflicts; snapshot isolation versus serializability (write skew); garbage collection / vacuum; how indexes and replication interact with versions.
-- **Reader builds:** MVCC behind `--concurrency mvcc`: versioned tuples, snapshots at transaction start, visibility checks in scans and index lookups, write-write conflict detection, and `VACUUM`. `.stats table <t>` gains `live_versions` and `dead_versions`.
+- **Reader builds:** MVCC behind `--concurrency mvcc`: versioned tuples (`xmin`/`xmax`), snapshots at transaction start, visibility checks in scans and index lookups, first-updater-wins conflict detection (`ERR conflict`), logical undo (so several sessions may have uncommitted changes), recovery that rolls back the transactions open at a crash, and `VACUUM`. `.stats table <t>` gains `live_versions` and `dead_versions`.
 - **Performance focus:** Version bloat; long-running transactions blocking vacuum; index entries pointing at dead versions; read throughput gained by never blocking.
 - **Validation:** `--chapter 26`. Checks: with `--concurrency mvcc`, reads never print `WAIT`; a transaction keeps seeing its snapshot while another session commits changes; concurrent updates of the same row → the second gets `ERR conflict`; a write-skew script succeeds (documenting that SI isn't serializable); `VACUUM` reduces `dead_versions` to 0 and the page count stops growing in update-heavy loops; an open old snapshot prevents removal of the versions it can see; crash recovery and replicas give consistent snapshots.
 
@@ -413,6 +413,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 23 | `.promote`; `.replication status` gains `timeline`, `lag`, `secondaries`, `sync_commit`, `diverged`; `.replication stats` gains `sync_waits`; `--sync-commit` takes effect; secondaries answer writes with `ERR readonly`; a diverged process answers `ERR replication: diverged`; `.wal dump` gains the record type `TIMELINE` |
 | 24 | SQL `BEGIN`, `COMMIT`, `ROLLBACK` (bare `OK`; `ERR txn` for a nested `BEGIN` and for `COMMIT`/`ROLLBACK` with none open); `.txn status` (eight `key=value` rows: `active`, `txid`, `first_lsn`, `records`, `commits`, `rollbacks`, `statement_undos`, `undo_records`); `.fail after <n>\|off` (the n-th page-changing log record fails with `ERR io`, once; a test hook like the chapter 21 fault flags); `.checkpoint` is `ERR txn` while a transaction with changes is open; `.wal dump` gains the record type `BEGIN` |
 | 25 | `.session <n>`, `.locks` (`.stats` gains `lock_grants`, `lock_waits`, `deadlocks`) |
+| 26 | `--concurrency mvcc` takes effect (no locks, no `WAIT`, snapshots, `ERR conflict`); SQL `VACUUM [t]` (`OK <n>`; `OK 0` in the default mode); `.stats table` gains `live_versions`, `dead_versions` in mvcc mode; `.wal dump` gains the record type `STMT` |
 
 `.stats` output is one `key=value` per row line. The full key list, with the chapter that introduces each key, is in Appendix D. Keys a chapter hasn't reached yet may be omitted.
 

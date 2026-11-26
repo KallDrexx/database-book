@@ -144,7 +144,10 @@ class IndexNestedLoop(GenOp):
                     continue
                 prefix = codec.enc_key(self.ctypes, list(k))
                 for _key, rid in ims.matches(ix, prefix):
-                    iv = codec.dec_row(t.types, t.heap.get(rid))
+                    d = t.heap.try_get(rid) if hasattr(t.heap, "try_get") else t.heap.get(rid)
+                    if d is None:                       # chapter 26: a version this transaction does not see
+                        continue
+                    iv = codec.dec_row(t.types, d)
                     if self.ipred is not None and not all_true(self.ipred, iv):
                         continue
                     row = o[1] + iv

@@ -1,0 +1,130 @@
+# Chapter 26 (P.8, P.9): versions, dead versions, and VACUUM. A version is dead when the transaction that deleted or replaced it has ended;
+# VACUUM removes the dead versions that no open snapshot can see.
+@flags --concurrency mvcc
+> CREATE TABLE v (id INTEGER PRIMARY KEY, n INTEGER)
+OK
+> INSERT INTO v VALUES (1, 0), (2, 0), (3, 0), (4, 0)
+OK 4
+> .stats table v
+| analyzed=false
+| live_versions=4
+| dead_versions=0
+OK
+# an UPDATE leaves the old version dead and adds a new live one
+> UPDATE v SET n = n + 1
+OK 4
+> .stats table v
+| analyzed=false
+| live_versions=4
+| dead_versions=4
+OK
+> DELETE FROM v WHERE id = 1
+OK 1
+> .stats table v
+| analyzed=false
+| live_versions=3
+| dead_versions=5
+OK
+> SELECT COUNT(*) FROM v
+| 3
+OK 1 rows
+> VACUUM
+OK 5
+> .stats table v
+| analyzed=false
+| live_versions=3
+| dead_versions=0
+OK
+> VACUUM
+OK 0
+> SELECT id, n FROM v WHERE id = 2
+| 2|1
+OK 1 rows
+# an open snapshot keeps the versions it can see
+@session 2
+> BEGIN
+OK
+> SELECT COUNT(*) FROM v
+| 3
+OK 1 rows
+@session 1
+> UPDATE v SET n = 7
+OK 3
+> VACUUM v
+OK 0
+> .stats table v
+| analyzed=false
+| live_versions=3
+| dead_versions=3
+OK
+@session 2
+> SELECT id, n FROM v WHERE id = 3
+| 3|1
+OK 1 rows
+> COMMIT
+OK
+@session 1
+> VACUUM v
+OK 3
+> .stats table v
+| analyzed=false
+| live_versions=3
+| dead_versions=0
+OK
+# a version deleted by a transaction that has not ended is not dead
+> BEGIN
+OK
+> DELETE FROM v WHERE id = 2
+OK 1
+> .stats table v
+| analyzed=false
+| live_versions=3
+| dead_versions=0
+OK
+@session 2
+> VACUUM
+OK 0
+@session 1
+> COMMIT
+OK
+@session 2
+> .stats table v
+| analyzed=false
+| live_versions=2
+| dead_versions=1
+OK
+> VACUUM v
+OK 1
+# VACUUM names a table, or none; it runs outside a transaction
+> VACUUM nosuch
+@error name
+> BEGIN
+OK
+> VACUUM
+@error txn
+> ANALYZE
+@error txn
+> ROLLBACK
+OK
+> ANALYZE v
+OK
+> .stats table v
+| analyzed=true
+| rows=2
+| pages=1
+| id.distinct=2
+| id.nulls=0
+| id.min=3
+| id.max=4
+| n.distinct=1
+| n.nulls=0
+| n.min=7
+| n.max=7
+| live_versions=2
+| dead_versions=0
+OK
+@rowsort
+> SELECT id, n FROM v
+| 3|7
+| 4|7
+OK 2 rows

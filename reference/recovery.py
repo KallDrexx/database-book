@@ -32,6 +32,7 @@ class Recovery:
         self.count, self.head = disk.count, disk.free_head
         self.stats = {"redo_records": 0, "redo_skipped": 0, "undo_records": 0, "start_lsn": 0, "torn_pages": 0}
         self.hdr_dirty = False
+        self.open_xids = []      # chapter 26 (mvcc): transactions with a BEGIN and no COMMIT or ABORT in the log
 
     # -- the page cache ------------------------------------------------------------
     def get(self, pid):
@@ -250,6 +251,13 @@ class Recovery:
         last_end = ends[-1] if ends else -1
         loser = [r for r in recs[last_end + 1:] if r[1] in (W.T_PAGE, W.T_ALLOC, W.T_FREE, W.T_FPI, W.T_CLR)]
         self.stats["start_lsn"] = start
+        opened = set()
+        for _lsn, typ, payload, _ in recs:
+            if typ == W.T_BEGIN:
+                opened.add(struct.unpack_from("<Q", payload, 0)[0])
+            elif typ in (W.T_COMMIT, W.T_ABORT) and len(payload) == 8:
+                opened.discard(struct.unpack_from("<Q", payload, 0)[0])
+        self.open_xids = sorted(opened)
         w.since_ckpt = sum(r[3] for r in recs if r[0] >= start)
         # redo
         for lsn, typ, payload, _ in recs:

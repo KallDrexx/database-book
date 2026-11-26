@@ -1,0 +1,66 @@
+# Chapter 26 (P.4): index entries belong to versions. An index scan filters by visibility, so an old snapshot finds a row under the key it had
+# then, and nobody finds a row under a key it no longer has.
+@flags --concurrency mvcc
+> CREATE TABLE ix (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> CREATE INDEX ix_v ON ix (v)
+OK
+> INSERT INTO ix VALUES (1, 10), (2, 20), (3, 30)
+OK 3
+@session 1
+> BEGIN
+OK
+> SELECT id FROM ix WHERE v = 20
+| 2
+OK 1 rows
+@session 2
+> UPDATE ix SET v = 25 WHERE id = 2
+OK 1
+> DELETE FROM ix WHERE id = 3
+OK 1
+> INSERT INTO ix VALUES (4, 22)
+OK 1
+@session 1
+> EXPLAIN SELECT id FROM ix WHERE v = 20
+| Project(id)
+|   IndexScan(ix.ix_v) [v = 20]
+OK
+> SELECT id FROM ix WHERE v = 20
+| 2
+OK 1 rows
+> SELECT id FROM ix WHERE v = 25
+OK 0 rows
+> SELECT id FROM ix WHERE v = 22
+OK 0 rows
+@rowsort
+> SELECT id FROM ix WHERE v BETWEEN 15 AND 35
+| 2
+| 3
+OK 2 rows
+> SELECT id FROM ix WHERE id = 3
+| 3
+OK 1 rows
+> .lookup ix ix_v 30
+| <rid>|3|30
+OK 1 rows
+> COMMIT
+OK
+> SELECT id FROM ix WHERE v = 20
+OK 0 rows
+> SELECT id FROM ix WHERE v = 25
+| 2
+OK 1 rows
+@rowsort
+> SELECT id FROM ix WHERE v BETWEEN 15 AND 35
+| 2
+| 4
+OK 2 rows
+> .lookup ix ix_v 30
+OK 0 rows
+> VACUUM
+OK 2
+> SELECT id FROM ix WHERE v = 25
+| 2
+OK 1 rows
+> .index create ix_v ix v
+@error name

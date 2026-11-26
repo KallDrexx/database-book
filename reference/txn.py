@@ -50,6 +50,10 @@ class Txn:
         self.began = False       # the BEGIN record has been scheduled (the session took the writer lock)
         self.pending = None      # chapter 25: the statement this session waits to run
         self.stmt_start = 0
+        self.xid = 0             # chapter 26 (mvcc): LSN of this transaction's BEGIN record; 0 until its first row change
+        self.snap = None         # chapter 26: the snapshot (taken at BEGIN, or at the start of an autocommit statement)
+        self.undo = []           # chapter 26: the transaction's row changes, for rollback and for a failed statement
+        self.undo_mark = 0
 
     def owns(self):
         """True unless another session holds the writer lock: then the log is not this session's to commit or undo."""
@@ -60,6 +64,12 @@ class Txn:
     def begin(self):
         if self.active:
             raise TxnError("a transaction is already open")
+        if self.srv.mvcc is not None:
+            self.active = True
+            self.xid = self.txid = 0
+            self.undo = []
+            self.snap = self.srv.mvcc.snapshot()
+            return
         w = self.srv.wal
         self.txid = max(self.c.next_id, w.lsn + 1)
         self.c.next_id = self.txid + 1
@@ -67,13 +77,27 @@ class Txn:
 
     def on_writer(self):
         """The session just got (or already has) the writer lock: its BEGIN record is written before its first record."""
-        if self.active and not self.began and (self.srv.repl is None or not self.srv.repl.source):
+        if self.srv.mvcc is None and self.active and not self.began \
+                and (self.srv.repl is None or not self.srv.repl.source):
             self.began = True
             self.srv.wal.begin_txid = self.txid
+
+    def ensure_xid(self):
+        """Chapter 26: the first row change of a transaction (or autocommit statement) logs its BEGIN; the LSN is its id."""
+        if not self.xid:
+            self.xid = self.txid = self.srv.wal.log_begin_now()
+        return self.xid
 
     def commit(self):
         if not self.active:
             raise TxnError("no transaction is open")
+        if self.srv.mvcc is not None:
+            if self.xid:
+                self.srv.wal.log_commit(self.xid)
+                self.srv.flush_wanted = True
+            self._end()
+            self.c.commits += 1
+            return
         w = self.srv.wal
         if w.uncommitted and self.owns():
             w.log_commit()
@@ -95,6 +119,14 @@ class Txn:
 
     def _abort(self):
         w = self.srv.wal
+        if self.srv.mvcc is not None:
+            if self.xid:
+                self.c.undo_records += len(self.undo)
+                self.srv.mvcc.undo_all(self.undo, self.xid)
+                w.log_abort(self.xid)
+                self.srv.flush_wanted = True
+            self._end()
+            return
         if self.owns() and (w.track or w.uncommitted):
             self.undo_to(0)
             w.log_abort()
@@ -105,6 +137,7 @@ class Txn:
         self.active = False
         self.txid = 0
         self.began = False
+        self.xid, self.snap, self.undo = 0, None, []
         if self.owns():
             self.srv.wal.begin_txid = None
         self.srv.release_locks(self)
@@ -118,6 +151,12 @@ class Txn:
     # -- state shown by .txn status ---------------------------------------------------------------------------
     def status_rows(self):
         w = self.srv.wal
+        if self.srv.mvcc is not None:
+            c = self.c
+            return [("active", "true" if self.active else "false"), ("txid", self.xid),
+                    ("first_lsn", self.xid), ("records", len(self.undo)),
+                    ("commits", c.commits), ("rollbacks", c.rollbacks),
+                    ("statement_undos", c.statement_undos), ("undo_records", c.undo_records)]
         logged = self.active and self.owns() and w.begin_txid is None and bool(w.track)
         c = self.c
         return [("active", "true" if self.active else "false"), ("txid", self.txid),
@@ -128,17 +167,25 @@ class Txn:
     # -- commands ---------------------------------------------------------------------------------------------
     def command_started(self):
         self.stmt_start = self.srv.wal.lsn
+        if self.srv.mvcc is not None:
+            self.undo_mark = len(self.undo)
+            if not self.active:
+                self.xid, self.undo = 0, []
+                self.snap = self.srv.mvcc.snapshot()
 
     def command_failed(self):
         """A command answered ERR. If it logged anything, revert it: only its own records, whatever else the transaction holds."""
         w = self.srv.wal
+        if self.srv.mvcc is not None:
+            del self.undo[self.undo_mark:]
         if w.lsn == self.stmt_start:
             return
         n = self.undo_to(self.stmt_start)
         if n:
             self.c.statement_undos += 1
         if not self.active:                    # autocommit: the failed command is its own, aborted, transaction
-            w.log_abort()
+            w.log_abort(self.xid or None)
+            self.xid = 0
             self.srv.flush_wanted = True
 
     # -- undo ---------------------------------------------------------------------------------------------------

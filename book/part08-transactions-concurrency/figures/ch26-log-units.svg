@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-labelledby="t d">
+<title id="t">The log under mvcc: statement units and open transactions</title>
+<desc id="d">A log drawn as one line of records, left to right. Transaction 40 logs BEGIN 40, row changes and a STMT end marker, then transaction 55 interleaves its own BEGIN, changes and STMT, then transaction 40 logs COMMIT 40. Transaction 55 is still open and a later statement of 55 has logged two changes with no end marker when the process crashes. Recovery redoes everything, undoes the unfinished statement physically, and rolls back transaction 55 logically by scanning.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="438.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Recovery under mvcc: undo the unfinished statement, roll back the open transactions</text>
+<rect x="24" y="80" width="84" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="66.0" y="106.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">BEGIN 40</text>
+<rect x="114" y="80" width="56" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="142.0" y="106.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">PAGE</text>
+<rect x="176" y="80" width="56" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="204.0" y="106.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">PAGE</text>
+<rect x="238" y="80" width="56" height="44" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+<text x="266.0" y="106.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">STMT</text>
+<rect x="300" y="80" width="84" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="342.0" y="106.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">BEGIN 55</text>
+<rect x="390" y="80" width="56" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="418.0" y="106.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">PAGE</text>
+<rect x="452" y="80" width="56" height="44" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+<text x="480.0" y="106.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">STMT</text>
+<rect x="514" y="80" width="84" height="44" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+<text x="556.0" y="106.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">COMMIT 40</text>
+<rect x="604" y="80" width="56" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="632.0" y="106.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">PAGE</text>
+<rect x="666" y="80" width="56" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="694.0" y="106.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">PAGE</text>
+<text x="24" y="70" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">records, oldest first</text>
+<path d="M 24 134 L 24 142 L 294 142 L 294 134" fill="none" stroke="#52606D" stroke-width="1.5"/>
+<text x="159.0" y="160" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">unit: T40, statement 1</text>
+<path d="M 300 134 L 300 142 L 508 142 L 508 134" fill="none" stroke="#52606D" stroke-width="1.5"/>
+<text x="404.0" y="160" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">unit: T55, stmt 1</text>
+<path d="M 514 134 L 514 142 L 598 142 L 598 134" fill="none" stroke="#52606D" stroke-width="1.5"/>
+<text x="556.0" y="160" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">commit</text>
+<path d="M 604 134 L 604 142 L 722 142 L 722 134" fill="none" stroke="#C0392B" stroke-width="1.5"/>
+<text x="663.0" y="160" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B">unfinished</text>
+<path d="M 604 180 L 722 180" fill="none" stroke="#C0392B" stroke-width="3"/>
+<text x="654" y="200" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#C0392B">crash</text>
+<rect x="24" y="236" width="400" height="170" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="36" y="258" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Analysis</text>
+<text x="36" y="280" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">open = BEGIN without COMMIT or ABORT: {55}</text>
+<text x="36" y="300" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">unfinished statement = records after the last</text>
+<text x="36" y="318" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">end marker (COMMIT, ABORT, STMT)</text>
+<text x="36" y="346" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">Redo repeats history from the checkpoint.</text>
+<text x="36" y="366" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">Undo: the unfinished statement, newest first,</text>
+<text x="36" y="384" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">with before-images and CLRs (it is the log's tail,</text>
+<text x="36" y="402" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">so nothing was written after it).</text>
+<rect x="452" y="236" width="424" height="170" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="464" y="258" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">After the physical undo, once the engine is up</text>
+<text x="464" y="282" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">Scan every table: for each version</text>
+<text x="464" y="302" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">  with xmin in {55}: delete it and its index entries</text>
+<text x="464" y="322" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">  with xmax in {55}: clear the xmax</text>
+<text x="464" y="350" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">Log ABORT 55 and flush. A crash in the middle</text>
+<text x="464" y="370" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">leaves an unfinished unit that the next start</text>
+<text x="464" y="390" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">undoes physically; the scan then runs again.</text>
+</svg>

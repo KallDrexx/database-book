@@ -1,0 +1,81 @@
+# Chapter 26 (P.5.3): unique and primary keys with versions. A key held by a row that exists is ERR constraint; a key that depends
+# on a transaction that has not ended is ERR conflict; a key whose holder is gone can be used again.
+@flags --concurrency mvcc
+> CREATE TABLE u (id INTEGER PRIMARY KEY, email TEXT)
+OK
+> CREATE UNIQUE INDEX u_email ON u (email)
+OK
+> INSERT INTO u VALUES (1, 'a'), (2, 'b')
+OK 2
+@session 1
+> BEGIN
+OK
+> INSERT INTO u VALUES (3, 'c')
+OK 1
+@session 2
+> BEGIN
+OK
+# a key that another open transaction inserted
+> INSERT INTO u VALUES (3, 'x')
+@error conflict
+> INSERT INTO u VALUES (4, 'c')
+@error conflict
+# a key of a committed row
+> INSERT INTO u VALUES (1, 'z')
+@error constraint
+> INSERT INTO u VALUES (5, 'a')
+@error constraint
+# a statement that fails changes nothing, not even for a row that came before the bad one
+> INSERT INTO u VALUES (6, 'f'), (7, 'a')
+@error constraint
+> SELECT id FROM u WHERE id = 6
+OK 0 rows
+# a key that another open transaction has deleted may come free, but it has not yet
+@session 1
+> DELETE FROM u WHERE id = 2
+OK 1
+@session 2
+> INSERT INTO u VALUES (2, 'q')
+@error conflict
+@session 1
+> COMMIT
+OK
+@session 2
+# the deleter has committed, but this transaction's snapshot still shows the row: the key is not free for it
+> SELECT email FROM u WHERE id = 2
+| b
+OK 1 rows
+> INSERT INTO u VALUES (2, 'q')
+@error conflict
+> COMMIT
+OK
+# with a new snapshot the key is free
+> INSERT INTO u VALUES (2, 'q')
+OK 1
+@rowsort
+> SELECT id, email FROM u
+| 1|a
+| 2|q
+| 3|c
+OK 3 rows
+# an update that changes a key to one that is taken
+> UPDATE u SET email = 'a' WHERE id = 3
+@error constraint
+> UPDATE u SET email = 'c2' WHERE id = 3
+OK 1
+# a rolled back insert gives its key back
+> BEGIN
+OK
+> INSERT INTO u VALUES (9, 'nine')
+OK 1
+> ROLLBACK
+OK
+> INSERT INTO u VALUES (9, 'nine')
+OK 1
+# a key that occurs twice in one statement
+> INSERT INTO u VALUES (10, 'p'), (10, 'q')
+@error constraint
+> INSERT INTO u VALUES (11, 'p'), (12, 'p')
+@error constraint
+> SELECT id FROM u WHERE id >= 10
+OK 0 rows

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+<title id="t">Write skew under snapshot isolation</title>
+<desc id="d">Two sessions each read the number of doctors on call, which is 2. Session 1 sets Alice off call and session 2 sets Bob off call. The rows are different, so neither update conflicts with the other. Both commit, and zero doctors are on call.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="398.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Two doctors go off call: no row is written twice, and the rule breaks</text>
+<rect x="24" y="60" width="92" height="80" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="70.0" y="104.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">session 1</text>
+<line x1="124" y1="100" x2="880" y2="100" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="24" y="200" width="92" height="80" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="70.0" y="244.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">session 2</text>
+<line x1="124" y1="240" x2="880" y2="240" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="150" y="68" width="150" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="225.0" y="95.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">SELECT COUNT(*)</text>
+<text x="225.0" y="113.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">= 2</text>
+<rect x="310" y="208" width="150" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="385.0" y="235.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">SELECT COUNT(*)</text>
+<text x="385.0" y="253.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">= 2</text>
+<rect x="480" y="68" width="190" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="575.0" y="95.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">UPDATE alice</text>
+<text x="575.0" y="113.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">on_call = false</text>
+<rect x="560" y="208" width="190" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="655.0" y="235.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">UPDATE bob</text>
+<text x="655.0" y="253.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">on_call = false</text>
+<rect x="700" y="68" width="90" height="64" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="745.0" y="104.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">COMMIT</text>
+<rect x="780" y="208" width="90" height="64" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="825.0" y="244.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">COMMIT</text>
+<text x="24" y="316" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">Both snapshots were taken before either commit, so each read sees the other doctor on call. The updates touch different rows (alice, bob),</text>
+<text x="24" y="334" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">so first-updater-wins finds nothing to refuse. The result, 0 on call, is not the result of either serial order. Serializable execution would</text>
+<text x="24" y="352" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">make the second transaction see the first one's change; snapshot isolation does not look at what a transaction read.</text>
+</svg>

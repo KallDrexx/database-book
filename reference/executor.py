@@ -345,8 +345,14 @@ class IndexScan:
             self.it = ((k, (v >> 16, v & 0xFFFF)) for k, v in a.ix.tree.range_iter(a.lo, a.hi))
 
     def next(self):
+        h = self.table.heap
         for _key, rid in self.it:
-            return rid, codec.dec_row(self.table.types, self.table.heap.get(rid))
+            if hasattr(h, "try_get"):                  # chapter 26: skip the versions this transaction does not see
+                d = h.try_get(rid)
+                if d is None:
+                    continue
+                return rid, codec.dec_row(self.table.types, d)
+            return rid, codec.dec_row(self.table.types, h.get(rid))
         return None
 
     def close(self):
@@ -432,6 +438,7 @@ class Executor:
     def __init__(self, srv):
         self.srv = srv
         self.cat, self.ims, self.pool = srv.catalog, srv.indexes, srv.pool
+        self.mv = srv.mvcc
 
     def execute(self, tree):
         h = tree[0]
@@ -440,11 +447,13 @@ class Executor:
               "rollback": lambda _n: (t.rollback(), ([], "OK"))[1], "select": self.select, "explain": self.explain, "insert": self.insert, "update": self.update, "delete": self.delete,
               "create-table": self.create_table, "create-index": self.create_index,
               "create-unique-index": self.create_index, "drop-table": self.drop_table,
-              "drop-index": self.drop_index, "analyze": self.analyze}.get(h)
+              "drop-index": self.drop_index, "analyze": self.analyze, "vacuum": self.vacuum}.get(h)
         self.cbo, self.choice = False, None
         if fn is None:
-            raise later({"vacuum": "VACUUM", "declare": "cursors", "fetch": "cursors", "close": "cursors"}[h],
-                        {"vacuum": 26, "declare": 27, "fetch": 27, "close": 27}[h])
+            raise later({"declare": "cursors", "fetch": "cursors", "close": "cursors"}[h],
+                         {"declare": 27, "fetch": 27, "close": 27}[h])
+        if self.mv is not None and h in self.DDL + ("vacuum",):
+            self.mv.gate("maint" if h in ("analyze", "vacuum") else "ddl")
         self.lock_statement(h, tree)
         self.cbo, self.choice = False, None
         return fn(tree)
@@ -456,6 +465,8 @@ class Executor:
         """Take the locks a statement needs before it changes anything; a lock that cannot be granted raises locks.Wait and the
         statement runs again from the start when it is. UPDATE and DELETE take their row locks after they have found their rows."""
         lm, s = self.srv.lm, self.srv.txn
+        if lm.off:
+            return
         if h in self.DDL:
             lm.acquire(s, lk.CATALOG, lk.X)
             self.take_writer()
@@ -499,6 +510,8 @@ class Executor:
         """UPDATE/DELETE: the table lock (IX for a point, SIX for a scan), then X on each row found, or X on the table past the
         escalation threshold; then the writer lock."""
         lm, s = self.srv.lm, self.srv.txn
+        if lm.off:
+            return
         tr = lk.table_res(t.name)
         if not found:
             if fp.single:
@@ -514,6 +527,8 @@ class Executor:
 
     def new_row_lock(self, t, rid):
         lm, s = self.srv.lm, self.srv.txn
+        if lm.off:
+            return
         if lm.held(s, lk.table_res(t.name)) != lk.X:
             lm.force(s, lk.row_res(t.name, rid), lk.X)
 
@@ -1054,7 +1069,12 @@ class Executor:
                         raise ExecError("constraint", "duplicate key in unique index %s" % ix.name)
                     seen.add(k)
                     for _k, rid in ims.matches(ix, k):
-                        if rid not in replaced:
+                        if rid not in replaced and self.mv is not None:
+                            why = self.mv.blocking(t, rid, self.mv.active_others())
+                            if why:
+                                raise ExecError(why, "duplicate key in unique index %s" % ix.name if why == "constraint"
+                                                else "a transaction that has not ended holds the key of unique index %s" % ix.name)
+                        elif rid not in replaced:
                             self.srv.lm.force(self.srv.txn, lk.row_res(t.name, rid), lk.S)     # the failure read this row
                             raise ExecError("constraint", "duplicate key in unique index %s" % ix.name)
 
@@ -1077,6 +1097,10 @@ class Executor:
             rows.append(vals)
         rows = [self.store(t, v) for v in rows]
         self.validate(t, [(v, None, None) for v in rows])
+        if self.mv is not None:
+            for vals in rows:
+                self.mv.insert_row(t, vals)
+            return [], "OK %d" % len(rows)
         for vals in rows:
             rid = t.heap.insert(codec.enc_row(t.types, vals))
             self.new_row_lock(t, rid)
@@ -1098,6 +1122,12 @@ class Executor:
             for pos, f in sets:
                 new[pos] = f(old)                                          # every expression sees the old row
             changes.append((self.store(t, new), old, rid))
+        if self.mv is not None:
+            self.mv.check_rows(t, [rid for _n, _o, rid in changes])
+            self.validate(t, changes)
+            for new, _old, rid in changes:
+                self.mv.update_row(t, rid, new)
+            return [], "OK %d" % len(changes)
         self.validate(t, changes)
         for new, old, rid in changes:
             if new != old or any(type(a) is not type(b) for a, b in zip(new, old)):
@@ -1112,6 +1142,11 @@ class Executor:
         self.srv.lm.acquire(self.srv.txn, lk.table_res(t.name), lk.IX if fp.single else lk.SIX)
         found = drain(fp.build())
         self.lock_changes(t, fp, found)
+        if self.mv is not None:
+            self.mv.check_rows(t, [rid for rid, _o in found])
+            for rid, _old in found:
+                self.mv.delete_row(t, rid)
+            return [], "OK %d" % len(found)
         for rid, old in found:
             t.heap.delete(rid)
             self.ims.remove_row(t, old, rid)
@@ -1124,6 +1159,11 @@ class Executor:
             rows = [codec.dec_row(t.types, d) for _rid, d in t.heap.scan()]
             self.srv.stats.put(t, stats.collect(t, rows, len(t.heap.fsm)))
         return [], "OK"
+
+    def vacuum(self, node):
+        """Chapter 26: remove the versions no snapshot can see any more (and their index entries). `OK <n>`: how many."""
+        tables = [self.table(node[1])] if len(node) > 1 else [self.cat.get(n) for n in self.cat.names()]
+        return [], "OK %d" % (self.mv.vacuum(tables) if self.mv is not None else 0)
 
     # ---- definitions --------------------------------------------------------------------
     def create_table(self, node):

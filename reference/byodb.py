@@ -56,6 +56,7 @@ import replication as replmod  # noqa: E402
 import timeline as tlmod  # noqa: E402
 import txn as txnmod  # noqa: E402
 import locks as lockmod  # noqa: E402
+import mvcc as mvccmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -94,6 +95,7 @@ class Server:
         self.txn = None         # chapter 24: the current session's transaction state (chapter 25: one per session)
         self.sessions = {}      # chapter 25
         self.lm = None
+        self.mvcc = None        # chapter 26: the version rules, with --concurrency mvcc
         self.tag = ""           # "[sN] " while a statement that waited is being completed
         self.flush_wanted = False   # a COMMIT or ABORT was logged by a command and must reach the disk before the reply
         self.cmd_failed = False
@@ -127,7 +129,16 @@ class Server:
         inside a transaction nothing is committed between commands; COMMIT and ROLLBACK (and a failed autocommit command) end theirs."""
         w = self.wal
         want, self.flush_wanted = self.flush_wanted, False
-        if not self.txn.active and w.uncommitted and self.txn.owns():
+        if self.mvcc is not None:
+            s = self.txn
+            if w.uncommitted:
+                if s.active:
+                    w.log_stmt()                       # chapter 26: the unit that recovery would have to undo ends here
+                else:
+                    w.log_commit(s.xid or None)
+                    s.xid = 0
+                    want = True
+        elif not self.txn.active and w.uncommitted and self.txn.owns():
             w.log_commit()
             want = True
         if want:
@@ -153,6 +164,8 @@ class Server:
 
     def open_changes(self):
         """Chapter 24/25: an explicit transaction (of some session) has logged records and has not ended."""
+        if self.mvcc is not None:
+            return any(s.active and s.xid for s in self.sessions.values())
         w = self.lm.writer()
         return self.wal.uncommitted and w is not None and w.active
 
@@ -211,7 +224,7 @@ class Server:
         if self.repl is not None and self.repl.source:     # a secondary writes no log of its own
             return
         if self.ckpt_bytes and w.since_ckpt >= self.ckpt_bytes and self.group_deadline is None \
-                and not self.held and not w.uncommitted:
+                and not self.held and not w.uncommitted and not self.open_changes():
             recmod.checkpoint(self.pool, self.disk, w)
 
     def dispatch(self, line):
@@ -230,7 +243,13 @@ class Server:
             if sep:
                 return self.syntax(".locks takes no arguments")
             return self.emit(*["| %d %s %s %s" % row for row in self.lm.snapshot()], "OK")
-        if name != ".checkpoint" and self.is_write_command(name, rest):
+        if self.mvcc is not None and name != ".checkpoint" and self.is_write_command(name, rest):
+            if name not in (".insert", ".update", ".delete"):
+                try:
+                    self.mvcc.gate("ddl" if name in (".table", ".index") else "maint")
+                except mvccmod.MvccError as e:
+                    return self.emit("ERR %s: %s" % (e.category, e.message))
+        elif name != ".checkpoint" and self.is_write_command(name, rest):
             w = self.lm.writer()
             if w is not None and w is not self.txn:
                 return self.emit("ERR txn: session %d has an open transaction with changes" % w.num)
@@ -274,7 +293,7 @@ class Server:
         if name in (".table", ".insert", ".scan", ".index", ".lookup", ".delete", ".update"):
             try:
                 rows, status = getattr(self, "cmd_" + name[1:])(rest if sep else "")
-            except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
+            except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError, executor.ExecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
         if name in (".btree", ".hash"):
@@ -363,9 +382,13 @@ class Server:
         if r is None or not r.source:
             return self.emit("ERR replication: this process is not a secondary")
         try:
+            lost = set(r.remote_active)
             r.promote()
         except replmod.ReplError as e:
             return self.emit("ERR replication: %s" % e)
+        if self.mvcc is not None:
+            r.remote_active = set()
+            self.mvcc.abort_open(lost)        # transactions of the old primary that never finished
         self.emit("OK")
 
     def run_sql(self, line):
@@ -579,15 +602,19 @@ class Server:
             raise codec.syntax("usage: .stats table <t>")
         t = self.catalog.get(args[0])
         st = self.stats.get(t)
+        extra = []
+        if self.mvcc is not None:
+            live, dead = self.mvcc.counts(t)
+            extra = ["| live_versions=%d" % live, "| dead_versions=%d" % dead]
         if st is None:
-            return ["| analyzed=false"], "OK"
+            return ["| analyzed=false"] + extra, "OK"
         rows = ["| analyzed=true", "| rows=%d" % st.rows, "| pages=%d" % st.pages]
         for name, typ in t.cols:
             c = st.cols[name]
             cell = lambda v, typ=typ: codec.fmt_cell(typ, v)
             rows += ["| %s.distinct=%d" % (name, c.distinct), "| %s.nulls=%d" % (name, c.nulls),
                      "| %s.min=%s" % (name, cell(c.min)), "| %s.max=%s" % (name, cell(c.max))]
-        return rows, "OK"
+        return rows + extra, "OK"
 
     def cmd_page(self, rest):
         toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
@@ -835,6 +862,9 @@ class Server:
         if bad:
             raise bad
         vals = self.catalog.check_row(t, lits)
+        if self.mvcc is not None:
+            executor.Executor(self).validate(t, [(vals, None, None)])
+            return [], "OK %d:%d" % self.mvcc.insert_row(t, vals)
         self.indexes.check_insert(t, vals)
         rid = t.heap.insert(codec.enc_row(t.types, vals))
         self.indexes.add_row(t, vals, rid)
@@ -916,6 +946,10 @@ class Server:
         rid = self._rid(toks[1])
         t = self.catalog.get(toks[0])
         old = self._live_row(t, rid)
+        if self.mvcc is not None:
+            self.mvcc.check_rows(t, [rid])
+            self.mvcc.delete_row(t, rid)
+            return [], "OK"
         t.heap.delete(rid)
         self.indexes.remove_row(t, old, rid)
         return [], "OK"
@@ -931,6 +965,11 @@ class Server:
         if bad:
             raise bad
         new = self.catalog.check_row(t, lits)
+        if self.mvcc is not None:
+            self.mvcc.check_rows(t, [rid])
+            executor.Executor(self).validate(t, [(new, old, rid)])
+            self.mvcc.update_row(t, rid, new)
+            return [], "OK"
         self.indexes.check_update(t, old, new, rid)
         t.heap.update(rid, codec.enc_row(t.types, new))
         self.indexes.change_row(t, old, new, rid)
@@ -1130,6 +1169,8 @@ def build_layers(srv):
     old = getattr(srv, "indexes", None)
     srv.heap = heap.Heap(pool)
     srv.catalog = catmod.Catalog(pool)
+    if srv.mvcc is not None:
+        srv.catalog.wrap = srv.mvcc.wrap
     srv.stats = statsmod.StatsStore(pool)
     srv.catalog.stats = srv.stats
     srv.btrees = btmod.Registry(pool)
@@ -1183,6 +1224,9 @@ def main():
         ckpt_bytes = nonneg(args.checkpoint_bytes, "--checkpoint-bytes") if args.checkpoint_bytes is not None \
             else 64 * 1024 * 1024
         escalation = nonneg(args.lock_escalation, "--lock-escalation") if args.lock_escalation is not None else 1000
+        concurrency = args.concurrency if args.concurrency is not None else "locking"
+        if concurrency not in ("locking", "mvcc"):
+            raise ValueError("--concurrency must be locking or mvcc")
         listen_port = parse_port(args.listen, "--listen") if args.listen is not None else None
         source = parse_source(args.replicate_from) if args.replicate_from is not None else None
         disk = pager.DiskManager(data_dir, page_size, fault)
@@ -1197,7 +1241,9 @@ def main():
             wal.lsn = wal.flushed = max(wal.lsn, disk.lsn_floor())     # numbering never goes back, whatever happened to wal/
         timelines.reconcile(records, walmod.T_TIMELINE)
         wal.fault = fault
-        recovery_stats = recmod.Recovery(disk, wal).run(records)   # chapter 21: analysis, redo, undo
+        rec = recmod.Recovery(disk, wal)
+        recovery_stats = rec.run(records)   # chapter 21: analysis, redo, undo
+        open_xids = rec.open_xids if concurrency == "mvcc" else []
         wal.flushes = 0
         disk.wal = wal
         group_us = max(0, int(args.group_commit_us)) if args.group_commit_us else 0
@@ -1209,6 +1255,9 @@ def main():
     srv.timelines = timelines
     srv.wal, srv.group_us = wal, group_us
     srv.lm = lockmod.LockManager(escalation)
+    if concurrency == "mvcc":
+        srv.mvcc = mvccmod.Mvcc(srv)
+        srv.lm.off = True
     srv.txn = txnmod.Txn(srv)
     srv.sessions = {1: srv.txn}
     srv.recovery_stats, srv.ckpt_bytes = recovery_stats, ckpt_bytes
@@ -1228,10 +1277,14 @@ def main():
             srv.repl = replmod.Replication(srv, listen_port, source, args.sync_commit)
             srv.repl.start()
             srv.net = srv.repl if srv.repl.active() else None
+            if source:
+                srv.repl.remote_active = set(open_xids)
     except (pager.StartupError, OSError) as e:
         print("byodb: cannot open database: %s" % e, file=sys.stderr)
         return 1
     try:
+        if open_xids and not source:
+            srv.mvcc.abort_open(open_xids)   # chapter 26: transactions that were in progress at the crash are rolled back
         srv.finish_command()                 # whatever opening the catalog logged is its own commit
         srv.run(sys.stdin.fileno())
     finally:
