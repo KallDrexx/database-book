@@ -86,6 +86,7 @@ class Wal:
         self.fpi_done = set()     # pages whose before-image is already in the log since the last checkpoint
         self.fault = None
         self.since_ckpt = 0       # bytes appended since the last checkpoint began
+        self.on_flush = None      # chapter 22: called with the bytes of the records each flush made durable
 
     # -- files ------------------------------------------------------------
     def _segments(self):
@@ -276,11 +277,14 @@ class Wal:
         if self.fsync:
             os.fsync(self.fd)
         self.seg_size += len(self.buf)
+        shipped = bytes(self.buf) if self.on_flush is not None else None
         self.buf.clear()
         self.flushes += 1
         self.flushed = self.lsn
         if self.fault is not None:
             self.fault.wal_flushed()
+        if shipped is not None:
+            self.on_flush(shipped, self.lsn)
 
     def _write_all(self):
         view = memoryview(bytes(self.buf))
@@ -291,6 +295,105 @@ class Wal:
     def flush_to(self, lsn):
         if lsn > self.flushed:
             self.flush()
+
+    # -- chapter 22: replication -----------------------------------------------------
+    def oldest_lsn(self):
+        """The LSN the first retained segment starts at (an empty log: the next LSN)."""
+        segs = self._segments()
+        return int(segs[0][4:-4]) if segs else self.lsn + 1
+
+    def read_from(self, lsn):
+        """The raw frames of every flushed record with LSN >= lsn, as [(lsn, frame bytes)]; `lsn` must be retained."""
+        segs = self._segments()
+        first = 0
+        for i, name in enumerate(segs):
+            if int(name[4:-4]) <= lsn:
+                first = i
+        out = []
+        for name in segs[first:]:
+            with open(self._path(name), "rb") as fh:
+                data = fh.read()
+            pos = 0
+            for rl, _typ, _payload, size in self.parse(data):
+                if rl >= lsn:
+                    out.append((rl, data[pos:pos + size]))
+                pos += size
+        return out
+
+    def append_received(self, lsn, typ, payload):
+        """A secondary appends the primary's record under the primary's LSN (the LSNs of the two logs are the same numbers)."""
+        self.lsn = lsn - 1
+        return self._append(typ, payload)
+
+    def _reopen_tail(self):
+        if self.fd is not None:
+            os.close(self.fd)
+            self.fd = None
+        recs = self.read_all_flushed()
+        self.nrecords = len(recs)
+        self.nbytes = sum(r[3] for r in recs)
+        segs = self._segments()
+        if segs:
+            self.fd = os.open(self._path(segs[-1]), os.O_WRONLY | os.O_APPEND)
+            self.seg_size = os.fstat(self.fd).st_size
+            if self.seg_size >= SEGMENT_MAX:
+                os.close(self.fd)
+                self.fd, self.seg_size = None, 0
+
+    def cut_after(self, keep):
+        """Remove every record with LSN > keep from the files (the buffer must be empty) and make `keep` the last LSN."""
+        broken = False
+        for name in self._segments():
+            path = self._path(name)
+            if broken:
+                os.unlink(path)
+                continue
+            with open(path, "rb") as fh:
+                data = fh.read()
+            pos = 0
+            for lsn, _typ, _payload, size in self.parse(data):
+                if lsn > keep:
+                    break
+                pos += size
+            if pos < len(data):
+                with open(path, "r+b") as fh:
+                    fh.truncate(pos)
+                broken = True
+        self.lsn = self.flushed = keep
+        self._reopen_tail()
+
+    def cut_unfinished(self, recs):
+        """Secondary start: a statement whose COMMIT or ABORT never arrived was never applied; drop it from the log (the primary sends it again)."""
+        bounds = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END)
+        last = -1
+        for i, r in enumerate(recs):
+            if r[1] in bounds:
+                last = i
+        if last == len(recs) - 1:
+            return recs
+        keep = recs[last][0] if last >= 0 else recs[0][0] - 1
+        self.cut_after(keep)
+        return recs[:last + 1]
+
+    def reset_to(self, lsn):
+        """Forget the whole log; the next record will be lsn + 1 (a base snapshot taken at `lsn` was installed)."""
+        if self.fd is not None:
+            os.close(self.fd)
+            self.fd = None
+        self.buf.clear()
+        for name in self._segments():
+            os.unlink(self._path(name))
+        self.lsn = self.flushed = lsn
+        self.nrecords = self.nbytes = 0
+        self.seg_size = 0
+        self.fpi_done.clear()
+        self.uncommitted = False
+
+    def start_segment_after(self, lsn):
+        fd = os.open(self._path("wal-%016d.log" % (lsn + 1)), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+        os.close(fd)
+        if self.fsync:
+            self._fsync_dir(self.dir)
 
     # -- retiring ---------------------------------------------------------
     def retire(self):

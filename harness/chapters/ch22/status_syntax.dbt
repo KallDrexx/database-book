@@ -1,0 +1,41 @@
+# Ch 22: `.replication` on a database with no secondary and no primary (P.6, P.7): the five keys of status, the six counters, syntax errors.
+> .replication status
+| role=primary
+| connected=false
+| primary_lsn=0
+| received_lsn=0
+| applied_lsn=0
+OK
+> .replication stats
+| records_sent=0
+| bytes_sent=0
+| snapshots_sent=0
+| snapshot_pages_sent=0
+| records_applied=0
+| snapshots_installed=0
+OK
+> .replication
+@error syntax
+> .replication status now
+@error syntax
+> .replication stats reset
+@error syntax
+> .replication stat
+@error syntax
+> .replication STATUS
+@error syntax
+> .replication promote
+@error syntax
+# a database that changes data has an LSN, and is still a primary that nobody follows
+> CREATE TABLE t (id INTEGER PRIMARY KEY)
+OK
+> INSERT INTO t VALUES (1)
+OK 1
+> .replication stats
+| records_sent=0
+| bytes_sent=0
+| snapshots_sent=0
+| snapshot_pages_sent=0
+| records_applied=0
+| snapshots_installed=0
+OK

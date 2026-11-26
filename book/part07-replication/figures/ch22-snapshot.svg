@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="t d">
+<title id="t">Taking and installing a base snapshot</title>
+<desc id="d">Left, on the primary: flush the log, write every dirty frame, read the whole data file as of the last LSN L, and send it, while the log from L+1 on follows in the same connection. Right, on the secondary: write the data file to a temporary file, set the numbering floor to L, delete the old log, replace the data file, reopen it, forget every cache, and start a new log whose first record will be L+1. After that the secondary is an ordinary streaming secondary.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="958.5" height="398.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">A snapshot is the data file as of one LSN</text>
+<rect x="24" y="52" width="420" height="300" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="2.5"/>
+<text x="234" y="76" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">primary</text>
+<rect x="44" y="92" width="380" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="234" y="118" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">1  flush the log: everything up to LSN L is durable</text>
+<rect x="44" y="148" width="380" height="44" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+<text x="234" y="174" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">2  write every dirty frame (the WAL rule first)</text>
+<rect x="44" y="204" width="380" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="234" y="230" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">3  read db.byo: page count x page size bytes, as of L</text>
+<rect x="44" y="260" width="380" height="44" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="234" y="286" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">4  send it, then records L+1 ... as they are flushed</text>
+<path d="M234 136 L234 148" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M234 192 L234 204" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M234 248 L234 260" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="234" y="330" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">no client command runs in between: L is a clean point</text>
+<rect x="516" y="52" width="420" height="300" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="726" y="76" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">secondary</text>
+<rect x="536" y="92" width="380" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="726" y="114" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">a  receive the image into a temporary file</text>
+<rect x="536" y="138" width="380" height="36" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+<text x="726" y="160" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">b  set the numbering floor in page 0 to L</text>
+<rect x="536" y="184" width="380" height="36" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="726" y="206" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">c  delete the old log (it describes another file)</text>
+<rect x="536" y="230" width="380" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="726" y="252" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">d  replace db.byo; reopen it</text>
+<rect x="536" y="276" width="380" height="36" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+<text x="726" y="298" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">e  drop every cached frame and cache; applied = L</text>
+<path d="M726 128 L726 138" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M726 174 L726 184" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M726 220 L726 230" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M726 266 L726 276" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M424 282 L516 112" fill="none" stroke="#3F51B5" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="726" y="336" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">then streaming resumes at L + 1, in the same log numbering</text>
+</svg>

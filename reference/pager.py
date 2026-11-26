@@ -136,6 +136,12 @@ class DiskManager:
             os.ftruncate(self.fd, count * ps)
         self.page_size, self.count, self.free_head = ps, count, head
 
+    def reopen(self):
+        """Chapter 22: db.byo was replaced (a base snapshot was installed); open the new file."""
+        os.close(self.fd)
+        self.fd = os.open(self.path, os.O_RDWR)
+        self._open_existing(self.page_size)
+
     @staticmethod
     def _fsync_dir(d):
         try:

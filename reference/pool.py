@@ -140,6 +140,24 @@ class BufferPool:
                 dropped += 1
         return n, dropped
 
+    # -- chapter 22: a secondary changes pages underneath the pool (redo of the primary's log) ------------------
+    def invalidate(self, pids):
+        """Forget the frames of these pages (and of any page past the end of the file); the next access reads the new bytes."""
+        for pid in list(self.table):
+            if pid in pids or pid >= self.disk.count:
+                f = self.table[pid]
+                if f.pins:
+                    continue
+                i = self.where.pop(pid)
+                self.slots[i] = None
+                del self.table[pid]
+
+    def reset(self):
+        self.table.clear()
+        self.where.clear()
+        self.slots = [None] * self.size
+        self.hand = 0
+
     # -- the interface the heap and slot layers use (they never touch the disk manager) -------
     def _check_usable(self, pid, off, n):
         if pid >= self.disk.count:

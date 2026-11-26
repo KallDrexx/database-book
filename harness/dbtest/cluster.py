@@ -32,22 +32,34 @@ class Cluster:
         os.makedirs(d, exist_ok=True)
         return d
 
-    def start_primary(self, name="primary", flags=()):
-        port = free_port()
-        db = DB(self.cmd, self._dir(name), self.common + ["--listen", str(port)] + list(flags),
-                self.timeout).start()
+    def start_primary(self, name="primary", flags=(), port=None, start=True):
+        port = port or free_port()
+        db = DB(self.cmd, self._dir(name), self.common + ["--listen", str(port)] + list(flags), self.timeout)
+        if start:
+            db.start()
         self.nodes[name] = Node(name, db, port)
         return self.nodes[name]
 
-    def start_secondary(self, name, primary="primary", flags=()):
-        p = self.nodes[primary]
+    def start_secondary(self, name, primary="primary", flags=(), source=None, start=True):
+        """`source`: a HOST:PORT string to replicate from instead of the named primary (a primary that is not up yet, say)."""
+        src = source or "127.0.0.1:%d" % self.nodes[primary].port
         port = free_port()
         db = DB(self.cmd, self._dir(name),
-                self.common + ["--listen", str(port),
-                               "--replicate-from", "127.0.0.1:%d" % p.port] + list(flags),
-                self.timeout).start()
+                self.common + ["--listen", str(port), "--replicate-from", src] + list(flags), self.timeout)
+        if start:
+            db.start()
         self.nodes[name] = Node(name, db, port)
         return self.nodes[name]
+
+    def db(self, name):
+        return self.nodes[name].db
+
+    def kill(self, name):
+        """SIGKILL one node (it stays in the cluster; `start` brings it back on the same data directory and flags)."""
+        self.nodes[name].db.kill()
+
+    def start(self, name, flags=None):
+        self.nodes[name].db.start(flags)
 
     def restart(self, name, crash=False):
         n = self.nodes[name]

@@ -367,5 +367,30 @@ Segments: more than `3 MiB` of log is at least 3 files of at most 1,048,576 byte
 
 `.checkpoint` answers a bare `OK` after logging `CKPT_BEGIN`, writing every dirty frame, logging `CKPT_END` and deleting the older segments. `--checkpoint-bytes N` takes one by itself when N bytes of log were written since the last (0: never; default 67,108,864). The three fault flags `--crash-after-wal-flushes N`, `--crash-after-page-writes N` and `--torn-write-at N` (0: off) kill the process at the Nth log flush, the Nth page write, or half way through the Nth page write, counted from process start, recovery included.
 
-## `.replication status` keys (later chapters)
+## `.replication status` and `.replication stats` (ch 22)
+
+`.replication status` prints five row lines in this order, then a plain `OK`; no page is read or written. Later chapters may add rows after these five. Any argument other than `status` or `stats` is `ERR syntax`.
+
+| Key | On a primary | On a secondary |
+|---|---|---|
+| `role` | `primary` (any process without `--replicate-from`) | `secondary` |
+| `connected` | `true` if at least one secondary has completed its handshake and is connected, else `false` | `true` while the connection to the primary is up and accepted |
+| `primary_lsn` | its own last LSN (`lsn` of `.wal stats`) | the highest last LSN the primary has reported, never below `received_lsn` |
+| `received_lsn` | the smallest `received_lsn` acknowledged by a connected secondary (its own LSN if none) | the last LSN in its own log (`lsn` of `.wal stats`) |
+| `applied_lsn` | the smallest `applied_lsn` acknowledged by a connected secondary (its own LSN if none) | the last LSN applied: always that of a `COMMIT`, `ABORT`, `CKPT_BEGIN` or `CKPT_END` record, of an installed snapshot, or 0 |
+
+On a secondary `applied_lsn <= received_lsn <= primary_lsn` at all times.
+
+`.replication stats` prints six counters in this order, then a plain `OK`; no page is read or written. They start at 0 when the process starts and are not zeroed by `.stats reset`. They are not `.stats` keys: `.stats` is unchanged by chapter 22.
+
+| Key | Meaning |
+|---|---|
+| `records_sent` | log records the primary has sent, summed over secondaries and connections (records inside a snapshot excluded) |
+| `bytes_sent` | the sizes of those records as `.wal dump` shows them (message headers excluded) |
+| `snapshots_sent` | base snapshots the primary has sent |
+| `snapshot_pages_sent` | pages in those snapshots: the data file's page count at each |
+| `records_applied` | records a secondary has applied, every type, each once, when its batch is applied |
+| `snapshots_installed` | base snapshots a secondary has installed |
+
+Measured with `.replication stats` and `.wal dump` (chapter 22, Performance): a secondary that connects once and never falls out is sent each record once (`records_sent = lsn`, `bytes_sent` = the total of the sizes in `.wal dump`) and applies each once (`records_applied = lsn`); one that returns after missing `m` records is sent between `m` and `m + 64` records and no snapshot while the log still holds them; a snapshot carries exactly the page count; a secondary's retained log after the primary's checkpoint is at most two segments and 200 KiB.
 

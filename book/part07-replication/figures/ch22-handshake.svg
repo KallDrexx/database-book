@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" role="img" aria-labelledby="t d">
+<title id="t">How the primary answers a secondary that connects</title>
+<desc id="d">The secondary sends HELLO with its last LSN and its page size. The primary refuses a different page size. If the secondary's LSN is the primary's last LSN, it sends nothing and starts streaming. If the record after the secondary's LSN is still in the primary's log, it sends the records from there. Otherwise, or if the secondary claims an LSN the primary has never reached, it sends a base snapshot. A number line below shows the oldest retained LSN and the last LSN, and four example positions with their outcomes.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="958.5" height="468.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">HELLO(have, page size): stream, or snapshot</text>
+<rect x="24" y="60" width="190" height="56" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="119" y="84" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">secondary</text>
+<text x="119" y="100" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">HELLO(have, page size)</text>
+<path d="M214 88 L262 88" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="262" y="60" width="190" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="357" y="92" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page size equal?</text>
+<path d="M452 88 L500 88" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="476" y="80" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">yes</text>
+<rect x="500" y="60" width="190" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="595" y="92" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">have = last LSN?</text>
+<path d="M690 88 L738 88" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="714" y="80" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">yes</text>
+<rect x="738" y="60" width="198" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="837" y="84" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">send nothing</text>
+<text x="837" y="100" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">stream what comes next</text>
+<path d="M357 116 L357 164" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="369" y="144" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">no</text>
+<rect x="262" y="164" width="190" height="48" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="357" y="184" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">REFUSE</text>
+<text x="357" y="200" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">the secondary retries later</text>
+<path d="M595 116 L595 164" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="607" y="144" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">no</text>
+<rect x="480" y="164" width="230" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="595" y="188" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">records have+1 ... retained</text>
+<text x="595" y="204" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">and have below the last LSN?</text>
+<path d="M710 192 L738 192" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="724" y="184" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">yes</text>
+<rect x="738" y="164" width="198" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="837" y="188" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">send records have+1 ...</text>
+<text x="837" y="204" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">then stream</text>
+<path d="M595 220 L595 262" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="607" y="246" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">no</text>
+<rect x="460" y="262" width="270" height="48" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="595" y="282" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">base snapshot</text>
+<text x="595" y="298" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">the data file as of the last LSN</text>
+<text x="24" y="262" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">The primary's log, as a number line of LSNs:</text>
+<path d="M24 380 L936 380" fill="none" stroke="#52606D" stroke-width="2"/>
+<rect x="264" y="366" width="440" height="28" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="264" y="418" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">oldest retained</text>
+<text x="264" y="434" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">LSN 300</text>
+<text x="704" y="418" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">last LSN</text>
+<text x="704" y="434" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">LSN 900</text>
+<path d="M130 356 L130 404" fill="none" stroke="#C2185B" stroke-width="2.5"/>
+<text x="130" y="326" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">have 150</text>
+<text x="130" y="344" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">snapshot</text>
+<path d="M480 356 L480 404" fill="none" stroke="#C2185B" stroke-width="2.5"/>
+<text x="480" y="326" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">have 640</text>
+<text x="480" y="344" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">records 641 ...</text>
+<path d="M704 356 L704 404" fill="none" stroke="#C2185B" stroke-width="2.5"/>
+<text x="704" y="326" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">have 900</text>
+<text x="704" y="344" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">nothing to send</text>
+<path d="M860 356 L860 404" fill="none" stroke="#C2185B" stroke-width="2.5"/>
+<text x="860" y="326" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">have 950</text>
+<text x="860" y="344" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">snapshot (it is ahead)</text>
+</svg>

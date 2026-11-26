@@ -301,7 +301,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 22 — Log Shipping: Primary and Secondary
 - **Concept:** Physical versus logical replication; streaming the WAL; the replica as a recovery process that never finishes; LSN-based progress; bootstrapping a new replica from a base snapshot when the WAL it needs has been truncated; replica reads and replication lag.
-- **Reader builds:** A replication server on the primary (`--listen PORT`) and a client on the secondary (`--replicate-from HOST:PORT`) that streams WAL, applies it via redo, and acknowledges applied LSNs; base-snapshot transfer. Meta-command: `.replication status` (`role`, `connected`, `primary_lsn`, `received_lsn`, `applied_lsn`).
+- **Reader builds:** A replication server on the primary (`--listen PORT`) and a client on the secondary (`--replicate-from HOST:PORT`) that streams WAL, applies it via redo, and acknowledges applied LSNs; base-snapshot transfer. Meta-commands: `.replication status` (`role`, `connected`, `primary_lsn`, `received_lsn`, `applied_lsn`) and `.replication stats` (counters: `records_sent`, `bytes_sent`, `snapshots_sent`, `snapshot_pages_sent`, `records_applied`, `snapshots_installed`). A secondary applies a statement's records only once its `COMMIT`/`ABORT` has arrived.
 - **Performance focus:** Network throughput versus apply speed; batching WAL; the snapshot cost for large databases; replica cache warmth.
 - **Validation:** `--chapter 22`. The Python tests launch a primary and two secondaries on ephemeral ports. Checks: writes on the primary appear on the replicas (polling `applied_lsn ≥` the primary's LSN, with a timeout); full-table comparisons match exactly; a replica started after the primary has checkpointed and truncated its WAL bootstraps from a snapshot; a replica killed and restarted resumes from its last applied LSN without a full re-snapshot; index lookups on replicas work.
 
@@ -409,7 +409,8 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 19 | SQL `ANALYZE [<t>]` (answers `OK`); `.stats table <t>` (one `key=value` row line each: `analyzed`, then `rows`, `pages` and `<column>.distinct\|nulls\|min\|max`); `EXPLAIN` lines gain a trailing `rows=<n>` when the statement is planned by cost; no new flag or `.stats` key |
 | 20 | `.wal stats\|dump [n]`, `.page lsn <id>` (`.stats` gains `flushes`) |
 | 21 | `.checkpoint`, `.recovery stats` |
-| 22–23 | `.replication status`, `.promote` |
+| 22 | `.replication status\|stats` |
+| 23 | `.promote` (and more rows in `.replication status`) |
 | 25 | `.session <n>` |
 
 `.stats` output is one `key=value` per row line. The full key list, with the chapter that introduces each key, is in Appendix D. Keys a chapter hasn't reached yet may be omitted.

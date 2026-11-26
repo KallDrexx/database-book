@@ -14,3 +14,5 @@ It grows chapter by chapter, alongside the harness.
 Chapter 21 adds `recovery.py` (analysis, redo, undo with CLRs, checkpoints), the page prefix in `pager.py`
 and `pool.py` (page-LSN and CRC-32 on every page; the pool presents the payload to the layers), the new record
 types in `wal.py`, and the fault-injection flags in `byodb.py`.
+
+Chapter 22 adds `replication.py` (replication server on `--listen`, secondary on `--replicate-from`, base snapshots, `.replication status|stats`), log helpers in `wal.py` (flush hook, `read_from`, `append_received`, `cut_unfinished`, `reset_to`), `pool.invalidate/reset`, `pager.reopen`, and the event loop in `byodb.py` that serves the sockets between commands.

@@ -21,6 +21,7 @@ Chapter 17: joins (.set join nested|block|index|hash|auto).
 Chapter 20: write-ahead log (wal.py): .wal stats|dump, .page lsn, flushes, --fsync, --group-commit-us.
 Chapter 21: crash recovery (recovery.py): page prefix with page-LSN and checksum, full-page images, checkpoints
             (.checkpoint, --checkpoint-bytes), analysis/redo/undo with CLRs, .recovery stats, fault injection flags.
+Chapter 22: log shipping (replication.py): --listen, --replicate-from, .replication status|stats, base snapshots.
 """
 import argparse
 import os
@@ -49,6 +50,7 @@ import sortagg  # noqa: E402
 import stats as statsmod  # noqa: E402
 import wal as walmod  # noqa: E402
 import recovery as recmod  # noqa: E402
+import replication as replmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -81,6 +83,8 @@ class Server:
         self.group_deadline = None
         self.recovery_stats = {}
         self.ckpt_bytes = 0
+        self.repl = None   # chapter 22
+        self.net = None
 
     def emit(self, *lines):
         self.held.append("".join(l + "\n" for l in lines))
@@ -124,6 +128,8 @@ class Server:
     def maybe_checkpoint(self):
         """Chapter 21: the automatic checkpoint, between commands, once enough log has been written since the last one."""
         w = self.wal
+        if self.repl is not None and self.repl.source:     # a secondary writes no log of its own
+            return
         if self.ckpt_bytes and w.since_ckpt >= self.ckpt_bytes and self.group_deadline is None \
                 and not self.held and not w.uncommitted:
             recmod.checkpoint(self.pool, self.disk, w)
@@ -191,6 +197,8 @@ class Server:
                 return self.syntax(".checkpoint takes no arguments")
             recmod.checkpoint(self.pool, self.disk, self.wal)
             return self.emit("OK")
+        if name == ".replication":
+            return self.cmd_replication(rest.strip())
         if name == ".recovery":
             if rest.strip() != "stats":
                 return self.syntax("usage: .recovery stats")
@@ -235,6 +243,25 @@ class Server:
     @staticmethod
     def decode_arg(rest):
         return re.sub(r"\\([n\\])", lambda m: "\n" if m.group(1) == "n" else "\\", rest)
+
+    def cmd_replication(self, rest):
+        """Chapter 22: `.replication status` and `.replication stats`."""
+        r = self.repl
+        if rest == "status":
+            rows = r.status() if r is not None else [("role", "primary"), ("connected", "false"), ("primary_lsn", self.wal.lsn),
+                                                     ("received_lsn", self.wal.lsn), ("applied_lsn", self.wal.lsn)]
+        elif rest == "stats":
+            rows = r.stats() if r is not None else [(k, 0) for k in
+                                                    ("records_sent", "bytes_sent", "snapshots_sent", "snapshot_pages_sent",
+                                                     "records_applied", "snapshots_installed")]
+        else:
+            return self.syntax("usage: .replication status | .replication stats")
+        self.emit(*["| %s=%s" % kv for kv in rows], "OK")
+
+    def rebuild_layers(self):
+        """The layers above the pool cache what they read (catalog, free-space maps, tree roots); a secondary that changed
+        pages underneath them starts them afresh."""
+        build_layers(self)
 
     def cmd_set(self, rest):
         """Chapters 16 and 17: `.set agg hash|sort|auto`, `.set join nested|block|index|hash|auto`. Lasts until exit."""
@@ -858,6 +885,7 @@ class Server:
 
         def next_line(timeout):
             nonlocal eof
+            deadline = None if timeout is None else time.monotonic() + timeout
             while True:
                 k = buf.find(b"\n")
                 if k >= 0:
@@ -870,7 +898,20 @@ class Server:
                         buf.clear()
                         return raw
                     return None
-                if timeout is not None:
+                net = self.net
+                if net is not None:
+                    # chapter 22: the replication sockets are served in the gaps between commands
+                    t = None if deadline is None else max(0.0, deadline - time.monotonic())
+                    nt = net.timer()
+                    if nt is not None:
+                        t = nt if t is None else min(t, nt)
+                    rr, ww, _ = select.select([fd] + net.rlist(), net.wlist(), [], t)
+                    net.service(rr, ww)
+                    if fd not in rr:
+                        if deadline is not None and time.monotonic() >= deadline:
+                            return self.TIMEOUT
+                        continue
+                elif timeout is not None:
                     ready, _, _ = select.select([fd], [], [], timeout)
                     if not ready:
                         return self.TIMEOUT
@@ -909,6 +950,36 @@ class Server:
         self.close_group()
 
 
+def build_layers(srv):
+    pool = srv.pool
+    old = getattr(srv, "indexes", None)
+    srv.heap = heap.Heap(pool)
+    srv.catalog = catmod.Catalog(pool)
+    srv.stats = statsmod.StatsStore(pool)
+    srv.catalog.stats = srv.stats
+    srv.btrees = btmod.Registry(pool)
+    srv.hashes = hashmod.HashStore(pool)
+    srv.indexes = ixmod.IndexManager(pool, srv.catalog, srv.hashes)
+    if old is not None:
+        srv.indexes.heap_reads = old.heap_reads
+
+
+def parse_port(text, what):
+    if not text.isdigit() or int(text) > 65535:
+        raise ValueError("%s needs a port number from 0 to 65535" % what)
+    return int(text)
+
+
+def parse_source(text):
+    host, sep, port = text.rpartition(":")
+    if not sep or not host:
+        raise ValueError("--replicate-from needs HOST:PORT")
+    p = parse_port(port, "--replicate-from")
+    if p == 0:
+        raise ValueError("--replicate-from needs a port from 1 to 65535")
+    return host, p
+
+
 def main():
     sys.setrecursionlimit(1_000_000)   # deeply nested SQL (chapter 13)
     args = parse_args(sys.argv[1:])
@@ -936,11 +1007,15 @@ def main():
                             nonneg(args.torn_write_at, "--torn-write-at"))
         ckpt_bytes = nonneg(args.checkpoint_bytes, "--checkpoint-bytes") if args.checkpoint_bytes is not None \
             else 64 * 1024 * 1024
+        listen_port = parse_port(args.listen, "--listen") if args.listen is not None else None
+        source = parse_source(args.replicate_from) if args.replicate_from is not None else None
         disk = pager.DiskManager(data_dir, page_size, fault)
         fsync = (args.fsync or "on") != "off"
         disk.fsync = fsync
         wal = walmod.Wal(data_dir, fsync)
         records = wal.load()
+        if source:
+            records = wal.cut_unfinished(records)   # chapter 22: a statement of the primary that never finished was never applied
         if not records:
             wal.lsn = wal.flushed = max(wal.lsn, disk.lsn_floor())     # numbering never goes back, whatever happened to wal/
         wal.fault = fault
@@ -957,13 +1032,7 @@ def main():
     srv.recovery_stats, srv.ckpt_bytes = recovery_stats, ckpt_bytes
     srv.pool = pool = poolmod.BufferPool(disk, pool_size, eviction)
     pool.wal = wal
-    srv.heap = heap.Heap(pool)
-    srv.catalog = catmod.Catalog(pool)
-    srv.stats = statsmod.StatsStore(pool)
-    srv.catalog.stats = srv.stats
-    srv.btrees = btmod.Registry(pool)
-    srv.hashes = hashmod.HashStore(pool)
-    srv.indexes = ixmod.IndexManager(pool, srv.catalog, srv.hashes)
+    build_layers(srv)
     srv.temp = sortagg.TempSpace(data_dir, disk.page_size)
     srv.agg_mode = "auto"
     srv.join_mode = "auto"
@@ -973,18 +1042,29 @@ def main():
     except ValueError:
         srv.work_mem = 64
     try:
+        if listen_port is not None or source:
+            srv.repl = replmod.Replication(srv, listen_port, source)
+            srv.repl.start()
+            srv.net = srv.repl if srv.repl.active() else None
+    except (pager.StartupError, OSError) as e:
+        print("byodb: cannot open database: %s" % e, file=sys.stderr)
+        return 1
+    try:
         srv.finish_command()                 # whatever opening the catalog logged is its own commit
         srv.run(sys.stdin.fileno())
     finally:
         try:
             srv.close_group()
+            if srv.repl is not None:
+                srv.repl.shutdown()
             pool.flush()
             wal.flush()
             disk.set_lsn_floor(wal.lsn)
             disk.close()
             wal.retire()                     # every page is in the data file: the log is no longer needed
         finally:
-            pass
+            if srv.repl is not None:
+                srv.repl.close()
         if tmp:
             tmp.cleanup()
     return 0
