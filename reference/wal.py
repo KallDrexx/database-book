@@ -17,6 +17,8 @@ Chapter 21:
   ABORT  (7)  (empty) ends a statement whose undo is complete
   CKPT_BEGIN (8)  (empty)
   CKPT_END   (9)  u64 LSN of the matching CKPT_BEGIN
+Chapter 23:
+  TIMELINE  (11)  u32 id of the timeline that starts with this record (the first record of a promoted primary)
 
 Recovery (chapter 21, recovery.py): analysis, redo from the last complete checkpoint, undo of the unfinished
 statement with CLRs. A graceful shutdown flushes every page and retires the log (an empty segment named after
@@ -31,10 +33,12 @@ SEGMENT_MAX = 1 << 20
 T_PAGE, T_ALLOC, T_FREE, T_COMMIT = 1, 2, 3, 4
 T_FPI, T_CLR, T_ABORT, T_CKPT_BEGIN, T_CKPT_END = 5, 6, 7, 8, 9
 T_SETHDR = 10          # inner operation of a CLR
+T_TIMELINE = 11
 NAMES = {T_PAGE: "PAGE", T_ALLOC: "ALLOC", T_FREE: "FREE", T_COMMIT: "COMMIT", T_FPI: "FPI", T_CLR: "CLR",
-         T_ABORT: "ABORT", T_CKPT_BEGIN: "CKPT_BEGIN", T_CKPT_END: "CKPT_END"}
-NO_PAGE = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END)
-ENDS_STATEMENT = (T_COMMIT, T_ABORT)
+         T_ABORT: "ABORT", T_CKPT_BEGIN: "CKPT_BEGIN", T_CKPT_END: "CKPT_END", T_TIMELINE: "TIMELINE"}
+NO_PAGE = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE)
+ENDS_STATEMENT = (T_COMMIT, T_ABORT, T_TIMELINE)
+BATCH_END = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE)
 FRAME = struct.Struct("<II")
 BODY = struct.Struct("<QB")
 PAGE_HEAD = struct.Struct("<IH")
@@ -247,6 +251,9 @@ class Wal:
         self.since_ckpt = 0
         return self._append(T_CKPT_BEGIN, b"")
 
+    def log_timeline(self, tl):
+        return self._append(T_TIMELINE, struct.pack("<I", tl))
+
     def log_ckpt_end(self, begin_lsn):
         return self._append(T_CKPT_END, struct.pack("<Q", begin_lsn))
 
@@ -364,7 +371,7 @@ class Wal:
 
     def cut_unfinished(self, recs):
         """Secondary start: a statement whose COMMIT or ABORT never arrived was never applied; drop it from the log (the primary sends it again)."""
-        bounds = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END)
+        bounds = BATCH_END
         last = -1
         for i, r in enumerate(recs):
             if r[1] in bounds:

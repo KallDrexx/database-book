@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="t d">
+<title id="t">A failover in four steps</title>
+<desc id="d">Four panels, each showing the primary P and two secondaries R1 and R2. Panel 1: P is on timeline 1 at LSN 120, R1 and R2 have applied 100. Panel 2: P is killed. Panel 3: R1 is promoted; it drops anything after 100, writes a TIMELINE record at 101 and becomes a primary on timeline 2. Panel 4: R2 is restarted with the new address and follows R1 on timeline 2; P, if it returns, has LSN 120 on timeline 1 and is refused as diverged.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="958.5" height="418.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Killing the primary, promoting a secondary, repointing the rest</text>
+<text x="132" y="62" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">1  steady state</text>
+<rect x="24" y="80" width="216" height="84" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="2.5"/>
+<text x="132" y="110" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">P</text>
+<text x="132" y="126" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">primary, timeline 1</text>
+<text x="132" y="142" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">LSN 120</text>
+<rect x="24" y="180" width="216" height="84" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="132" y="210" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">R1</text>
+<text x="132" y="226" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">secondary</text>
+<text x="132" y="242" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">applied 100</text>
+<rect x="24" y="280" width="216" height="84" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="132" y="310" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">R2</text>
+<text x="132" y="326" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">secondary</text>
+<text x="132" y="342" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">applied 100</text>
+<path d="M241 210 L255 210" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="364" y="62" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">2  the primary dies</text>
+<rect x="256" y="80" width="216" height="84" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="364" y="110" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">P</text>
+<text x="364" y="126" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">killed (SIGKILL)</text>
+<text x="364" y="142" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">LSN 120 on its disk</text>
+<rect x="256" y="180" width="216" height="84" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="364" y="202" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">R1</text>
+<text x="364" y="218" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">secondary</text>
+<text x="364" y="234" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">applied 100</text>
+<text x="364" y="250" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">connected=false</text>
+<rect x="256" y="280" width="216" height="84" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="364" y="302" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">R2</text>
+<text x="364" y="318" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">secondary</text>
+<text x="364" y="334" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">applied 100</text>
+<text x="364" y="350" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">connected=false</text>
+<path d="M473 210 L487 210" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="596" y="62" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">3  .promote on R1</text>
+<rect x="488" y="80" width="216" height="84" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="596" y="118" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">P</text>
+<text x="596" y="134" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">down</text>
+<rect x="488" y="180" width="216" height="84" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="2.5"/>
+<text x="596" y="210" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">R1</text>
+<text x="596" y="226" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">primary, timeline 2</text>
+<text x="596" y="242" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">TIMELINE at 101</text>
+<rect x="488" y="280" width="216" height="84" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="596" y="302" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">R2</text>
+<text x="596" y="318" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">secondary</text>
+<text x="596" y="334" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">applied 100</text>
+<text x="596" y="350" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">still down</text>
+<path d="M705 210 L719 210" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="828" y="62" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">4  repoint R2</text>
+<rect x="720" y="80" width="216" height="84" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="828" y="110" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">P</text>
+<text x="828" y="126" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">returns: LSN 120</text>
+<text x="828" y="142" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">timeline 1: diverged</text>
+<rect x="720" y="180" width="216" height="84" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="2.5"/>
+<text x="828" y="210" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">R1</text>
+<text x="828" y="226" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">primary, timeline 2</text>
+<text x="828" y="242" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">LSN 140</text>
+<rect x="720" y="280" width="216" height="84" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="828" y="310" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">R2</text>
+<text x="828" y="326" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">secondary of R1</text>
+<text x="828" y="342" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">timeline 2, LSN 140</text>
+<text x="480" y="396" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">R1 is chosen because it is the most advanced secondary (here all are equal); a stale choice loses what the others had</text>
+</svg>

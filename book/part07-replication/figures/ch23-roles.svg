@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+<title id="t">The three roles of a process</title>
+<desc id="d">A state diagram with three states: secondary (read-only, follows a primary), primary (accepts writes and secondaries) and diverged secondary (refuses everything that touches the database). A secondary becomes a primary with .promote. A secondary becomes diverged when its primary answers DIVERGED. A diverged process leaves that state only by a restart: with an empty data directory it becomes an ordinary secondary. A primary becomes a secondary only by a restart with --replicate-from.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="398.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Roles and the ways between them</text>
+<rect x="60" y="70" width="260" height="90" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="190" y="103" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">secondary</text>
+<text x="190" y="119" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">read-only; follows its primary</text>
+<text x="190" y="135" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">accepts: reads, .promote</text>
+<rect x="580" y="70" width="260" height="90" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="2.5"/>
+<text x="710" y="103" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">primary</text>
+<text x="710" y="119" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">accepts writes and secondaries</text>
+<text x="710" y="135" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">refuses: .promote</text>
+<rect x="320" y="270" width="260" height="90" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="450" y="303" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">diverged secondary</text>
+<text x="450" y="319" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">history is not the primary's</text>
+<text x="450" y="335" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">answers ERR replication</text>
+<path d="M320 105 L580 105" fill="none" stroke="#3F51B5" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="450" y="94" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">.promote</text>
+<text x="450" y="126" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">cut, TIMELINE record</text>
+<path d="M190 160 L360 270" fill="none" stroke="#C0392B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="330" y="214" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C0392B">primary answers</text>
+<text x="330" y="230" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">DIVERGED to the HELLO</text>
+<path d="M580 150 L322 150" fill="none" stroke="#5D6D7E" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="450" y="168" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">restart with --replicate-from</text>
+<text x="450" y="184" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">(the operator's step)</text>
+<path d="M322 330 L120 162" fill="none" stroke="#5D6D7E" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="196" y="258" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">restart on an empty</text>
+<text x="196" y="274" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">data directory</text>
+<text x="450" y="392" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">solid arrows: the process decides; dashed arrows: somebody restarts it</text>
+</svg>

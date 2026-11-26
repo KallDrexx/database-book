@@ -307,7 +307,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 23 — Operating Replicas: Sync, Failover, and Read Scaling
 - **Concept:** Async versus sync commit (durability versus latency); "remote apply" semantics; read-your-writes problems on replicas; failover and promotion; timelines and divergence; split-brain and fencing (discussed).
-- **Reader builds:** Read-only enforcement on secondaries; `--sync-commit` (commit waits for one replica's apply); `.promote`; timeline IDs in the WAL; detecting divergence when an old primary rejoins.
+- **Reader builds:** Read-only enforcement on secondaries; `--sync-commit` (commit waits for one replica's apply); `.promote`; timeline IDs in the WAL (a `TIMELINE` record plus a history that outlives the log and travels with snapshots); detecting divergence when an old primary rejoins. `.replication status` gains `timeline`, `lag`, `secondaries`, `sync_commit` and `diverged`; `.replication stats` gains `sync_waits`.
 - **Performance focus:** Commit latency under sync versus async; lag under write bursts; read scaling across replicas.
 - **Validation:** `--chapter 23`. Checks: DML or DDL on a secondary → `ERR readonly`; with `--sync-commit`, a row is visible on the replica as soon as the primary returns `OK`; with the only sync replica down, a commit does **not** return within the probe window and completes once the replica returns; after killing the primary and running `.promote` on a replica, it reports `role=primary` and accepts writes, and the other replica can follow it; an old primary with unshipped divergent writes rejoins with `ERR replication: diverged` instead of silently corrupting data; reported lag shrinks to 0 once writes stop.
 
@@ -410,7 +410,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 20 | `.wal stats\|dump [n]`, `.page lsn <id>` (`.stats` gains `flushes`) |
 | 21 | `.checkpoint`, `.recovery stats` |
 | 22 | `.replication status\|stats` |
-| 23 | `.promote` (and more rows in `.replication status`) |
+| 23 | `.promote`; `.replication status` gains `timeline`, `lag`, `secondaries`, `sync_commit`, `diverged`; `.replication stats` gains `sync_waits`; `--sync-commit` takes effect; secondaries answer writes with `ERR readonly`; a diverged process answers `ERR replication: diverged`; `.wal dump` gains the record type `TIMELINE` |
 | 25 | `.session <n>` |
 
 `.stats` output is one `key=value` per row line. The full key list, with the chapter that introduces each key, is in Appendix D. Keys a chapter hasn't reached yet may be omitted.

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="t d">
+<title id="t">Asynchronous and synchronous commit</title>
+<desc id="d">A timeline of one INSERT with a client, a primary and a secondary. The primary flushes its COMMIT record, which an asynchronous primary answers at once. It sends the record, the secondary appends and flushes it and redoes it, then acknowledges its applied LSN, and only then does a synchronous primary reply OK.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="958.5" height="398.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Where a synchronous commit waits</text>
+<rect x="24" y="56" width="100" height="48" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="74" y="84" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">client</text>
+<rect x="24" y="156" width="100" height="48" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="2.5"/>
+<text x="74" y="184" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">primary</text>
+<rect x="24" y="256" width="100" height="48" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="74" y="284" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">secondary</text>
+<path d="M124 80 L936 80" fill="none" stroke="#C5CCD3" stroke-width="1.5"/>
+<path d="M124 180 L936 180" fill="none" stroke="#C5CCD3" stroke-width="1.5"/>
+<path d="M124 280 L936 280" fill="none" stroke="#C5CCD3" stroke-width="1.5"/>
+<path d="M190 104 L190 156" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="198" y="134" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">1  INSERT</text>
+<rect x="170" y="156" width="140" height="48" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="240" y="176" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">2  log + flush</text>
+<text x="240" y="192" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">COMMIT, LSN 57</text>
+<path d="M262 156 L262 104" fill="none" stroke="#5D6D7E" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="270" y="118" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">OK (asynchronous)</text>
+<path d="M300 204 L352 256" fill="none" stroke="#3F51B5" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="334" y="222" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">3  send</text>
+<rect x="330" y="256" width="140" height="48" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="400" y="276" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">4  append + flush</text>
+<text x="400" y="292" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">LSN 57 durable</text>
+<rect x="480" y="256" width="130" height="48" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="545" y="276" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">5  redo</text>
+<text x="545" y="292" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">applied_lsn = 57</text>
+<path d="M570 256 L640 204" fill="none" stroke="#3F51B5" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="618" y="240" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">6  ACK</text>
+<rect x="600" y="156" width="150" height="48" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="675" y="176" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">7  release the reply</text>
+<text x="675" y="192" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">applied 57 &gt;= 57</text>
+<path d="M700 156 L700 104" fill="none" stroke="#5D6D7E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="708" y="118" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">OK (synchronous)</text>
+<path d="M262 340 L700 340" fill="none" stroke="#3F51B5" stroke-width="2.5"/>
+<text x="481" y="362" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#3F51B5">what --sync-commit adds: a round trip, a flush and a redo at the secondary</text>
+<text x="481" y="382" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">(an asynchronous commit replies at the first arrow and does not wait for any of it)</text>
+</svg>

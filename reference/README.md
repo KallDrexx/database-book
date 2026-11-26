@@ -16,3 +16,5 @@ and `pool.py` (page-LSN and CRC-32 on every page; the pool presents the payload 
 types in `wal.py`, and the fault-injection flags in `byodb.py`.
 
 Chapter 22 adds `replication.py` (replication server on `--listen`, secondary on `--replicate-from`, base snapshots, `.replication status|stats`), log helpers in `wal.py` (flush hook, `read_from`, `append_received`, `cut_unfinished`, `reset_to`), `pool.invalidate/reset`, `pager.reopen`, and the event loop in `byodb.py` that serves the sockets between commands.
+
+Chapter 23 adds `timeline.py` (the timeline history file), `ERR readonly` on secondaries and `ERR replication: diverged` in `byodb.py`, `--sync-commit` (the reply of a command waits in `Replication.wait_applied`), `.promote` (`Replication.promote`), the `TIMELINE` record in `wal.py`, and the timeline in the HELLO.

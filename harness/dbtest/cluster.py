@@ -51,6 +51,19 @@ class Cluster:
         self.nodes[name] = Node(name, db, port)
         return self.nodes[name]
 
+    def reconfigure(self, name, follow=None, source=None, flags=(), start=True):
+        """Change the role of a node that is not running (stopped or killed), keeping its data directory and its listen port:
+        a secondary of the node `follow` (or of the HOST:PORT `source`), or, with neither, a primary. Chapter 23."""
+        n = self.nodes[name]
+        argv = self.common + ["--listen", str(n.port)]
+        src = source or ("127.0.0.1:%d" % self.nodes[follow].port if follow else None)
+        if src:
+            argv += ["--replicate-from", src]
+        n.db.flags = argv + list(flags)
+        if start:
+            n.db.start()
+        return n
+
     def db(self, name):
         return self.nodes[name].db
 

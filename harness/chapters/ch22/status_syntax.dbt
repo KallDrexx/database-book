@@ -1,10 +1,16 @@
 # Ch 22: `.replication` on a database with no secondary and no primary (P.6, P.7): the five keys of status, the six counters, syntax errors.
+# Chapter 23 adds five rows to status (timeline, lag, secondaries, sync_commit, diverged) and one counter (sync_waits); they are listed here too.
 > .replication status
 | role=primary
 | connected=false
 | primary_lsn=0
 | received_lsn=0
 | applied_lsn=0
+| timeline=1
+| lag=0
+| secondaries=0
+| sync_commit=off
+| diverged=false
 OK
 > .replication stats
 | records_sent=0
@@ -13,6 +19,7 @@ OK
 | snapshot_pages_sent=0
 | records_applied=0
 | snapshots_installed=0
+| sync_waits=0
 OK
 > .replication
 @error syntax
@@ -38,4 +45,5 @@ OK 1
 | snapshot_pages_sent=0
 | records_applied=0
 | snapshots_installed=0
+| sync_waits=0
 OK

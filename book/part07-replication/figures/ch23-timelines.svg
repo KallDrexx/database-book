@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="t d">
+<title id="t">Timelines fork at the promotion point</title>
+<desc id="d">An LSN axis from 0 to 140. Timeline 1 runs to LSN 120 on the old primary. The promoted secondary had applied up to LSN 100, so timeline 2 forks at 100 and starts with a TIMELINE record at LSN 101. The old primary's records 101 to 120 exist only on timeline 1 and are drawn dashed and red: they were never shipped. A secondary that has LSN 90 on timeline 1 follows timeline 2; the old primary, with LSN 120 on timeline 1, is diverged.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="958.5" height="418.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">One history, two branches</text>
+<path d="M60 50 L60 58" fill="none" stroke="#7A8794" stroke-width="1.5"/>
+<text x="60" y="74" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">0</text>
+<path d="M184 50 L184 58" fill="none" stroke="#7A8794" stroke-width="1.5"/>
+<text x="184" y="74" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">20</text>
+<path d="M308 50 L308 58" fill="none" stroke="#7A8794" stroke-width="1.5"/>
+<text x="308" y="74" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">40</text>
+<path d="M432 50 L432 58" fill="none" stroke="#7A8794" stroke-width="1.5"/>
+<text x="432" y="74" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">60</text>
+<path d="M556 50 L556 58" fill="none" stroke="#7A8794" stroke-width="1.5"/>
+<text x="556" y="74" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">80</text>
+<path d="M680 50 L680 58" fill="none" stroke="#7A8794" stroke-width="1.5"/>
+<text x="680" y="74" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">100</text>
+<path d="M804 50 L804 58" fill="none" stroke="#7A8794" stroke-width="1.5"/>
+<text x="804" y="74" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">120</text>
+<path d="M928 50 L928 58" fill="none" stroke="#7A8794" stroke-width="1.5"/>
+<text x="928" y="74" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">140</text>
+<path d="M60 56 L928 56" fill="none" stroke="#7A8794" stroke-width="1.5"/>
+<text x="24" y="100" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">LSN</text>
+<path d="M60 150 L680 150" fill="none" stroke="#8D6E63" stroke-width="4"/>
+<path d="M680 150 L804 150" fill="none" stroke="#C0392B" stroke-width="4" stroke-dasharray="5 4"/>
+<text x="60" y="134" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">timeline 1</text>
+<text x="688" y="134" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C0392B">101 to 120: only on the old primary</text>
+<circle cx="680" cy="150" r="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+<path d="M680 150 L696.2 270 L706.2 270" fill="none" stroke="#3F51B5" stroke-width="4"/>
+<path d="M706.2 270 L928 270" fill="none" stroke="#3F51B5" stroke-width="4"/>
+<text x="716.2" y="254" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">timeline 2</text>
+<rect x="710.2" y="196" width="150" height="34" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="2.5"/>
+<text x="785.2" y="217" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">101  TIMELINE 2</text>
+<text x="672" y="102" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">fork point: promoted secondary</text>
+<text x="672" y="118" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">had applied up to LSN 100</text>
+<path d="M172 330 L172 300 L618 300 L618 158" fill="none" stroke="#5B9A3C" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="24" y="330" width="296" height="70" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="172" y="353" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">secondary at LSN 90, timeline 1</text>
+<text x="172" y="369" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">new history says LSN 90 is timeline 1</text>
+<text x="172" y="385" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">so it follows: records 91, 92, ...</text>
+<path d="M636 365 L804 365 L804 278" fill="none" stroke="#C0392B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="340" y="330" width="296" height="70" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="488" y="353" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">old primary at LSN 120, timeline 1</text>
+<text x="488" y="369" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">new history says LSN 120 is timeline 2</text>
+<text x="488" y="385" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">not the same record: diverged</text>
+</svg>

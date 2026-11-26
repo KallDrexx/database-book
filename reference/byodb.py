@@ -22,6 +22,7 @@ Chapter 20: write-ahead log (wal.py): .wal stats|dump, .page lsn, flushes, --fsy
 Chapter 21: crash recovery (recovery.py): page prefix with page-LSN and checksum, full-page images, checkpoints
             (.checkpoint, --checkpoint-bytes), analysis/redo/undo with CLRs, .recovery stats, fault injection flags.
 Chapter 22: log shipping (replication.py): --listen, --replicate-from, .replication status|stats, base snapshots.
+Chapter 23: ERR readonly on secondaries, --sync-commit, .promote, timelines (timeline.py), ERR replication: diverged.
 """
 import argparse
 import os
@@ -51,6 +52,7 @@ import stats as statsmod  # noqa: E402
 import wal as walmod  # noqa: E402
 import recovery as recmod  # noqa: E402
 import replication as replmod  # noqa: E402
+import timeline as tlmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -85,12 +87,24 @@ class Server:
         self.ckpt_bytes = 0
         self.repl = None   # chapter 22
         self.net = None
+        self.timelines = None   # chapter 23
 
     def emit(self, *lines):
         self.held.append("".join(l + "\n" for l in lines))
 
+    def sync_wait(self):
+        """Chapter 23: with --sync-commit, a reply waits until a secondary has applied everything the command logged."""
+        r = self.repl
+        if r is None or not r.sync_requested or r.source:
+            return
+        lsn = self.wal.lsn
+        if lsn > r.sync_mark:
+            r.wait_applied(lsn)
+            r.sync_mark = lsn
+
     def release(self):
         if self.held:
+            self.sync_wait()
             self.out.write("".join(self.held))
             self.out.flush()
             self.held.clear()
@@ -136,9 +150,14 @@ class Server:
 
     def dispatch(self, line):
         """Dispatch one non-blank request line (no line terminator)."""
+        r = self.repl
+        if r is not None and r.diverged and not self.allowed_when_diverged(line):
+            return self.emit("ERR replication: diverged: this secondary's history is not the primary's")
         if not line.startswith("."):
             return self.run_sql(line)
         name, sep, rest = line.partition(" ")
+        if r is not None and r.source and self.is_write_command(name, rest):
+            return self.emit("ERR readonly: this process is a secondary")
         if name == ".ping":
             if sep:
                 return self.syntax(".ping takes no arguments")
@@ -197,6 +216,8 @@ class Server:
                 return self.syntax(".checkpoint takes no arguments")
             recmod.checkpoint(self.pool, self.disk, self.wal)
             return self.emit("OK")
+        if name == ".promote":
+            return self.cmd_promote(rest if sep else "")
         if name == ".replication":
             return self.cmd_replication(rest.strip())
         if name == ".recovery":
@@ -221,6 +242,39 @@ class Server:
             return self.emit(*rows, "OK")
         return self.syntax("unknown command: %s" % name[:60])
 
+    WRITE_SUBCOMMANDS = {".table": ("create", "drop"), ".index": ("create", "drop"),
+                         ".btree": ("create", "insert", "delete", "bulkload"), ".hash": ("create", "insert", "delete"),
+                         ".heap": ("insert", "update", "delete"), ".slot": ("init", "insert", "update", "delete", "compact"),
+                         ".page": ("alloc", "free", "write")}
+    WRITE_COMMANDS = (".insert", ".update", ".delete", ".checkpoint")
+    WRITE_SQL = ("insert", "update", "delete", "create-table", "create-index", "create-unique-index", "drop-table",
+                 "drop-index", "analyze", "vacuum")
+    DIVERGED_OK = (".ping", ".echo", ".exit", ".replication", ".wal", ".recovery")
+
+    @classmethod
+    def is_write_command(cls, name, rest):
+        """Chapter 23: the meta-commands that change the database (refused on a secondary)."""
+        if name in cls.WRITE_COMMANDS:
+            return True
+        subs = cls.WRITE_SUBCOMMANDS.get(name)
+        return bool(subs) and bool(rest.split()) and rest.split()[0] in subs
+
+    @classmethod
+    def allowed_when_diverged(cls, line):
+        return line.split(" ", 1)[0] in cls.DIVERGED_OK
+
+    def cmd_promote(self, rest):
+        r = self.repl
+        if rest.strip():
+            return self.syntax(".promote takes no arguments")
+        if r is None or not r.source:
+            return self.emit("ERR replication: this process is not a secondary")
+        try:
+            r.promote()
+        except replmod.ReplError as e:
+            return self.emit("ERR replication: %s" % e)
+        self.emit("OK")
+
     def run_sql(self, line):
         """Chapter 15: a line that does not start with a dot is one SQL statement."""
         try:
@@ -229,6 +283,8 @@ class Server:
             return self.emit("ERR syntax: %s" % e)
         except sqlparser.ParseError as e:
             return self.emit("ERR syntax: %s" % sqlparser.error_message(line, e))
+        if self.repl is not None and self.repl.source and tree[0] in self.WRITE_SQL:
+            return self.emit("ERR readonly: this process is a secondary")
         try:
             binder.bind(tree, self.catalog, self.indexes)
             rows, status = executor.Executor(self).execute(tree)
@@ -249,11 +305,13 @@ class Server:
         r = self.repl
         if rest == "status":
             rows = r.status() if r is not None else [("role", "primary"), ("connected", "false"), ("primary_lsn", self.wal.lsn),
-                                                     ("received_lsn", self.wal.lsn), ("applied_lsn", self.wal.lsn)]
+                                                     ("received_lsn", self.wal.lsn), ("applied_lsn", self.wal.lsn),
+                                                     ("timeline", self.timelines.of(self.wal.lsn)), ("lag", 0), ("secondaries", 0),
+                                                     ("sync_commit", "off"), ("diverged", "false")]
         elif rest == "stats":
             rows = r.stats() if r is not None else [(k, 0) for k in
                                                     ("records_sent", "bytes_sent", "snapshots_sent", "snapshot_pages_sent",
-                                                     "records_applied", "snapshots_installed")]
+                                                     "records_applied", "snapshots_installed", "sync_waits")]
         else:
             return self.syntax("usage: .replication status | .replication stats")
         self.emit(*["| %s=%s" % kv for kv in rows], "OK")
@@ -1014,10 +1072,12 @@ def main():
         disk.fsync = fsync
         wal = walmod.Wal(data_dir, fsync)
         records = wal.load()
+        timelines = tlmod.Timelines(data_dir)
         if source:
             records = wal.cut_unfinished(records)   # chapter 22: a statement of the primary that never finished was never applied
         if not records:
             wal.lsn = wal.flushed = max(wal.lsn, disk.lsn_floor())     # numbering never goes back, whatever happened to wal/
+        timelines.reconcile(records, walmod.T_TIMELINE)
         wal.fault = fault
         recovery_stats = recmod.Recovery(disk, wal).run(records)   # chapter 21: analysis, redo, undo
         wal.flushes = 0
@@ -1028,6 +1088,7 @@ def main():
         return 1
     srv = Server(args, sys.stdout)
     srv.disk = disk
+    srv.timelines = timelines
     srv.wal, srv.group_us = wal, group_us
     srv.recovery_stats, srv.ckpt_bytes = recovery_stats, ckpt_bytes
     srv.pool = pool = poolmod.BufferPool(disk, pool_size, eviction)
@@ -1043,7 +1104,7 @@ def main():
         srv.work_mem = 64
     try:
         if listen_port is not None or source:
-            srv.repl = replmod.Replication(srv, listen_port, source)
+            srv.repl = replmod.Replication(srv, listen_port, source, args.sync_commit)
             srv.repl.start()
             srv.net = srv.repl if srv.repl.active() else None
     except (pager.StartupError, OSError) as e:

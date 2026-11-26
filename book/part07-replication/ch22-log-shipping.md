@@ -316,7 +316,7 @@ On a secondary `applied_lsn <= received_lsn <= primary_lsn` at all times. After 
 
 ### P.7 `.replication stats`
 
-`.replication stats` prints six row lines, in this order, then a plain `OK`; no page is read or written. The counters start at 0 when the process starts and count from then; `.stats reset` does not zero them, and they are not `.stats` keys (`.stats` is unchanged by this chapter). A process that has neither flag, or a primary with no secondary that ever connected, prints zeros.
+`.replication stats` prints six row lines, in this order, then a plain `OK` (chapter 23 adds a seventh counter after them); no page is read or written. The counters start at 0 when the process starts and count from then; `.stats reset` does not zero them, and they are not `.stats` keys (`.stats` is unchanged by this chapter). A process that has neither flag, or a primary with no secondary that ever connected, prints zeros.
 
 | Key | Meaning |
 |---|---|
@@ -399,7 +399,7 @@ Use `--through 22` to include chapters 1 to 21. The tests are in `harness/chapte
 
 | Test | What it checks |
 |---|---|
-| `status_syntax` | A script: `.replication status` and `stats` on a database with neither flag (exactly the five keys and six counters, all zero, `role=primary`, `connected=false`); every wrong form is `ERR syntax`. |
+| `status_syntax` | A script: `.replication status` and `stats` on a database with neither flag (the five keys and six counters of this chapter, all zero, `role=primary`, `connected=false`, followed by the rows and counter that chapter 23 adds); every wrong form is `ERR syntax`. |
 | `test_flags` (7 tests) | Bad flag values and a port that is in use are refused at start; a primary that listens is an ordinary database with `connected=false`; a secondary with no primary answers, is empty, reports `connected=false` and writes no log; a secondary started before its primary connects when the primary comes up; a secondary with another page size is refused and stays `connected=false`; a connection that sends garbage, and one that says nothing, disturb neither the primary nor a real secondary (P.4.7). |
 | `test_stream` (5 tests) | Two secondaries and a primary through four rounds of random statements: tables, index lookups and `EXPLAIN` equal; applied <= received <= primary; the primary's own `applied_lsn` follows; `.wal dump`, `.page count`, `.page lsn` and `.lookup` RIDs equal; DDL, `ANALYZE` and `DROP` replicate; `records_sent` equals the LSN, `bytes_sent` the log's size, `records_applied` the LSN; a 1,500-row `INSERT` run with a pool of 4 frames (many flushes before its `COMMIT`) is polled on the secondary the whole time and the count is only the old one or the new one. |
 | `test_resume` (4 tests) | A secondary killed, and one stopped, while the primary goes on writing, resumes after a restart with no snapshot and about the missed records; the primary, stopped and killed in turn, comes back and the secondaries reconnect by themselves (and read in the meantime); the primary is killed in the middle of a big statement (`--crash-after-wal-flushes`) and no secondary ever shows any of it, one of them is killed and restarted without keeping it in its log, and after the primary's recovery all three agree. |

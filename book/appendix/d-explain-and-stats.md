@@ -336,7 +336,7 @@ child is its outer input, its second child the inner table's scan; a statement p
 | `bytes` | total size of those records, equal to the sizes of the files in `wal/` added up |
 | `flushes` | log flushes since the process started or `.stats reset` (the `flushes` key of `.stats`) |
 
-`.wal dump [n]` prints `| <lsn>|<TYPE>|<page>|<size>` per record, oldest first (the last `n` if given), then `OK <count> rows`. `<TYPE>` is `PAGE`, `ALLOC`, `FREE` or `COMMIT` (chapter 21 adds `FPI`, `CLR`, `ABORT`, `CKPT_BEGIN`, `CKPT_END`); `<page>` is the page the record names, `-` for `COMMIT`, `ABORT`, `CKPT_BEGIN` and `CKPT_END`; `<size>` is the record's size in bytes.
+`.wal dump [n]` prints `| <lsn>|<TYPE>|<page>|<size>` per record, oldest first (the last `n` if given), then `OK <count> rows`. `<TYPE>` is `PAGE`, `ALLOC`, `FREE` or `COMMIT` (chapter 21 adds `FPI`, `CLR`, `ABORT`, `CKPT_BEGIN`, `CKPT_END`; chapter 23 adds `TIMELINE`); `<page>` is the page the record names, `-` for `COMMIT`, `ABORT`, `CKPT_BEGIN`, `CKPT_END` and `TIMELINE`; `<size>` is the record's size in bytes.
 `.page lsn <id>` answers `OK <lsn>` (the page-LSN, kept in the page since chapter 21; `ERR io` past the end of the file).
 
 ### Counting rules for the log (ch 20)
@@ -394,3 +394,21 @@ On a secondary `applied_lsn <= received_lsn <= primary_lsn` at all times.
 
 Measured with `.replication stats` and `.wal dump` (chapter 22, Performance): a secondary that connects once and never falls out is sent each record once (`records_sent = lsn`, `bytes_sent` = the total of the sizes in `.wal dump`) and applies each once (`records_applied = lsn`); one that returns after missing `m` records is sent between `m` and `m + 64` records and no snapshot while the log still holds them; a snapshot carries exactly the page count; a secondary's retained log after the primary's checkpoint is at most two segments and 200 KiB.
 
+
+## `.replication` additions (ch 23)
+
+`.replication status` prints five more rows after those of chapter 22, ten in all, in this order:
+
+| Key | On a primary | On a secondary |
+|---|---|---|
+| `timeline` | the timeline of its last log record (1 until a `TIMELINE` record) | the same, for its own log |
+| `lag` | `primary_lsn - applied_lsn`: the distance to its slowest connected secondary, 0 if none is connected | `primary_lsn - applied_lsn` |
+| `secondaries` | the number of secondaries whose handshake completed and whose connection is up | 0 |
+| `sync_commit` | `on` if `--sync-commit` has effect (a process that listens on a port from 1 to 65535, promoted ones included), else `off` | `off` |
+| `diverged` | `false` | `true` only in the diverged state: refused by the primary because its last record is not in the primary's history |
+
+`.replication stats` prints seven counters, the six of chapter 22 and then `sync_waits`: the number of commands whose reply had to wait for a secondary (once per command however long it waits; 0 on a process that never waited; over a run of commands on a synchronous primary it grows by at least the number that changed a row, table or index and at most the number that appended log records).
+
+`.promote` answers `OK` on a secondary that is not diverged, `ERR replication` on anything else, `ERR syntax` with any argument. After it, `role=primary`, `timeline` is one more than the greatest timeline known, and `primary_lsn = received_lsn = applied_lsn` is the LSN of the `TIMELINE` record, the old `applied_lsn + 1`. The record is listed by `.wal dump` as `<lsn>|TIMELINE|-|<size>`.
+
+A diverged process answers `.ping`, `.echo`, `.exit`, `.replication`, `.wal` and `.recovery` normally and every other command with `ERR replication: diverged`.

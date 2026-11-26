@@ -10,8 +10,8 @@ from . import gen
 from .assertions import TestFailure
 from .heapmodel import expect, trunc
 
-TYPES = {"PAGE", "ALLOC", "FREE", "COMMIT", "FPI", "CLR", "ABORT", "CKPT_BEGIN", "CKPT_END"}
-NO_PAGE = {"COMMIT", "ABORT", "CKPT_BEGIN", "CKPT_END"}      # records that name no page: `-` in the dump
+TYPES = {"PAGE", "ALLOC", "FREE", "COMMIT", "FPI", "CLR", "ABORT", "CKPT_BEGIN", "CKPT_END", "TIMELINE"}   # TIMELINE: chapter 23
+NO_PAGE = {"COMMIT", "ABORT", "CKPT_BEGIN", "CKPT_END", "TIMELINE"}      # records that name no page: `-` in the dump
 STATS_KEYS = ["lsn", "flushed_lsn", "records", "bytes", "flushes"]
 
 

@@ -43,7 +43,8 @@ def repl_stats(db):
         m = re.fullmatch(r"\| ([a-z_]+)=([0-9]+)", row)
         expect(m is not None, ".replication stats rows are `key=value` with a decimal value", "| records_sent=0", trunc(row))
         out[m.group(1)] = int(m.group(2))
-    expect(list(out) == STATS_KEYS, ".replication stats prints exactly these keys, in this order", STATS_KEYS, list(out))
+    expect(list(out)[:6] == STATS_KEYS, ".replication stats starts with these keys, in this order (later chapters add counters after them)",
+           STATS_KEYS, list(out))
     return out
 
 

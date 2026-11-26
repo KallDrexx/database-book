@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="t d">
+<title id="t">Reading your own write from a secondary</title>
+<desc id="d">A client writes a row on the primary and is told OK at LSN 57. A secondary has applied only up to LSN 56, so a read there does not show the row. Three remedies are drawn below: read from the primary, use synchronous commit, or remember the LSN of the write and read only from a secondary whose applied_lsn has reached it.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="958.5" height="418.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Read-your-writes on a secondary</text>
+<rect x="24" y="70" width="110" height="48" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="79" y="98" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">client</text>
+<text x="190" y="66" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">primary's log</text>
+<rect x="190" y="76" width="80" height="40" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="230" y="100" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">LSN 54</text>
+<rect x="280" y="76" width="80" height="40" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="320" y="100" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">LSN 55</text>
+<rect x="370" y="76" width="80" height="40" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="410" y="100" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">LSN 56</text>
+<rect x="460" y="76" width="80" height="40" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="2.5"/>
+<text x="500" y="100" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">LSN 57</text>
+<text x="190" y="166" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">secondary's applied state</text>
+<rect x="190" y="176" width="80" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="230" y="200" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">LSN 54</text>
+<rect x="280" y="176" width="80" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="320" y="200" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">LSN 55</text>
+<rect x="370" y="176" width="80" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="410" y="200" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">LSN 56</text>
+<rect x="460" y="176" width="80" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="500" y="200" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">LSN 57</text>
+<text x="640" y="100" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">write: OK at LSN 57</text>
+<path d="M134 90 L186 90" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M134 104 L186 190" fill="none" stroke="#C0392B" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="640" y="200" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C0392B">read: row not found (stale)</text>
+<text x="640" y="218" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#52606D">applied_lsn 56 &lt; 57</text>
+<path d="M190 150 L810 150" fill="none" stroke="#C5CCD3" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="24" y="262" width="288" height="118" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="168" y="309" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">1  read from the primary</text>
+<text x="168" y="325" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">always current; gives up the read</text>
+<text x="168" y="341" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">scaling of the secondaries</text>
+<rect x="336" y="262" width="288" height="118" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="480" y="309" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">2  --sync-commit</text>
+<text x="480" y="325" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">OK arrives only after a secondary</text>
+<text x="480" y="341" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">applied LSN 57; read that one</text>
+<rect x="648" y="262" width="288" height="118" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+<text x="792" y="309" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">3  carry the LSN</text>
+<text x="792" y="325" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">client keeps 57; reads a secondary</text>
+<text x="792" y="341" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">only when its applied_lsn &gt;= 57</text>
+</svg>

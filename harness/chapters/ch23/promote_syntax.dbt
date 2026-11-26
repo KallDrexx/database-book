@@ -1,0 +1,44 @@
+# Ch 23: `.promote` and the ten rows of `.replication status` on a database that is neither primary of anybody nor a secondary (P.1, P.4, P.6).
+> .replication status
+| role=primary
+| connected=false
+| primary_lsn=0
+| received_lsn=0
+| applied_lsn=0
+| timeline=1
+| lag=0
+| secondaries=0
+| sync_commit=off
+| diverged=false
+OK
+> .replication stats
+| records_sent=0
+| bytes_sent=0
+| snapshots_sent=0
+| snapshot_pages_sent=0
+| records_applied=0
+| snapshots_installed=0
+| sync_waits=0
+OK
+# a primary is not a secondary: nothing to promote
+> .promote
+@error replication
+> .promote now
+@error syntax
+> .PROMOTE
+@error syntax
+> .promote  extra words
+@error syntax
+> .replication promote
+@error syntax
+# the refused promotion changed nothing: the database is an ordinary primary on timeline 1
+> CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO t VALUES (1, 10), (2, 20)
+OK 2
+> .promote
+@error replication
+> SELECT id, v FROM t
+| 1|10
+| 2|20
+OK 2 rows

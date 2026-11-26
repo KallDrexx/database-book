@@ -1,0 +1,66 @@
+# Ch 23: a secondary whose primary is not there is empty, read-only and answers; `.promote` turns it into a primary on timeline 2 (P.2, P.4, P.6).
+@flags --replicate-from 127.0.0.1:1
+> .replication status
+| role=secondary
+| connected=false
+| primary_lsn=0
+| received_lsn=0
+| applied_lsn=0
+| timeline=1
+| lag=0
+| secondaries=0
+| sync_commit=off
+| diverged=false
+OK
+> CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)
+@error readonly
+> INSERT INTO t VALUES (1, 10)
+@error readonly
+> DROP TABLE t
+@error readonly
+> ANALYZE
+@error readonly
+> .table create t id:INTEGER v:INTEGER
+@error readonly
+> .checkpoint
+@error readonly
+> .page alloc
+@error readonly
+> .table list
+OK 0 rows
+> .wal stats
+| lsn=0
+| flushed_lsn=0
+| records=0
+| bytes=0
+| flushes=0
+OK
+> .page count
+OK 1
+> SELECT id FROM t
+@error name
+# promotion: the node is a primary on the next timeline, and its first record is the TIMELINE record
+> .promote
+OK
+> .replication status
+| role=primary
+| connected=false
+| primary_lsn=1
+| received_lsn=1
+| applied_lsn=1
+| timeline=2
+| lag=0
+| secondaries=0
+| sync_commit=off
+| diverged=false
+OK
+> CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO t VALUES (1, 10), (2, 20)
+OK 2
+> SELECT id, v FROM t
+| 1|10
+| 2|20
+OK 2 rows
+> .promote
+@error replication
