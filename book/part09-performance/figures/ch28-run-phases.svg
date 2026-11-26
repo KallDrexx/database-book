@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+<title id="t">Phases of one benchmark run</title>
+<desc id="d">A run has five phases in order: load the data and stop the database, start it cold, run unmeasured warm-up operations while the pool fills, reset the counters, then run the measured operations and read the counters. Below, a curve of the pool hit ratio climbs during warm-up and is flat in the measured window.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="398.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="30" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">One run: what is measured and what is not</text>
+<rect x="24" y="56" width="150" height="64" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="99" y="84" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">1. load</text>
+<text x="99" y="101" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">build, flush, stop</text>
+<rect x="186" y="56" width="150" height="64" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+<text x="261" y="84" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">2. start</text>
+<text x="261" y="101" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">cold pool, .ping</text>
+<rect x="348" y="56" width="214" height="64" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+<text x="455" y="84" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">3. warm-up</text>
+<text x="455" y="101" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">operations, not timed</text>
+<rect x="574" y="56" width="100" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="624" y="84" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">4. reset</text>
+<text x="624" y="101" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">.stats reset</text>
+<rect x="686" y="56" width="190" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="2.5"/>
+<text x="781" y="84" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">5. measure</text>
+<text x="781" y="101" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">time each operation</text>
+<line x1="174" y1="88" x2="186" y2="88" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="336" y1="88" x2="348" y2="88" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="562" y1="88" x2="574" y2="88" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="674" y1="88" x2="686" y2="88" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="24" y="144" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">one template per workload</text>
+<text x="24" y="160" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">and page size, copied per run</text>
+<text x="348" y="144" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">same operations in every</text>
+<text x="348" y="160" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">configuration (same seed)</text>
+<text x="686" y="144" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">then .stats: counters / operations</text>
+<line x1="60" y1="350" x2="860" y2="350" stroke="#52606D" stroke-width="1.5"/>
+<line x1="60" y1="350" x2="60" y2="180" stroke="#52606D" stroke-width="1.5"/>
+<text x="460" y="384" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">operations since the process started</text>
+<text x="30" y="262" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">pool</text>
+<text x="30" y="278" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">hit %</text>
+<text x="52" y="194" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">100</text>
+<text x="52" y="354" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">0</text>
+<path d="M 60 340 C 140 330, 220 215, 330 200 S 520 190, 574 190 L 860 188" fill="none" stroke="#2A9D8F" stroke-width="2.5"/>
+<line x1="574" y1="180" x2="574" y2="350" stroke="#52606D" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="582" y="330" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">counters reset here</text>
+<text x="190" y="318" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">cold misses: the price of</text>
+<text x="190" y="334" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">an empty pool, not of the workload</text>
+<text x="640" y="224" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">steady state: what you report</text>
+</svg>

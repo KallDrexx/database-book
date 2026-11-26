@@ -1,0 +1,65 @@
+# Chapter 28 (P.2): the TPC-C-lite schema and one transaction of each kind (new-order, payment, order-status), with exact answers.
+> CREATE TABLE district (d_id INTEGER PRIMARY KEY, next_o_id INTEGER NOT NULL, ytd INTEGER NOT NULL)
+OK
+> CREATE TABLE customer (c_id INTEGER PRIMARY KEY, c_d_id INTEGER NOT NULL, name TEXT, balance INTEGER NOT NULL)
+OK
+> CREATE TABLE orders (o_id INTEGER PRIMARY KEY, o_d_id INTEGER NOT NULL, o_c_id INTEGER NOT NULL, lines INTEGER NOT NULL)
+OK
+> CREATE INDEX orders_by_customer ON orders (o_c_id)
+OK
+> CREATE TABLE order_line (ol_id INTEGER PRIMARY KEY, ol_o_id INTEGER NOT NULL, item INTEGER NOT NULL, qty INTEGER NOT NULL, amount INTEGER NOT NULL)
+OK
+> CREATE INDEX order_line_by_order ON order_line (ol_o_id)
+OK
+> CREATE TABLE history (h_id INTEGER PRIMARY KEY, h_c_id INTEGER NOT NULL, amount INTEGER NOT NULL)
+OK
+> INSERT INTO district VALUES (0, 2, 0), (1, 2, 0)
+OK 2
+> INSERT INTO customer VALUES (0, 0, 'c0', 1000), (1, 1, 'c1', 1000)
+OK 2
+> INSERT INTO orders VALUES (0, 0, 0, 1), (1, 1, 1, 1)
+OK 2
+> INSERT INTO order_line VALUES (0, 0, 5, 1, 10), (1, 1, 6, 1, 10)
+OK 2
+# new-order
+> BEGIN
+OK
+> SELECT next_o_id FROM district WHERE d_id = 0
+| 2
+OK 1 rows
+> UPDATE district SET next_o_id = next_o_id + 1 WHERE d_id = 0
+OK 1
+> INSERT INTO orders VALUES (2, 0, 0, 2)
+OK 1
+> INSERT INTO order_line VALUES (2, 2, 7, 3, 30), (3, 2, 8, 1, 5)
+OK 2
+> COMMIT
+OK
+# payment
+> BEGIN
+OK
+> UPDATE customer SET balance = balance - 40 WHERE c_id = 0
+OK 1
+> UPDATE district SET ytd = ytd + 40 WHERE d_id = 0
+OK 1
+> INSERT INTO history VALUES (0, 0, 40)
+OK 1
+> COMMIT
+OK
+# order-status
+> BEGIN
+OK
+> SELECT balance FROM customer WHERE c_id = 0
+| 960
+OK 1 rows
+@rowsort
+> SELECT o.o_id, l.item, l.qty FROM orders o JOIN order_line l ON l.ol_o_id = o.o_id WHERE o.o_c_id = 0
+| 0|5|1
+| 2|7|3
+| 2|8|1
+OK 3 rows
+> COMMIT
+OK
+> SELECT SUM(next_o_id), SUM(ytd) FROM district
+| 5|40
+OK 1 rows

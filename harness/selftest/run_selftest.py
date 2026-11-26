@@ -100,7 +100,7 @@ def cli():
               r.returncode == 1 and "seed: 7" in r.stdout and "expected:" in r.stdout
               and "actual:" in r.stdout and "last" in r.stdout, r.stdout)
         r = subprocess.run([sys.executable, RUN, "--bench"], capture_output=True, text=True)
-        check("--bench stub", r.returncode == 2 and "chapter 28" in r.stdout)
+        check("--bench needs --cmd (usage error)", r.returncode == 2 and "--cmd is required" in r.stderr)
         # a database that exits immediately must fail cleanly, not hang
         r = subprocess.run([sys.executable, RUN, "--cmd", "false", "--chapters-dir", str(tmp),
                             "--chapter", "1"], capture_output=True, text=True, timeout=60)

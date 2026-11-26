@@ -3,6 +3,7 @@
 
   python3 harness/run.py --cmd "<launch command>" --chapter N
   python3 harness/run.py --cmd "<launch command>" --through N
+  python3 harness/run.py --cmd "<launch command>" --bench [WORKLOAD[,WORKLOAD...]]    (chapter 28)
 """
 import argparse
 import importlib.util
@@ -18,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from dbtest import report, script  # noqa: E402
+from dbtest import bench, report, script  # noqa: E402
 from dbtest.assertions import TestFailure  # noqa: E402
 from dbtest.cluster import Cluster  # noqa: E402
 from dbtest.driver import DB  # noqa: E402
@@ -149,11 +150,37 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=5.0, help="per-command timeout (s)")
     ap.add_argument("--keep-data", action="store_true")
     ap.add_argument("--verbose", action="store_true")
+    bn = ap.add_argument_group("benchmark options (chapter 28; used with --bench)")
+    bn.add_argument("--bench-config", action="append", metavar="NAME|NAME=FLAGS",
+                    help="a configuration to measure; repeatable (default: %s)" % ",".join(bench.DEFAULT_CONFIGS))
+    bn.add_argument("--bench-rows", type=int, help="rows to load (default depends on the workload)")
+    bn.add_argument("--bench-ops", type=int, help="measured operations (default depends on the workload)")
+    bn.add_argument("--bench-warmup", type=int, help="operations run and not measured before the measured ones")
+    bn.add_argument("--bench-dist", choices=("zipf", "uniform"), default="zipf", help="key distribution (default zipf)")
+    bn.add_argument("--bench-pipeline", type=int, default=1, metavar="N",
+                    help="send N autocommit key-value operations at once (YCSB workloads only; default 1)")
+    bn.add_argument("--bench-json", metavar="FILE", help="also write every result as JSON")
+    bn.add_argument("--no-regression", action="store_true", help="skip the --through 27 run that --bench starts with")
+    bn.add_argument("--no-verify", action="store_true", help="skip the check of the data after each run")
     ap.add_argument("--chapters-dir", default=str(HERE / "chapters"), help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
     if args.bench is not None:
-        print("--bench is implemented with chapter 28 (harness/dbtest/bench.py); not available yet.")
-        return 2
+        if not args.cmd:
+            ap.error("--cmd is required")
+        if args.seed is None:
+            args.seed = random.SystemRandom().randrange(1, 2**31)
+        for opt in ("bench_rows", "bench_ops"):
+            if getattr(args, opt) is not None and getattr(args, opt) < 1:
+                ap.error("--%s must be at least 1" % opt.replace("_", "-"))
+        if args.bench_warmup is not None and args.bench_warmup < 0 or args.bench_pipeline < 1:
+            ap.error("--bench-warmup must be 0 or more and --bench-pipeline at least 1")
+
+        def regression():
+            for n in range(1, 28):
+                if any(r[1] != "pass" for r in run_chapter(n, args, Path(args.chapters_dir))):
+                    return False
+            return True
+        return bench.run(args, regression)
     if not args.cmd or (args.chapter is None and args.through is None):
         ap.error("--cmd and one of --chapter/--through are required")
     if args.seed is None:

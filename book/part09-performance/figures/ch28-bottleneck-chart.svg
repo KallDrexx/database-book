@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-labelledby="t d">
+<title id="t">Reading the counters to find the bottleneck</title>
+<desc id="d">A decision chart. Start from the slow operation. If reads per operation is high, the pool or the plan is the problem. If log flushes per operation are close to one and the operation writes, commit latency dominates. If temp pages are written, a sort or aggregate spilled. If lock waits are above zero, contention. If none of the counters is high, the time goes to the CPU of the implementation, and a profiler is the next tool.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="518.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="30" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">From a slow operation to a suspect</text>
+<rect x="330" y="50" width="240" height="44" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="450" y="68" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">slow operation</text>
+<text x="450" y="85" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">p95 or throughput is off</text>
+<line x1="450" y1="94" x2="110" y2="150" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="150" width="140" height="64" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="110" y="178" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">disk_reads/op</text>
+<text x="110" y="196" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">is high</text>
+<text x="110" y="244" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">pool too small, no index,</text>
+<text x="110" y="260" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">or a scan the plan chose</text>
+<line x1="450" y1="94" x2="280" y2="150" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="210" y="150" width="140" height="64" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="280" y="178" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">flushes/op</text>
+<text x="280" y="196" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">is near 1</text>
+<text x="280" y="244" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">commit latency: batch the</text>
+<text x="280" y="260" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">statements, group commit</text>
+<line x1="450" y1="94" x2="450" y2="150" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="380" y="150" width="140" height="64" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+<text x="450" y="178" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">temp_pages_written</text>
+<text x="450" y="196" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">is above 0</text>
+<text x="450" y="244" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">a sort or hash spilled:</text>
+<text x="450" y="260" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">work-mem, index, LIMIT</text>
+<line x1="450" y1="94" x2="620" y2="150" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="550" y="150" width="140" height="64" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="620" y="178" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">lock_waits</text>
+<text x="620" y="196" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">is above 0</text>
+<text x="620" y="244" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">contention: shorter</text>
+<text x="620" y="260" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">transactions, mvcc</text>
+<line x1="450" y1="94" x2="790" y2="150" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="720" y="150" width="140" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="790" y="178" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">no counter</text>
+<text x="790" y="196" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">is high</text>
+<text x="790" y="244" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">CPU of your own code:</text>
+<text x="790" y="260" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">profile it</text>
+<text x="40" y="336" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">When reads per operation is high, the hit ratio tells which of two things is wrong:</text>
+<rect x="40" y="360" width="380" height="64" rx="6" fill="#D5EFEB" stroke="#2A9D8F" stroke-width="1.5"/>
+<text x="230" y="388" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">reads/op high and hit% low</text>
+<text x="230" y="405" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">the working set does not fit: grow the pool or shrink it</text>
+<rect x="480" y="360" width="380" height="64" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+<text x="670" y="388" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">reads/op high, hit% high</text>
+<text x="670" y="405" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">a scan or a join reads much per operation: look at EXPLAIN</text>
+<text x="40" y="456" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">Counters come from .stats after .stats reset; EXPLAIN shows the plan behind a high reads/op.</text>
+<text x="40" y="476" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">The chart gives a suspect, not a verdict: change one thing, run again with the same seed, and compare.</text>
+</svg>

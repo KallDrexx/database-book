@@ -26,6 +26,7 @@ transcripts. You write every line of the implementation.
     python3 harness/run.py --cmd "..." --chapter N --test <name>          # one test
     python3 harness/run.py --cmd "..." --chapter N --seed 1234            # reproduce a random run
     python3 harness/run.py --cmd "..." --chapter N --verbose --keep-data  # debugging
+    python3 harness/run.py --cmd "..." --bench [WORKLOAD]                 # chapter 28: regression, then a benchmark report
 
 The harness needs only Python 3.10 or later; it uses no third-party packages. Every test gets a
 fresh temporary data directory. A failure prints the seed, the last 30 commands and responses,

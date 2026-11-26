@@ -1,0 +1,29 @@
+# Chapter 28 (P.2): the SQL the key-value workloads use, one statement of each kind, with the answers a correct database gives.
+> CREATE TABLE usertable (ycsb_key INTEGER PRIMARY KEY, field0 TEXT, field1 TEXT, counter INTEGER)
+OK
+> INSERT INTO usertable VALUES (0, 'aaaa', 'bbbb', 0), (1, 'cccc', 'dddd', 0), (2, 'eeee', 'ffff', 0), (3, 'gggg', 'hhhh', 0)
+OK 4
+# read
+> SELECT ycsb_key, field0, field1, counter FROM usertable WHERE ycsb_key = 2
+| 2|eeee|ffff|0
+OK 1 rows
+# update
+> UPDATE usertable SET field0 = 'zzzz', counter = counter + 1 WHERE ycsb_key = 2
+OK 1
+> SELECT ycsb_key, field0, field1, counter FROM usertable WHERE ycsb_key = 2
+| 2|zzzz|ffff|1
+OK 1 rows
+# short range scan
+> SELECT ycsb_key, counter FROM usertable WHERE ycsb_key >= 1 ORDER BY ycsb_key LIMIT 2
+| 1|0
+| 2|1
+OK 2 rows
+> SELECT ycsb_key, counter FROM usertable WHERE ycsb_key >= 3 ORDER BY ycsb_key LIMIT 20
+| 3|0
+OK 1 rows
+# insert
+> INSERT INTO usertable VALUES (4, 'iiii', 'jjjj', 0)
+OK 1
+> SELECT COUNT(*), SUM(counter) FROM usertable
+| 5|1
+OK 1 rows

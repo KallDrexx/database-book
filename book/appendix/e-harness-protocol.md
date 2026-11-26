@@ -100,6 +100,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 25 | `.session <n>`, `.locks` (`.stats` gains `lock_grants`, `lock_waits`, `deadlocks`; flag `--lock-escalation N`) |
 | 26 | flag value `--concurrency mvcc`; SQL `VACUUM [t]` (`OK <n>`); `ERR conflict`; `.stats table` gains `live_versions`, `dead_versions` (mvcc only); `.wal dump` gains the record type `STMT` |
 | 27 | SQL `DECLARE`, `FETCH`, `CLOSE`; `.cursors`, `.cursor plan <name>`; `.stats` gains `cursors_open`, `cursor_rows`, `pinned_frames` |
+| 28 | no new meta-command, flag or `.stats` key; the harness gains `--bench` (section E.7) |
 
 `.page alloc` answers `OK <id>` and `.page count` answers `OK <n>`; `.page read` answers one row
 line of lowercase hex. Requests are classified `ERR syntax` first, then `ERR io` (page or byte
@@ -293,3 +294,12 @@ Rules:
                                        [--keep-data] [--verbose]
 
 Each test gets a fresh temporary `--data-dir`. Exit code 0 means everything passed.
+
+### Benchmark mode (chapter 28)
+
+    python3 harness/run.py --cmd "<launch command>" --bench [WORKLOAD[,WORKLOAD...]]
+          [--bench-config NAME | NAME=FLAGS]... [--bench-rows N] [--bench-ops N] [--bench-warmup N]
+          [--bench-dist zipf|uniform] [--bench-pipeline N] [--bench-json FILE]
+          [--no-regression] [--no-verify] [--seed S] [--timeout SEC]
+
+Workloads: `ycsb-a`, `ycsb-b`, `ycsb-c`, `ycsb-e`, `oltp`, `report` (all by default). Configurations: `baseline`, `pool-small`, `pool-large`, `clock`, `lru`, `page-small`, `page-large`, `work-mem-small`, `work-mem-large`, `fsync-on`, `group-commit`, `mvcc`, or `NAME=FLAGS` (default set: `baseline`, `pool-small`, `pool-large`, `lru`, `page-large`). Unless `--no-regression` is given it first runs chapters 1 to 27 and stops with exit code 1 if any test fails. It then reports, per workload and configuration, throughput, p50/p95/p99/max latency and reads, writes and log flushes per operation, from the `.stats` counters `disk_reads`, `disk_writes`, `pool_hits`, `pool_misses`, `evictions`, `dirty_writes`, `temp_pages_written`, `flushes`, `lock_waits`, `deadlocks` (a key your database does not print is shown as `-`). It never fails on performance; exit code 2 means a usage error or a run that could not complete (the database died, a command timed out, an error answer, or data that differs from the workload's model). Chapter 28, Project P.2 to P.8, is the full specification.

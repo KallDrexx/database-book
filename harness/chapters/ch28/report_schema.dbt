@@ -1,0 +1,22 @@
+# Chapter 28 (P.2): the reporting workload's tables and its three queries, on a table small enough to check by hand.
+> CREATE TABLE dim (dim_id INTEGER PRIMARY KEY, region INTEGER NOT NULL, label TEXT)
+OK
+> CREATE TABLE facts (id INTEGER PRIMARY KEY, dim_id INTEGER NOT NULL, amount INTEGER NOT NULL, note TEXT)
+OK
+> INSERT INTO dim VALUES (0, 0, 'a'), (1, 1, 'b'), (2, 0, 'c')
+OK 3
+> INSERT INTO facts VALUES (0, 0, 5, 'x'), (1, 1, 7, 'x'), (2, 2, 1, 'x'), (3, 0, 4, 'x'), (4, 1, 3, 'x')
+OK 5
+> SELECT d.region, COUNT(*), SUM(f.amount) FROM facts f JOIN dim d ON f.dim_id = d.dim_id GROUP BY d.region ORDER BY d.region
+| 0|3|10
+| 1|2|10
+OK 2 rows
+> SELECT dim_id, AVG(amount) FROM facts GROUP BY dim_id ORDER BY dim_id LIMIT 2
+| 0|4.5
+| 1|5.0
+OK 2 rows
+> SELECT id, amount FROM facts WHERE id < 3 ORDER BY amount, id
+| 2|1
+| 0|5
+| 1|7
+OK 3 rows

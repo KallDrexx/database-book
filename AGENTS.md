@@ -349,7 +349,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 - **Concept:** Designing benchmarks (workload mix, warm-up, steady state, percentiles); a TPC-C-lite / YCSB-style workload; reading `.stats` to find bottlenecks; tuning page size, pool size, eviction policy, work-mem, group commit, and checkpoint interval; profiling the reader's own implementation in their chosen language.
 - **Reader builds:** No new engine features. The reader runs experiments, records results, and makes at least one tuning change that they justify with data.
 - **Performance focus:** The whole chapter.
-- **Validation:** `python3 harness/run.py --cmd ... --bench [workload]`. Benchmark mode **reports**: throughput, latency percentiles, and I/O per operation for several configurations. It never fails. It does run the full `--through 27` regression first, so tuning can't break correctness.
+- **Validation:** `python3 harness/run.py --cmd ... --bench [workload]`. Benchmark mode **reports**: throughput, latency percentiles, and I/O per operation for several configurations. It never fails on performance (exit 1 if the regression fails, exit 2 for a usage error or a run that cannot complete). It does run the full `--through 27` regression first, so tuning can't break correctness. Workloads: `ycsb-a`, `ycsb-b`, `ycsb-c`, `ycsb-e`, `oltp` (TPC-C-lite), `report`. `--chapter 28` tests the workloads and the benchmark command at small sizes.
 
 ---
 
@@ -415,6 +415,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 25 | `.session <n>`, `.locks` (`.stats` gains `lock_grants`, `lock_waits`, `deadlocks`) |
 | 26 | `--concurrency mvcc` takes effect (no locks, no `WAIT`, snapshots, `ERR conflict`); SQL `VACUUM [t]` (`OK <n>`; `OK 0` in the default mode); `.stats table` gains `live_versions`, `dead_versions` in mvcc mode; `.wal dump` gains the record type `STMT` |
 | 27 | SQL `DECLARE c CURSOR FOR <select>` (bare `OK`; `ERR txn` outside a transaction, `ERR name` for a name in use), `FETCH [n] FROM c` (rows, then `OK <k> rows`; `OK 0 rows` past the end; `ERR name` for an unknown or closed cursor), `CLOSE c`; cursors end with their transaction; `.cursors` (`\| <name>\|<fetched>\|<exhausted>`), `.cursor plan <name>`; `.stats` gains `cursors_open`, `cursor_rows`, `pinned_frames` |
+| 28 | no new meta-command, flag or `.stats` key; harness option `--bench [WORKLOAD,...]` with `--bench-config`, `--bench-rows`, `--bench-ops`, `--bench-warmup`, `--bench-dist`, `--bench-pipeline`, `--bench-json`, `--no-regression`, `--no-verify` (chapter 28, P.7) |
 
 `.stats` output is one `key=value` per row line. The full key list, with the chapter that introduces each key, is in Appendix D. Keys a chapter hasn't reached yet may be omitted.
 
@@ -469,7 +470,9 @@ python3 harness/run.py --cmd "<launch command>" --chapter N        # one chapter
 python3 harness/run.py --cmd "<launch command>" --through N        # chapters 1..N (regression)
 python3 harness/run.py --cmd "..." --chapter N --test <name>       # one test
 python3 harness/run.py --cmd "..." --chapter N --seed 1234         # reproduce a randomized run
-python3 harness/run.py --cmd "..." --bench [workload]              # ch 28
+python3 harness/run.py --cmd "..." --bench [workload[,workload...]] # ch 28: regression through 27, then the report
+                                       [--bench-config NAME|NAME=FLAGS]... [--bench-rows N] [--bench-ops N] [--bench-warmup N]
+                                       [--bench-dist zipf|uniform] [--bench-pipeline N] [--bench-json FILE] [--no-regression] [--no-verify]
 ```
 
 Options: `--timeout`, `--keep-data` (keeps temp data dirs on failure), `--verbose` (prints the full transcript). Every test gets a fresh temp `--data-dir`. Exit code 0 means everything passed. A failure prints the seed, the last ~30 commands and responses, the expected versus actual output, and the database's stderr.
