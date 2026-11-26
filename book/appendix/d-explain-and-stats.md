@@ -217,11 +217,26 @@ bytes of payload (8 per INTEGER or REAL, 1 per BOOLEAN, UTF-8 length per TEXT, 0
 
 No operator holds more than `2M` of payload in memory (except one row or group larger than that); the lower bounds assume a temp encoding at least as large as the payload, the upper bounds allow twice it. Sort aggregation with a group key sorts all its input, so it follows the sort rows even for few groups; hash aggregation of few groups writes nothing whatever the table's size.
 
+### Counting rules for joins (ch 17)
+
+No new `.stats` key. `M`, `N` are the pages of the outer and inner table (measured by a cold scan), `m` the outer rows, `B` is `--work-mem` (at least 3),
+`F` is `--pool-size`, `h` the height of an index, `k` the rows returned, `P` the payload of the outer rows, `n_b` and `n_o` the pages of payload of the build and
+probe rows of a hash join (rows with a non-NULL key). Measured after `.pool clear` and `.stats reset`, with the catalog warm:
+
+| Statement (equality join) | `disk_reads` | `disk_writes` | `temp_pages_written` |
+|---|---|---|---|
+| nested loop | at most `M + m N`; at least `m (N - F)` | 0 | 0 |
+| block nested loop | at least `M + N`; at most `M + b N`, `b = ceil(2P / ((B - 2) page_size)) + 1` | 0 | 0 |
+| index nested loop | at most `M + m (h + 1) + k`; with `LIMIT 3` (every outer row matching) at most `10 + 3 (h + 2) + 3` | 0 | 0 |
+| hash join, build payload at most `W / 2` (`W = B x page_size`) | `0.9 (M + N)` to `M + N`; with `LIMIT 1` (first outer row matching), `N` to `N + 6` | 0 | 0 |
+| hash join, build payload over `2 W` | at most `M + N` | 0 | at least `n_b - 2B`; at most `2 (n_b + n_o) L + 4 p L + 4`, `p = max(2, B - 2)`, `L = max(1, ceil(log_p (n_b / B)))` |
+| `.set join auto`, or index with no qualifying index | at most the block bound | 0 | as hash if it hashes |
+
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)
 ### Operator names
 
-Chapters 15 and 16 introduce these operator names; `EXPLAIN` (chapter 18) prints them. Chapter 17 adds the joins.
+Chapters 15 to 17 introduce these operator names; `EXPLAIN` (chapter 18) prints them.
 
 | Operator | Chapter | Meaning |
 |---|---|---|
@@ -235,5 +250,9 @@ Chapters 15 and 16 introduce these operator names; `EXPLAIN` (chapter 18) prints
 | `HashAggregate` | 16 | groups with a hash table that spills by partitioning |
 | `SortAggregate` | 16 | sorts by the group key, then folds consecutive equal keys |
 | `HashDistinct` | 16 | returns a row the first time it is seen; spills by partitioning |
+| `NestedLoopJoin` | 17 | for each outer row, scans the inner table |
+| `BlockNestedLoopJoin` | 17 | scans the inner table once per block of outer rows |
+| `IndexNestedLoopJoin` | 17 | probes an index of the inner table for each outer row |
+| `HashJoin` | 17 | builds a hash table on the inner table, probes it with the outer rows; partitions when the build side exceeds the budget |
 ### Indentation and annotations (`rows=<estimate>`, ch 19)
 ## `.wal stats`, `.recovery stats`, `.replication status` keys

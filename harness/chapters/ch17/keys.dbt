@@ -1,0 +1,209 @@
+# Ch 17 (P.3.4): key values. INTEGER keys are compared exactly, an INTEGER against a REAL after widening (so 2^53 + 1 equals 2^53.0),
+# and a NULL key matches nothing, under every algorithm.
+
+> CREATE TABLE a (id INTEGER PRIMARY KEY, x INTEGER, r REAL)
+OK
+> CREATE TABLE b (id INTEGER PRIMARY KEY, y INTEGER, s REAL)
+OK
+> INSERT INTO a VALUES (1, 9007199254740993, 9007199254740992.0), (2, 9007199254740992, 1.5), (3, NULL, NULL), (4, 7, 7.0)
+OK 4
+> INSERT INTO b VALUES (1, 9007199254740992, 9007199254740992.0), (2, NULL, NULL), (3, 7, 1.5), (4, 9007199254740993, 7.0)
+OK 4
+> CREATE INDEX b_y ON b (y)
+OK
+
+# INTEGER against INTEGER: exact, so 9007199254740993 does not match 9007199254740992.
+> .set join nested
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.y
+| 1|4
+| 2|1
+| 4|3
+OK 3 rows
+> .set join block
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.y
+| 1|4
+| 2|1
+| 4|3
+OK 3 rows
+> .set join index
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.y
+| 1|4
+| 2|1
+| 4|3
+OK 3 rows
+> .set join hash
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.y
+| 1|4
+| 2|1
+| 4|3
+OK 3 rows
+> .set join auto
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.y
+| 1|4
+| 2|1
+| 4|3
+OK 3 rows
+
+# INTEGER against REAL: the INTEGER is widened, so 9007199254740993 equals 9007199254740992.0.
+> .set join nested
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.s
+| 1|1
+| 2|1
+| 4|4
+OK 3 rows
+> .set join block
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.s
+| 1|1
+| 2|1
+| 4|4
+OK 3 rows
+> .set join index
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.s
+| 1|1
+| 2|1
+| 4|4
+OK 3 rows
+> .set join hash
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.s
+| 1|1
+| 2|1
+| 4|4
+OK 3 rows
+> .set join auto
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.s
+| 1|1
+| 2|1
+| 4|4
+OK 3 rows
+
+# REAL against INTEGER, the other way round (here the index on b.y cannot be probed with a REAL).
+> .set join nested
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.r = b.y
+| 1|1
+| 1|4
+| 4|3
+OK 3 rows
+> .set join block
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.r = b.y
+| 1|1
+| 1|4
+| 4|3
+OK 3 rows
+> .set join index
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.r = b.y
+| 1|1
+| 1|4
+| 4|3
+OK 3 rows
+> .set join hash
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.r = b.y
+| 1|1
+| 1|4
+| 4|3
+OK 3 rows
+> .set join auto
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.r = b.y
+| 1|1
+| 1|4
+| 4|3
+OK 3 rows
+
+# REAL against REAL; NULLs never match.
+> .set join nested
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.r = b.s
+| 1|1
+| 2|3
+| 4|4
+OK 3 rows
+> .set join block
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.r = b.s
+| 1|1
+| 2|3
+| 4|4
+OK 3 rows
+> .set join index
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.r = b.s
+| 1|1
+| 2|3
+| 4|4
+OK 3 rows
+> .set join hash
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.r = b.s
+| 1|1
+| 2|3
+| 4|4
+OK 3 rows
+> .set join auto
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.r = b.s
+| 1|1
+| 2|3
+| 4|4
+OK 3 rows
+
+# A composite key of an INTEGER pair and a REAL pair.
+> .set join nested
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.y AND a.r = b.s
+OK 0 rows
+> .set join block
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.y AND a.r = b.s
+OK 0 rows
+> .set join index
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.y AND a.r = b.s
+OK 0 rows
+> .set join hash
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.y AND a.r = b.s
+OK 0 rows
+> .set join auto
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.y AND a.r = b.s
+OK 0 rows
+

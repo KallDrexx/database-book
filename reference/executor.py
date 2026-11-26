@@ -15,10 +15,14 @@ aggregates (HashAggregate or SortAggregate). The plan of a SELECT is
     Limit( Strip( Sort|TopN( HashDistinct( Project( Filter( Aggregate( Project( Filter( SeqScan ))))))))
 with every stage optional.
 
-Features of later chapters (joins, EXPLAIN, ANALYZE, VACUUM, transactions, cursors) are refused with ERR syntax.
+Chapter 17 adds joins (joins.py): a FROM with several range variables runs as a left-deep chain of join steps, each by the
+algorithm `.set join` names (nested loop, block nested loop, index nested loop, hash join with Grace partitioning).
+
+Features of later chapters (EXPLAIN, ANALYZE, VACUUM, transactions, cursors) are refused with ERR syntax.
 """
 import codec
 import index as ixmod
+import joins
 import sortagg
 import sqlparser
 from binder import unname
@@ -143,9 +147,42 @@ def widen(col_type, v):
 # ------------------------------------------------------------------------------------ expressions
 
 class Scope:
-    def __init__(self, rv=None, table=None):
+    """The columns an expression may name: one or more range variables, laid side by side in a row
+    (chapter 17: the row of a join is the concatenation of one row of each range variable, in FROM order)."""
+
+    def __init__(self, rv=None, table=None, rvs=None):
+        if rvs is None:
+            rvs = [(rv, table)] if table else []
         self.rv = rv
-        self.pos = {n: i for i, (n, _t) in enumerate(table.cols)} if table else {}
+        self.rvs, off = [], 0                      # (name, table, offset of its first column)
+        for name, t in rvs:
+            self.rvs.append((name, t, off))
+            off += len(t.cols)
+        self.width = off
+        self.names = [{n: i for i, (n, _t) in enumerate(t.cols)} for _n, t, _o in self.rvs]
+
+    def resolve(self, e):
+        """Absolute position in the row of a ('col', [table,] name) node (the binder has checked it is unambiguous)."""
+        cname = unname(e[-1])
+        if len(e) == 3:
+            q = unname(e[1])
+            for (name, _t, off), cols in zip(self.rvs, self.names):
+                if name == q:
+                    return off + cols[cname]
+        else:
+            for (_n, _t, off), cols in zip(self.rvs, self.names):
+                if cname in cols:
+                    return off + cols[cname]
+        raise AssertionError("unresolved column %r" % (e,))
+
+    def rv_of(self, pos):
+        for k in range(len(self.rvs) - 1, -1, -1):
+            if pos >= self.rvs[k][2]:
+                return k
+
+    def type_at(self, pos):
+        k = self.rv_of(pos)
+        return self.rvs[k][1].cols[pos - self.rvs[k][2]][1]
 
 
 def compile_expr(e, sc):
@@ -166,7 +203,7 @@ def compile_expr(e, sc):
     if h == "null":
         return lambda r: None
     if h == "col":
-        i = sc.pos[unname(e[-1])]
+        i = sc.resolve(e)
         return lambda r: r[i]
     if h == "neg":
         if e[1][0] == "int":
@@ -380,13 +417,117 @@ class Executor:
             plan = Filter(plan, compile_expr(where, sc))
         return plan
 
-    # ---- SELECT -------------------------------------------------------------------------
+    # ---- joins (chapter 17) ---------------------------------------------------------------
+    def flatten(self, srcs):
+        """The FROM list as [(range variable name, table, ON condition or None)] in FROM order: the left-deep order in which
+        the join steps run. A comma item and the first table of a JOIN chain have no ON."""
+        out = []
+        for s in srcs:
+            chain = []
+            while s[0] == "join":
+                chain.append((s[2], s[3]))
+                s = s[1]
+            for tr, on in [(s, None)] + list(reversed(chain)):
+                t = self.table(tr[1])
+                out.append((unname(tr[2]) if len(tr) > 2 else t.name, t, on))
+        return out
+
     @staticmethod
-    def norm(e):
-        """A comparable form of an expression: a column is its bare name (one table, so qualifiers add nothing)."""
+    def conjuncts(e):
+        if e[0] == "and":
+            return Executor.conjuncts(e[1]) + Executor.conjuncts(e[2])
+        return [e]
+
+    @staticmethod
+    def column_pair(c, sc):
+        """(position, position) of a conjunct `col = col` over two different range variables, else None."""
+        if c[0] == "=" and c[1][0] == "col" and c[2][0] == "col":
+            a, b = sc.resolve(c[1]), sc.resolve(c[2])
+            if sc.rv_of(a) != sc.rv_of(b):
+                return a, b
+        return None
+
+    def join_plan(self, rvs, sc, where):
+        """Left-deep: ((r0 join r1) join r2) ..., each step with its ON conjuncts and the WHERE conjuncts of the form
+        `column = column` that link the new range variable to an earlier one. The rest of WHERE filters the result."""
+        step = [[] for _ in rvs]
+        for k, (_n, _t, on) in enumerate(rvs):
+            if on is not None:
+                step[k] += self.conjuncts(on)
+        rest = []
+        if where is not None:
+            for c in self.conjuncts(where):
+                p = self.column_pair(c, sc)
+                if p:
+                    step[max(sc.rv_of(p[0]), sc.rv_of(p[1]))].append(c)
+                else:
+                    rest.append(c)
+        plan = SeqScan(rvs[0][1])
+        for k in range(1, len(rvs)):
+            plan = self.join_step(plan, sc, k, step[k])
+        if rest:
+            fs = [compile_expr(c, sc) for c in rest]
+            plan = Filter(plan, lambda r: all(f(r) is True for f in fs))
+        return plan
+
+    def join_step(self, outer, sc, k, conds):
+        name, t, off = sc.rvs[k]
+        keys, residual = [], []
+        for c in conds:
+            p = self.column_pair(c, sc)
+            if p is not None:
+                a, b = p
+                if sc.rv_of(a) == k and sc.rv_of(b) < k:
+                    a, b = b, a
+                if sc.rv_of(b) == k and sc.rv_of(a) < k:
+                    keys.append((a, b - off, sc.type_at(a) != sc.type_at(b)))
+                    continue
+            residual.append(c)
+        fns = [compile_expr(c, sc) for c in conds]
+        resid_fns = [compile_expr(c, sc) for c in residual]
+        srv = self.srv
+        mode = srv.join_mode
+        algo = ("hash" if keys else "block") if mode == "auto" else mode
+        if algo == "index":
+            pick = self.pick_index(t, keys)
+            if pick is None:
+                algo = "block"
+            else:
+                ix, used = pick
+                ctypes = [t.cols[ic][1] for _o, ic, _m in used]
+                return joins.IndexNestedLoop(outer, t, ix, self.ims, [o for o, _i, _m in used], ctypes, fns)
+        if algo == "hash" and not keys:
+            algo = "block"
+        if algo == "nested":
+            return joins.NestedLoop(outer, t, fns)
+        if algo == "block":
+            return joins.BlockNestedLoop(outer, t, keys, resid_fns if keys else fns, srv.work_mem, self.pool.page_size)
+        return joins.HashJoin(outer, t, keys, resid_fns, srv.temp, srv.work_mem, self.pool.page_size)
+
+    def pick_index(self, t, keys):
+        """The index of t whose leading columns are all equated to outer columns of the same type (a hash index: all its
+        columns); the longest such prefix wins, ties go to the smaller name. Returns (index, [(outer, inner col, mixed)])."""
+        best = None
+        for ix in self.ims.of_table(t):
+            cols = [[n for n, _ty in t.cols].index(c) for c in ix.cols]
+            used = []
+            for ic in cols:
+                hit = next((kk for kk in keys if kk[1] == ic and not kk[2]), None)
+                if hit is None:
+                    break
+                used.append(hit)
+            if not used or (ix.hash and len(used) < len(cols)):
+                continue
+            if best is None or len(used) > len(best[1]):
+                best = (ix, used)
+        return best
+
+    # ---- SELECT -------------------------------------------------------------------------
+    def norm(self, e):
+        """A comparable form of an expression: a column is its absolute position in the row (so t.a and a are equal)."""
         if e[0] == "col":
-            return ("col", unname(e[-1]))
-        return (e[0],) + tuple(Executor.norm(x) if isinstance(x, tuple) else x for x in e[1:])
+            return ("col", self.nsc.resolve(e))
+        return (e[0],) + tuple(self.norm(x) if isinstance(x, tuple) else x for x in e[1:])
 
     @staticmethod
     def calls_in(e, out):
@@ -410,18 +551,19 @@ class Executor:
         part = {p[0]: p for p in node[1:] if isinstance(p, tuple)}
         distinct = "distinct" in node[1:2]
         srcs = part["from"][1:]
-        if len(srcs) != 1 or srcs[0][0] == "join":
-            raise later("joins", 17)
-        t, sc = self.source(srcs[0])
+        rvs = self.flatten(srcs)
+        sc = Scope(rvs=[(n, t) for n, t, _on in rvs])
+        self.nsc = sc
         srv = self.srv
         space, B = srv.temp, srv.work_mem
         # the select list: * expands to column references; an alias names its item
         items, aliases = [], {}
         for it in part["items"][1:]:
             if it[0] == "star":
-                for _n, (cname, _ty) in zip(range(len(t.cols)), t.cols):
-                    if len(it) == 1 or unname(it[1]) == sc.rv:
-                        items.append(("col", cname))
+                for name, t, _off in sc.rvs:
+                    if len(it) == 1 or unname(it[1]) == name:
+                        for cname, _ty in t.cols:
+                            items.append(("col", name, cname))
             elif it[0] == "as":
                 aliases.setdefault(unname(it[2]), it[1])
                 items.append(it[1])
@@ -438,7 +580,10 @@ class Executor:
         for e in items + [x for x, _d in orders] + ([having] if having else []):
             self.calls_in(e, calls)
         aggregating = bool(group or calls)
-        plan = self.scan_plan(t, sc, self.where_of(node))
+        if len(rvs) == 1:
+            plan = self.scan_plan(rvs[0][1], sc, self.where_of(node))
+        else:
+            plan = self.join_plan(rvs, sc, self.where_of(node))
         if aggregating:
             keymap = {}
             for g in group:
@@ -583,7 +728,7 @@ class Executor:
     def update(self, node):
         t = self.table(node[1])
         sc = Scope(t.name, t)
-        sets = [(sc.pos[unname(c)], compile_expr(e, sc)) for c, e in node[2][1:]]
+        sets = [(sc.names[0][unname(c)], compile_expr(e, sc)) for c, e in node[2][1:]]
         found = drain(self.scan_plan(t, sc, self.where_of(node)))       # Halloween: read everything first
         changes = []
         for rid, old in found:

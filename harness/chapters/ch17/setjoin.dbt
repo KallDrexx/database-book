@@ -1,0 +1,80 @@
+# Ch 17 (P.4): the meta-command .set join. The five modes answer OK; everything else is ERR syntax; chapter 16's .set agg is unaffected.
+> .set join nested
+OK
+> .set join block
+OK
+> .set join index
+OK
+> .set join hash
+OK
+> .set join auto
+OK
+> .set join
+@error syntax
+> .set join fast
+@error syntax
+> .set join hash block
+@error syntax
+> .set join HASH
+@error syntax
+> .set join sort
+@error syntax
+> .set
+@error syntax
+> .set nothing hash
+@error syntax
+> .set agg sort
+OK
+> .set join nested
+OK
+> .set agg
+@error syntax
+> .set agg fast
+@error syntax
+# a bad .set changes nothing: the next join still works and the process is alive
+> CREATE TABLE a (id INTEGER PRIMARY KEY, x INTEGER)
+OK
+> CREATE TABLE b (id INTEGER PRIMARY KEY, x INTEGER)
+OK
+> INSERT INTO a VALUES (1, 10), (2, 20), (3, 10)
+OK 3
+> INSERT INTO b VALUES (1, 10), (2, 30)
+OK 2
+> .set join hash
+OK
+> .set join fast
+@error syntax
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.x
+| 1|1
+| 3|1
+OK 2 rows
+# the setting lasts until the process exits; a new process starts in auto (the answers do not tell, but nothing is refused)
+@restart
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.x
+| 1|1
+| 3|1
+OK 2 rows
+> .set join index
+OK
+@rowsort
+> SELECT a.id, b.id FROM a JOIN b ON a.x = b.x
+| 1|1
+| 3|1
+OK 2 rows
+# .set join reads and writes no page (P.4.4)
+> .stats reset
+OK
+> .set join block
+OK
+> .set join fast
+@error syntax
+@stats disk_reads == 0
+@stats disk_writes == 0
+# .stats has no new key in chapter 17
+> .stats reset
+OK
+@stats temp_pages_written == 0
+> .ping
+OK pong

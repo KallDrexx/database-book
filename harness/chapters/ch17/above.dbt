@@ -1,0 +1,233 @@
+# Ch 17 (P.8): the operators of chapter 16 above a join: ORDER BY, LIMIT, DISTINCT, GROUP BY, HAVING and aggregates.
+# Each query runs under every join algorithm; ORDER BY keys are chosen so that the order is fully determined.
+
+> CREATE TABLE dept (id INTEGER PRIMARY KEY, name TEXT, boss INTEGER)
+OK
+> CREATE TABLE emp (id INTEGER PRIMARY KEY, name TEXT, dept INTEGER, sal REAL, mgr INTEGER)
+OK
+> CREATE TABLE proj (id INTEGER PRIMARY KEY, dept INTEGER, title TEXT, lead INTEGER)
+OK
+> CREATE TABLE nothing (id INTEGER PRIMARY KEY, dept INTEGER)
+OK
+> INSERT INTO dept VALUES (1, 'eng', 3), (2, 'ops', NULL), (3, 'hr', 1), (4, 'void', NULL)
+OK 4
+> INSERT INTO emp VALUES (1, 'ann', 1, 120.0, NULL), (2, 'bob', 1, 90.5, 1), (3, 'cy', 2, 70.0, 1), (4, 'di', NULL, 60.0, 2), (5, 'ed', 3, 1.0, 3), (6, 'flo', 1, 3.0, 2), (7, 'gus', 2, 100.0, 3), (8, 'hal', 9, 2.0, NULL)
+OK 8
+> INSERT INTO proj VALUES (1, 1, 'alpha', 2), (2, 1, 'beta', 6), (3, 2, 'gamma', 3), (4, NULL, 'delta', NULL), (5, 3, 'eps', 5), (6, 1, 'zeta', 2)
+OK 6
+
+> .set join nested
+OK
+> SELECT d.name, e.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY d.name DESC, e.sal
+| ops|cy
+| ops|gus
+| hr|ed
+| eng|flo
+| eng|bob
+| eng|ann
+OK 6 rows
+> SELECT e.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY e.sal DESC LIMIT 3 OFFSET 1
+| gus
+| bob
+| cy
+OK 3 rows
+> SELECT DISTINCT d.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY d.name
+| eng
+| hr
+| ops
+OK 3 rows
+> SELECT d.name, count(*), sum(e.sal), max(e.mgr) FROM dept d JOIN emp e ON e.dept = d.id GROUP BY d.name ORDER BY d.name
+| eng|3|213.5|2
+| hr|1|1.0|3
+| ops|2|170.0|3
+OK 3 rows
+> SELECT d.name, count(*) FROM dept d JOIN emp e ON e.dept = d.id GROUP BY d.name HAVING count(*) > 1 ORDER BY d.name
+| eng|3
+| ops|2
+OK 2 rows
+> SELECT count(*), count(e.mgr), min(p.title) FROM emp e JOIN proj p ON p.lead = e.id
+| 5|5|alpha
+OK 1 rows
+> SELECT count(*), sum(e.sal) FROM emp e JOIN nothing n ON e.dept = n.dept
+| 0|\N
+OK 1 rows
+> SELECT d.name, count(*) FROM dept d JOIN nothing n ON d.id = n.dept GROUP BY d.name
+OK 0 rows
+> SELECT d.name, count(p.id) FROM dept d, proj p WHERE p.dept = d.id GROUP BY d.name ORDER BY count(p.id) DESC, d.name
+| eng|3
+| hr|1
+| ops|1
+OK 3 rows
+
+> .set join block
+OK
+> SELECT d.name, e.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY d.name DESC, e.sal
+| ops|cy
+| ops|gus
+| hr|ed
+| eng|flo
+| eng|bob
+| eng|ann
+OK 6 rows
+> SELECT e.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY e.sal DESC LIMIT 3 OFFSET 1
+| gus
+| bob
+| cy
+OK 3 rows
+> SELECT DISTINCT d.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY d.name
+| eng
+| hr
+| ops
+OK 3 rows
+> SELECT d.name, count(*), sum(e.sal), max(e.mgr) FROM dept d JOIN emp e ON e.dept = d.id GROUP BY d.name ORDER BY d.name
+| eng|3|213.5|2
+| hr|1|1.0|3
+| ops|2|170.0|3
+OK 3 rows
+> SELECT d.name, count(*) FROM dept d JOIN emp e ON e.dept = d.id GROUP BY d.name HAVING count(*) > 1 ORDER BY d.name
+| eng|3
+| ops|2
+OK 2 rows
+> SELECT count(*), count(e.mgr), min(p.title) FROM emp e JOIN proj p ON p.lead = e.id
+| 5|5|alpha
+OK 1 rows
+> SELECT count(*), sum(e.sal) FROM emp e JOIN nothing n ON e.dept = n.dept
+| 0|\N
+OK 1 rows
+> SELECT d.name, count(*) FROM dept d JOIN nothing n ON d.id = n.dept GROUP BY d.name
+OK 0 rows
+> SELECT d.name, count(p.id) FROM dept d, proj p WHERE p.dept = d.id GROUP BY d.name ORDER BY count(p.id) DESC, d.name
+| eng|3
+| hr|1
+| ops|1
+OK 3 rows
+
+> .set join index
+OK
+> SELECT d.name, e.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY d.name DESC, e.sal
+| ops|cy
+| ops|gus
+| hr|ed
+| eng|flo
+| eng|bob
+| eng|ann
+OK 6 rows
+> SELECT e.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY e.sal DESC LIMIT 3 OFFSET 1
+| gus
+| bob
+| cy
+OK 3 rows
+> SELECT DISTINCT d.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY d.name
+| eng
+| hr
+| ops
+OK 3 rows
+> SELECT d.name, count(*), sum(e.sal), max(e.mgr) FROM dept d JOIN emp e ON e.dept = d.id GROUP BY d.name ORDER BY d.name
+| eng|3|213.5|2
+| hr|1|1.0|3
+| ops|2|170.0|3
+OK 3 rows
+> SELECT d.name, count(*) FROM dept d JOIN emp e ON e.dept = d.id GROUP BY d.name HAVING count(*) > 1 ORDER BY d.name
+| eng|3
+| ops|2
+OK 2 rows
+> SELECT count(*), count(e.mgr), min(p.title) FROM emp e JOIN proj p ON p.lead = e.id
+| 5|5|alpha
+OK 1 rows
+> SELECT count(*), sum(e.sal) FROM emp e JOIN nothing n ON e.dept = n.dept
+| 0|\N
+OK 1 rows
+> SELECT d.name, count(*) FROM dept d JOIN nothing n ON d.id = n.dept GROUP BY d.name
+OK 0 rows
+> SELECT d.name, count(p.id) FROM dept d, proj p WHERE p.dept = d.id GROUP BY d.name ORDER BY count(p.id) DESC, d.name
+| eng|3
+| hr|1
+| ops|1
+OK 3 rows
+
+> .set join hash
+OK
+> SELECT d.name, e.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY d.name DESC, e.sal
+| ops|cy
+| ops|gus
+| hr|ed
+| eng|flo
+| eng|bob
+| eng|ann
+OK 6 rows
+> SELECT e.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY e.sal DESC LIMIT 3 OFFSET 1
+| gus
+| bob
+| cy
+OK 3 rows
+> SELECT DISTINCT d.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY d.name
+| eng
+| hr
+| ops
+OK 3 rows
+> SELECT d.name, count(*), sum(e.sal), max(e.mgr) FROM dept d JOIN emp e ON e.dept = d.id GROUP BY d.name ORDER BY d.name
+| eng|3|213.5|2
+| hr|1|1.0|3
+| ops|2|170.0|3
+OK 3 rows
+> SELECT d.name, count(*) FROM dept d JOIN emp e ON e.dept = d.id GROUP BY d.name HAVING count(*) > 1 ORDER BY d.name
+| eng|3
+| ops|2
+OK 2 rows
+> SELECT count(*), count(e.mgr), min(p.title) FROM emp e JOIN proj p ON p.lead = e.id
+| 5|5|alpha
+OK 1 rows
+> SELECT count(*), sum(e.sal) FROM emp e JOIN nothing n ON e.dept = n.dept
+| 0|\N
+OK 1 rows
+> SELECT d.name, count(*) FROM dept d JOIN nothing n ON d.id = n.dept GROUP BY d.name
+OK 0 rows
+> SELECT d.name, count(p.id) FROM dept d, proj p WHERE p.dept = d.id GROUP BY d.name ORDER BY count(p.id) DESC, d.name
+| eng|3
+| hr|1
+| ops|1
+OK 3 rows
+
+> .set join auto
+OK
+> SELECT d.name, e.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY d.name DESC, e.sal
+| ops|cy
+| ops|gus
+| hr|ed
+| eng|flo
+| eng|bob
+| eng|ann
+OK 6 rows
+> SELECT e.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY e.sal DESC LIMIT 3 OFFSET 1
+| gus
+| bob
+| cy
+OK 3 rows
+> SELECT DISTINCT d.name FROM emp e JOIN dept d ON e.dept = d.id ORDER BY d.name
+| eng
+| hr
+| ops
+OK 3 rows
+> SELECT d.name, count(*), sum(e.sal), max(e.mgr) FROM dept d JOIN emp e ON e.dept = d.id GROUP BY d.name ORDER BY d.name
+| eng|3|213.5|2
+| hr|1|1.0|3
+| ops|2|170.0|3
+OK 3 rows
+> SELECT d.name, count(*) FROM dept d JOIN emp e ON e.dept = d.id GROUP BY d.name HAVING count(*) > 1 ORDER BY d.name
+| eng|3
+| ops|2
+OK 2 rows
+> SELECT count(*), count(e.mgr), min(p.title) FROM emp e JOIN proj p ON p.lead = e.id
+| 5|5|alpha
+OK 1 rows
+> SELECT count(*), sum(e.sal) FROM emp e JOIN nothing n ON e.dept = n.dept
+| 0|\N
+OK 1 rows
+> SELECT d.name, count(*) FROM dept d JOIN nothing n ON d.id = n.dept GROUP BY d.name
+OK 0 rows
+> SELECT d.name, count(p.id) FROM dept d, proj p WHERE p.dept = d.id GROUP BY d.name ORDER BY count(p.id) DESC, d.name
+| eng|3
+| hr|1
+| ops|1
+OK 3 rows
+

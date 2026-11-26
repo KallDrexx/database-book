@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="t d">
+  <title id="t">A left-deep join plan</title>
+  <desc id="d">The FROM list a JOIN b JOIN c, d becomes a chain of three join steps. Each step takes the rows produced so far as its outer input and one base table as its inner input; the rows grow by the columns of one table at each step.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">FROM a JOIN b ON a.x = b.x JOIN c ON c.y = b.y, d   (WHERE c.z = d.z)</text>
+  <rect x="24" y="290" width="120" height="44" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="84.0" y="316.5" text-anchor="middle">SeqScan(a)</text>
+  <rect x="214" y="290" width="160" height="56" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="2.5"/>
+  <text class="n" x="294.0" y="322.5" text-anchor="middle">Join step 1</text>
+  <rect x="414" y="290" width="160" height="56" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="2.5"/>
+  <text class="n" x="494.0" y="322.5" text-anchor="middle">Join step 2</text>
+  <rect x="614" y="290" width="160" height="56" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="2.5"/>
+  <text class="n" x="694.0" y="322.5" text-anchor="middle">Join step 3</text>
+  <rect x="814" y="290" width="122" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="875.0" y="322.5" text-anchor="middle">parent</text>
+  <path class="ar" d="M144,312 L214,312"/>
+  <path class="ar" d="M374,318 L414,318"/>
+  <path class="ar" d="M574,318 L614,318"/>
+  <path class="ar" d="M774,318 L814,318"/>
+  <text class="s" x="150" y="304" text-anchor="start">outer</text>
+  <rect x="239" y="150" width="110" height="44" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="294.0" y="176.5" text-anchor="middle">SeqScan(b)</text>
+  <path class="ar" d="M294,194 L294,290"/>
+  <text class="s" x="302" y="232" text-anchor="start">inner: one base table</text>
+  <rect x="439" y="150" width="110" height="44" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="494.0" y="176.5" text-anchor="middle">SeqScan(c)</text>
+  <path class="ar" d="M494,194 L494,290"/>
+  <text class="s" x="502" y="232" text-anchor="start">inner: one base table</text>
+  <rect x="639" y="150" width="110" height="44" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="694.0" y="176.5" text-anchor="middle">SeqScan(d)</text>
+  <path class="ar" d="M694,194 L694,290"/>
+  <text class="s" x="702" y="232" text-anchor="start">inner: one base table</text>
+  <text class="n" x="24" y="380" text-anchor="start">row shape:</text>
+  <rect x="120" y="360" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="148.0" y="379.5" text-anchor="middle">a</text>
+  <rect x="214" y="360" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="242.0" y="379.5" text-anchor="middle">a</text>
+  <rect x="270" y="360" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="298.0" y="379.5" text-anchor="middle">b</text>
+  <rect x="414" y="360" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="442.0" y="379.5" text-anchor="middle">a</text>
+  <rect x="470" y="360" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="498.0" y="379.5" text-anchor="middle">b</text>
+  <rect x="526" y="360" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="554.0" y="379.5" text-anchor="middle">c</text>
+  <rect x="614" y="360" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="642.0" y="379.5" text-anchor="middle">a</text>
+  <rect x="670" y="360" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="698.0" y="379.5" text-anchor="middle">b</text>
+  <rect x="726" y="360" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="754.0" y="379.5" text-anchor="middle">c</text>
+  <rect x="782" y="360" width="56" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="810.0" y="379.5" text-anchor="middle">d</text>
+  <text class="s" x="24" y="74" text-anchor="start">Every step reads the rows of the step before it (the outer input) and probes one base table (the inner input).</text>
+  <text class="s" x="24" y="94" text-anchor="start">Conditions: step 1 has a.x = b.x; step 2 has c.y = b.y; step 3 has c.z = d.z, taken from WHERE because it links two tables.</text>
+  <text class="s" x="24" y="114" text-anchor="start">A row at step k is the concatenation of one row from each of the first k + 1 tables.</text>
+</svg>

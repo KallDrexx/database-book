@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="t d">
+  <title id="t">Splitting a join condition</title>
+  <desc id="d">The ON condition and the WHERE conditions that link two tables are split at AND. A conjunct that equates a plain column of the inner table with a plain column of an earlier table is a key conjunct and drives hashing or an index probe. Every other conjunct is a residual condition evaluated on each candidate pair.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">emp e JOIN dept d ON e.dept = d.id AND e.sal &gt; d.boss * 30 AND d.name &lt;&gt; &#x27;hr&#x27;</text>
+  <text class="t" x="24" y="52" text-anchor="start">WHERE e.mgr = d.boss AND e.sal &gt; 50</text>
+  <rect x="24" y="80" width="220" height="44" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="134.0" y="106.5" text-anchor="middle">e.dept = d.id</text>
+  <rect x="264" y="80" width="250" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="389.0" y="106.5" text-anchor="middle">e.sal &gt; d.boss * 30</text>
+  <rect x="534" y="80" width="170" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="619.0" y="106.5" text-anchor="middle">d.name &lt;&gt; &#x27;hr&#x27;</text>
+  <rect x="24" y="140" width="220" height="44" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="134.0" y="166.5" text-anchor="middle">e.mgr = d.boss</text>
+  <rect x="264" y="140" width="250" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="389.0" y="166.5" text-anchor="middle">e.sal &gt; 50</text>
+  <text class="s" x="724" y="106" text-anchor="start">ON: split at AND</text>
+  <text class="s" x="534" y="166" text-anchor="start">WHERE: split at AND</text>
+  <text class="n" x="24" y="214" text-anchor="start">Key conjuncts (purple): column = column, one in d (the inner table), one in an earlier table.</text>
+  <text class="s" x="24" y="236" text-anchor="start">Both ON and WHERE may supply them; a linking WHERE conjunct goes to the step of its later table.</text>
+  <rect x="24" y="262" width="420" height="52" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="234.0" y="292.5" text-anchor="middle">hash: key (e.dept, e.mgr) = (d.id, d.boss)</text>
+  <rect x="24" y="324" width="420" height="52" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="234.0" y="354.5" text-anchor="middle">index: probe an index of dept on (id[, boss])</text>
+  <text class="n" x="500" y="290" text-anchor="start">Everything else (olive) is evaluated on the</text>
+  <text class="n" x="500" y="312" text-anchor="start">concatenated row of each candidate pair:</text>
+  <text class="s" x="500" y="338" text-anchor="start">the residual ON conditions, in the join step;</text>
+  <text class="s" x="500" y="358" text-anchor="start">the other WHERE conjuncts, after the last step.</text>
+  <text class="s" x="500" y="384" text-anchor="start">A conjunct that is not true (false or NULL) rejects the pair.</text>
+</svg>

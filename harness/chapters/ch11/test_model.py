@@ -81,8 +81,11 @@ def test_keys_with_one_hash_prefix_chain_in_overflow_pages(ctx):
     flags = ["--page-size", str(ps)]
     db = ctx.new_db(flags)
     h, m = H.Hash(db, "h", "INTEGER").create(), H.new_model()
-    bad = H.same_bucket_ints(150, target=rng.randrange(4096))
-    others = rng.sample(range(1 << 24, 1 << 25), 300)
+    target = rng.randrange(4096)
+    bad = H.same_bucket_ints(150, target=target)
+    # the other keys avoid the chained bucket, so deleting the chained keys empties its overflow pages (P.5)
+    others = [k for k in rng.sample(range(1 << 24, 1 << 25), 400)
+              if H.top_bits(H.enc_key("INTEGER", k), H.MAX_DEPTH) != target][:300]
     items = [(k, k + 1) for k in others[:150] + bad + others[150:]]
     h.bulk_insert(m, items)
     st = h.stats()

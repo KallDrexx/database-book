@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" role="img" aria-labelledby="t d">
+  <title id="t">Nested loop and block nested loop</title>
+  <desc id="d">Left: in a nested loop join every outer row triggers a full scan of the inner table, m scans in all. Right: in a block nested loop the outer rows are taken a block at a time, and the inner table is scanned once per block.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="430" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <rect x="20" y="44" width="460" height="372" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="34" y="70" text-anchor="start">Nested loop: one inner scan per outer row</text>
+  <rect x="500" y="44" width="440" height="372" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="514" y="70" text-anchor="start">Block nested loop: one inner scan per block</text>
+  <rect x="40" y="92" width="80" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="80.0" y="111.5" text-anchor="middle">outer r1</text>
+  <path class="ar" d="M120,107 L200,107"/>
+  <rect x="200" y="90" width="230" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="315.0" y="111.5" text-anchor="middle">scan the inner table: N pages</text>
+  <rect x="40" y="156" width="80" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="80.0" y="175.5" text-anchor="middle">outer r2</text>
+  <path class="ar" d="M120,171 L200,171"/>
+  <rect x="200" y="154" width="230" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="315.0" y="175.5" text-anchor="middle">scan the inner table: N pages</text>
+  <rect x="40" y="220" width="80" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="80.0" y="239.5" text-anchor="middle">outer r3</text>
+  <path class="ar" d="M120,235 L200,235"/>
+  <rect x="200" y="218" width="230" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="315.0" y="239.5" text-anchor="middle">scan the inner table: N pages</text>
+  <rect x="40" y="284" width="80" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="80.0" y="303.5" text-anchor="middle">outer r4</text>
+  <path class="ar" d="M120,299 L200,299"/>
+  <rect x="200" y="282" width="230" height="34" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="315.0" y="303.5" text-anchor="middle">scan the inner table: N pages</text>
+  <text class="m" x="34" y="366" text-anchor="start">reads = M + m * N</text>
+  <text class="s" x="34" y="390" text-anchor="start">m scans of N pages, whatever the pool does not hold</text>
+  <rect x="520" y="90" width="120" height="128" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="2.5"/>
+  <text class="n" x="580" y="110" text-anchor="middle">block 1</text>
+  <rect x="534" y="120" width="92" height="24" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="580.0" y="136.5" text-anchor="middle">r1</text>
+  <rect x="534" y="150" width="92" height="24" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="580.0" y="166.5" text-anchor="middle">r2</text>
+  <rect x="534" y="180" width="92" height="24" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="580.0" y="196.5" text-anchor="middle">r3</text>
+  <rect x="520" y="232" width="120" height="100" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="2.5"/>
+  <text class="n" x="580" y="252" text-anchor="middle">block 2</text>
+  <rect x="534" y="262" width="92" height="24" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="580.0" y="278.5" text-anchor="middle">r4</text>
+  <rect x="534" y="292" width="92" height="24" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="580.0" y="308.5" text-anchor="middle">r5</text>
+  <path class="ar" d="M640,154 L720,154"/>
+  <path class="ar" d="M640,282 L720,282"/>
+  <rect x="720" y="112" width="190" height="84" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="815.0" y="158.5" text-anchor="middle">scan inner: N pages</text>
+  <rect x="720" y="240" width="190" height="84" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="815.0" y="286.5" text-anchor="middle">scan inner: N pages</text>
+  <text class="m" x="514" y="366" text-anchor="start">reads = M + ceil(M / (B - 2)) * N</text>
+  <text class="s" x="514" y="390" text-anchor="start">a block is B - 2 pages of outer rows held in memory</text>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-labelledby="t d">
+  <title id="t">Page reads of four join algorithms</title>
+  <desc id="d">A bar chart of disk reads for one query: 120 outer rows on 3 pages joined with a 24-page inner table. Nested loop reads 2,762 pages, block nested loop with a one-page block (--work-mem 3) 48, index nested loop 48, hash join with its build side in memory 25.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="330" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="n" x="24" y="30" text-anchor="start">Same query, cold pool: 120 outer rows (M = 3 pages), inner table N = 24 pages, 240 result rows</text>
+  <text class="m" x="24" y="86" text-anchor="start">nested loop</text>
+  <rect x="250" y="60" width="640.0" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="900.0" y="84" text-anchor="start">2,762</text>
+  <text class="m" x="24" y="142" text-anchor="start">block nested loop (B = 3)</text>
+  <rect x="250" y="116" width="11.12237509051412" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="271.12237509051414" y="140" text-anchor="start">48</text>
+  <text class="m" x="24" y="198" text-anchor="start">index nested loop (h = 2)</text>
+  <rect x="250" y="172" width="11.12237509051412" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="271.12237509051414" y="196" text-anchor="start">48</text>
+  <text class="m" x="24" y="254" text-anchor="start">hash join (in memory)</text>
+  <rect x="250" y="228" width="5.792903692976104" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="265.7929036929761" y="252" text-anchor="start">25</text>
+  <text class="s" x="24" y="304" text-anchor="start">disk_reads after .pool clear and .stats reset; --pool-size 8; block nested loop with --work-mem 3, the others with the default.</text>
+</svg>

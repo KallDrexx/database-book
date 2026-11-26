@@ -310,7 +310,7 @@ Chapter 15's statements and the clauses `ORDER BY`, `DISTINCT`, `GROUP BY`, `HAV
 
 1. **Keys.** `ORDER BY k1 [ASC|DESC], k2 ...`. A key is any expression allowed by chapter 14 (including aggregates in an aggregating query). Chapter 14's alias rule applies. A literal is a constant: it ties for every row, whatever its value.
 2. **Order.** Rows compare by the first key, then the second, and so on. Values compare as chapter 15 P.4.4 says: numerically, TEXT by UTF-8 bytes, `false < true`. **NULL is smaller than every value**, so NULLs are first in `ASC` and last in `DESC`; two NULLs tie. `DESC` reverses `ASC` exactly.
-3. **Ties keep scan order**: rows equal on every key appear in the order a `SELECT` of the same table without `ORDER BY` would return them (chapter 15, P.6.2). This holds with `LIMIT` and `OFFSET`, with a top-N and with an external sort.
+3. **Ties keep scan order**: in a query over one table, rows equal on every key appear in the order a `SELECT` of the same table without `ORDER BY` would return them (chapter 15, P.6.2). This holds with `LIMIT` and `OFFSET`, with a top-N and with an external sort. (A join has no scan order: chapter 17 leaves the order of tied rows open.)
 4. **`LIMIT` and `OFFSET`** apply after the sort, as in chapter 15 (`LIMIT 0`, an `OFFSET` beyond the end: `OK 0 rows`).
 5. **Evaluation.** The select list and every key are evaluated for every row that `WHERE` keeps, before the first row is returned. An error in any of them is `ERR type` and the whole answer. When the statement has `LIMIT 0`, nothing is read or evaluated.
 6. **Cost.** The table is read once and nothing is written to `db.byo`. P.2 governs the temp pages.
@@ -354,7 +354,7 @@ Chapter 15's statements and the clauses `ORDER BY`, `DISTINCT`, `GROUP BY`, `HAV
    - `auto`: your choice.
 2. The setting changes cost, not answers (P.7.4). It lasts until the process exits; a new process starts in `auto`. `DISTINCT` is not affected.
 3. Any other arguments (`.set`, `.set agg`, `.set agg fast`, `.set agg hash sort`, `.set nothing hash`) answer `ERR syntax`, change nothing and read nothing.
-4. (Chapter 17 adds `.set join`; until then it is `ERR syntax`, like every other unknown name.)
+4. (Chapter 17 adds `.set join`, independent of `.set agg`. Until a chapter adds a name, it is `ERR syntax`, like every other unknown name.)
 
 ### P.9 The `.stats` key
 
@@ -382,7 +382,7 @@ The upper bounds are Performance 1's `N × m` with room for any reasonable desig
 
 - **Chapter 14.** `.bind` is unchanged; every statement the binder accepted now runs.
 - **Chapter 15.** Statements without the new clauses behave exactly as before, and chapter 15's costs hold. The error order of chapter 15 P.8 stands, with run-time `ERR type` from the new operators in the same place as from expressions.
-- **Chapter 17** adds joins; until then a `FROM` with more than one table or a `JOIN` is refused, as in chapter 15 (`ERR syntax` is the natural answer).
+- **Chapter 17** adds joins. A chapter-16-only database refuses a `FROM` with more than one table or a `JOIN`, as in chapter 15 (`ERR syntax` is the natural answer); from chapter 17 the operators of this chapter run over the rows of a join.
 - **Meta-commands.** `.scan`, `.lookup` and the rest see the same tables.
 
 ### P.12 Example session

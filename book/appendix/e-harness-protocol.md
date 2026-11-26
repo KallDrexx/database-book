@@ -87,7 +87,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 13 | `.ast <sql>` (the argument is decoded as for `.tokens`; one row `\| <s-expression>`, then `OK`; errors `ERR syntax: ... at <line>:<col>`) |
 | 14 | `.bind <sql>` (the argument is decoded as for `.tokens`; a `SELECT` answers one row `\| <name>:<TYPE>` per output column, then `OK`; any other statement a bare `OK`; errors `ERR name`, `ERR type`, `ERR capacity`, or the parser's `ERR syntax: ... at <line>:<col>`) |
 | 15 | no new meta-command: a line that does not start with `.` is one SQL statement (see below) |
-| 17 | `.set join nested\|block\|index\|hash\|auto` |
+| 17 | `.set join nested\|block\|index\|hash\|auto` (answers `OK`; any other form is `ERR syntax`; see below) |
 | 19 | `.stats table <t>` |
 | 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |
 | 21 | `.checkpoint`, `.recovery stats` |
@@ -158,6 +158,8 @@ Features of later chapters (joins, `EXPLAIN`, `ANALYZE`, `VACUUM`, transactions,
 well-formed until their chapter. Chapter 15 gives the exact rules.
 
 From chapter 16 a `SELECT` over one table also runs `ORDER BY` (NULL smallest, ties in scan order), `DISTINCT`, `GROUP BY`, `HAVING` and the aggregates `COUNT(*)`, `COUNT`, `SUM`, `MIN`, `MAX`, `AVG`. `--work-mem N` is the budget of one sort, aggregation or `DISTINCT` in pages (default 64, at least 3); what does not fit is written to `DATA_DIR/tmp/` (deleted when the statement ends and at startup) and counted in `temp_pages_written`. `.set agg hash|sort|auto` chooses how aggregating queries find their groups: it answers `OK`, changes cost and not answers, lasts until the process exits, and any other `.set` form is `ERR syntax`. Chapter 16 gives the exact rules.
+
+From chapter 17 a `SELECT` may name several tables (`t JOIN u ON c`, `t INNER JOIN u ON c`, `t, u`, mixed) and runs them as a left-deep chain of inner joins in `FROM` order: the answer is the multiset of combinations of one row per range variable for which every `ON` and the `WHERE` condition is true, in no promised order (`NULL` keys never match; an INTEGER key and a REAL key match numerically). `.set join nested|block|index|hash|auto` chooses the algorithm of every join step (a step that cannot use it, for lack of an equality or of an index, runs as a block nested loop); it answers `OK`, changes cost and not answers, lasts until the process exits (a new process starts in `auto`), and any other `.set join` form is `ERR syntax`. There is no new flag or `.stats` key; a hash join that spills counts its partition files in `temp_pages_written`. Chapter 17 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.

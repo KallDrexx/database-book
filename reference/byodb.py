@@ -16,6 +16,8 @@ Chapter 12: SQL tokenizer (.tokens).
 Chapter 13: SQL parser (.ast).
 Chapter 14: binder (.bind).
 Chapter 15: the executor: SQL statements run (SELECT with WHERE/LIMIT/OFFSET, INSERT, UPDATE, DELETE, DDL).
+Chapter 16: ORDER BY, DISTINCT, GROUP BY, aggregates, temp spill (--work-mem, .set agg).
+Chapter 17: joins (.set join nested|block|index|hash|auto).
 """
 import argparse
 import os
@@ -165,12 +167,15 @@ class Server:
         return re.sub(r"\\([n\\])", lambda m: "\n" if m.group(1) == "n" else "\\", rest)
 
     def cmd_set(self, rest):
-        """Chapter 16: `.set agg hash|sort|auto`. The setting lasts until the process exits."""
+        """Chapters 16 and 17: `.set agg hash|sort|auto`, `.set join nested|block|index|hash|auto`. Lasts until exit."""
         toks = rest.split()
         if len(toks) == 2 and toks[0] == "agg" and toks[1] in ("hash", "sort", "auto"):
             self.agg_mode = toks[1]
             return self.emit("OK")
-        self.syntax("usage: .set agg hash|sort|auto")
+        if len(toks) == 2 and toks[0] == "join" and toks[1] in ("nested", "block", "index", "hash", "auto"):
+            self.join_mode = toks[1]
+            return self.emit("OK")
+        self.syntax("usage: .set agg hash|sort|auto | .set join nested|block|index|hash|auto")
 
     def cmd_ast(self, rest):
         text = self.decode_arg(rest)
@@ -771,6 +776,7 @@ def main():
     srv.indexes = ixmod.IndexManager(pool, srv.catalog, srv.hashes)
     srv.temp = sortagg.TempSpace(data_dir, disk.page_size)
     srv.agg_mode = "auto"
+    srv.join_mode = "auto"
     try:
         srv.work_mem = max(3, int(args.work_mem)) if args.work_mem is not None else 64
     except ValueError:

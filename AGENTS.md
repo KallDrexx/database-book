@@ -403,7 +403,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 14 | `.bind <sql>` (argument escapes as for `.tokens`; a `SELECT` answers one row `name:TYPE` per output column then `OK`, any other statement a bare `OK`; errors `ERR name`, `ERR type`, `ERR capacity`, or the parser's `ERR syntax: ... at <line>:<col>`) |
 | 15 | none: a line that does not start with `.` is one SQL statement (`CREATE`/`DROP`, `INSERT`, `SELECT` over one table with `WHERE`/`LIMIT`, `UPDATE`, `DELETE`); `NOT NULL` is enforced everywhere rows are written |
 | 16 | `.set agg hash\|sort\|auto` (answers `OK`; any other `.set` form is `ERR syntax`); `.stats` gains `temp_pages_written`; `--work-mem` takes effect |
-| 17 | `.set join nested\|block\|index\|hash\|auto` |
+| 17 | `.set join nested\|block\|index\|hash\|auto` (answers `OK`; any other form is `ERR syntax`; lasts until the process exits, a new process starts in `auto`); `SELECT` runs multi-table `FROM` lists (`JOIN ... ON`, commas) as left-deep joins; no new flag or `.stats` key |
 | 19 | `.stats table <t>` |
 | 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |
 | 21 | `.checkpoint`, `.recovery stats` |

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" role="img" aria-labelledby="t d">
+  <title id="t">Hash join: build then probe</title>
+  <desc id="d">Phase one scans the inner table once and inserts each row into a hash table keyed by the join columns. Phase two streams the outer rows past the table; each outer row looks up its key and emits one pair for every match.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+
+  <text class="t" x="24" y="30" text-anchor="start">Phase 1: build</text>
+  <text class="t" x="500" y="30" text-anchor="start">Phase 2: probe</text>
+  <rect x="24" y="60" width="130" height="44" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="89.0" y="86.5" text-anchor="middle">inner table</text>
+  <text class="s" x="24" y="124" text-anchor="start">N page reads</text>
+  <path class="ar" d="M154,82 L230,82"/>
+  <rect x="230" y="50" width="220" height="290" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="n" x="244" y="74" text-anchor="start">hash table (&lt;= budget)</text>
+  <rect x="244" y="90" width="60" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="274.0" y="114.5" text-anchor="middle">k=3</text>
+  <rect x="312" y="90" width="126" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="375.0" y="114.5" text-anchor="middle">i4, i9</text>
+  <rect x="244" y="150" width="60" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="274.0" y="174.5" text-anchor="middle">k=7</text>
+  <rect x="312" y="150" width="126" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="375.0" y="174.5" text-anchor="middle">i1</text>
+  <rect x="244" y="210" width="60" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="274.0" y="234.5" text-anchor="middle">k=12</text>
+  <rect x="312" y="210" width="126" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="375.0" y="234.5" text-anchor="middle">i6, i2, i8</text>
+  <rect x="244" y="270" width="60" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+  <text class="m" x="274.0" y="294.5" text-anchor="middle">k=19</text>
+  <rect x="312" y="270" width="126" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="375.0" y="294.5" text-anchor="middle">i5</text>
+  <text class="s" x="244" y="334" text-anchor="start">NULL keys are not stored</text>
+  <rect x="500" y="60" width="130" height="44" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="565.0" y="86.5" text-anchor="middle">outer rows</text>
+  <text class="s" x="500" y="124" text-anchor="start">M page reads</text>
+  <path class="ar" d="M630,82 L700,82"/>
+  <rect x="700" y="60" width="120" height="44" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="n" x="760.0" y="86.5" text-anchor="middle">h(key)</text>
+  <path class="ar" d="M760,104 C 760,160 560,150 452,138"/>
+  <text class="s" x="560" y="190" text-anchor="start">match: emit outer + inner</text>
+  <rect x="700" y="250" width="160" height="44" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="n" x="780.0" y="276.5" text-anchor="middle">output pairs</text>
+  <path class="ar" d="M760,104 L760,250"/>
+  <text class="s" x="500" y="340" text-anchor="start">each outer row costs no I/O: it is hashed and compared in memory</text>
+  <text class="s" x="24" y="366" text-anchor="start">Reads: N + M. In ByoDB the inner table is always the build side; chapter 19 picks the join order that makes it the smaller input.</text>
+</svg>
