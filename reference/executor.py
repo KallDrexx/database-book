@@ -26,10 +26,11 @@ index a `col op literal` condition fits, a rule for `.set join auto`) that EXPLA
 Chapter 19 adds statistics (ANALYZE, stats.py) and a cost-based choice (costing.py) of access path, join order and join algorithm
 when every table of a statement has statistics; EXPLAIN then prints `rows=` estimates.
 
-Features of later chapters (VACUUM, transactions, cursors) are refused with ERR syntax.
+Chapter 27 adds cursors (cursors.py): DECLARE plans a SELECT (with the first-rows rule, ordered_scan), FETCH runs the suspended tree.
 """
 import codec
 import costing
+import cursors
 import index as ixmod
 import joins
 import locks as lk
@@ -332,21 +333,40 @@ class Empty:
 class IndexScan:
     """Chapter 18: the rows of a table found through an index, in index order (key, then RID), fetched from the heap by RID.
     A B+tree is read as the key range [lo, hi] leaf by leaf (lazily, so a LIMIT above stops it early); a hash index answers
-    its one equality key."""
+    its one equality key. Chapter 27: a cursor suspends the scan between FETCHes; the scan then keeps only the last key it
+    returned and, when asked again, descends from the root to the first key after it."""
 
     def __init__(self, table, access, ims):
         self.table, self.a, self.ims = table, access, ims
+        self.last = None
+
+    def _tree_iter(self, after):
+        a = self.a
+        lo = a.lo if after is None else after
+        for k, v in a.ix.tree.range_iter(lo, a.hi):
+            if after is not None and k <= after:
+                continue
+            yield k, (v >> 16, v & 0xFFFF)
 
     def open(self):
         a = self.a
+        self.last = None
         if a.hashed:
             self.it = iter(self.ims.matches(a.ix, a.prefix))
         else:
-            self.it = ((k, (v >> 16, v & 0xFFFF)) for k, v in a.ix.tree.range_iter(a.lo, a.hi))
+            self.it = self._tree_iter(None)
+
+    def suspend(self):
+        if not self.a.hashed:
+            self.it = None
 
     def next(self):
+        if self.it is None:                            # resumed: find the place again by key
+            self.it = self._tree_iter(self.last)
         h = self.table.heap
-        for _key, rid in self.it:
+        for key, rid in self.it:
+            if not self.a.hashed:
+                self.last = key
             if hasattr(h, "try_get"):                  # chapter 26: skip the versions this transaction does not see
                 d = h.try_get(rid)
                 if d is None:
@@ -439,6 +459,7 @@ class Executor:
         self.srv = srv
         self.cat, self.ims, self.pool = srv.catalog, srv.indexes, srv.pool
         self.mv = srv.mvcc
+        self.first_rows = False       # chapter 27: plan a cursor's SELECT for its first rows (ordered access paths)
 
     def execute(self, tree):
         h = tree[0]
@@ -447,11 +468,13 @@ class Executor:
               "rollback": lambda _n: (t.rollback(), ([], "OK"))[1], "select": self.select, "explain": self.explain, "insert": self.insert, "update": self.update, "delete": self.delete,
               "create-table": self.create_table, "create-index": self.create_index,
               "create-unique-index": self.create_index, "drop-table": self.drop_table,
-              "drop-index": self.drop_index, "analyze": self.analyze, "vacuum": self.vacuum}.get(h)
+              "drop-index": self.drop_index, "analyze": self.analyze, "vacuum": self.vacuum,
+              "declare": self.declare, "fetch": self.fetch, "close": self.close_cursor}.get(h)
         self.cbo, self.choice = False, None
-        if fn is None:
-            raise later({"declare": "cursors", "fetch": "cursors", "close": "cursors"}[h],
-                         {"declare": 27, "fetch": 27, "close": 27}[h])
+        if h == "declare" and not t.active:
+            raise ExecError("txn", "a cursor needs an open transaction: BEGIN first")
+        if t.cursors and h in ("insert", "update", "delete", "drop-table", "drop-index"):
+            self.srv.guard_cursor_tables(self.written_table(h, tree))
         if self.mv is not None and h in self.DDL + ("vacuum",):
             self.mv.gate("maint" if h in ("analyze", "vacuum") else "ddl")
         self.lock_statement(h, tree)
@@ -470,9 +493,11 @@ class Executor:
         if h in self.DDL:
             lm.acquire(s, lk.CATALOG, lk.X)
             self.take_writer()
-        elif h in ("select", "insert", "update", "delete"):
+        elif h in ("select", "insert", "update", "delete", "declare"):
             lm.acquire(s, lk.CATALOG, lk.IS)
-            if h == "select":
+            if h == "declare":
+                self.lock_select(tree[2])         # chapter 27: the locks of the SELECT, kept to the end of the transaction
+            elif h == "select":
                 self.lock_select(tree)
             elif h == "insert":
                 t = self.table(tree[1])
@@ -913,6 +938,10 @@ class Executor:
         items_txt = ", ".join(self.text(e) for e in items)
         orders_txt = ", ".join(self.text(e) + (" DESC" if d else "") for e, d in orders)
         plan = self.from_plan(rvs, sc, self.where_of(node))
+        if self.first_rows and srv.opt and orders and not aggregating and not distinct and len(rvs) == 1:
+            ordered = self.ordered_scan(plan, rvs[0], sc, orders)
+            if ordered is not None:
+                plan, orders = ordered, []
         est = plan.est                                  # chapter 19: rows the operators above return (None without statistics)
         if aggregating:
             keymap = {}
@@ -1017,6 +1046,87 @@ class Executor:
             _n, t, off = self.nsc.rvs[k]
             prod *= max(1, self.srv.stats.get(t).cols[t.cols[pos - off][0]].distinct)
         return min(rows, prod)
+
+    def ordered_scan(self, plan, rv, sc, orders):
+        """Chapter 27, first-rows planning of a cursor: if the ORDER BY is the ascending leading columns of a B+tree index and the
+        table is read by a sequential scan, read the table through the whole index instead; the rows then arrive in order and
+        no sort is needed. Returns the new plan, or None."""
+        _n, t, _on = rv
+        if any(d for _e, d in orders):
+            return None
+        cols = []
+        for e, _d in orders:
+            if e[0] != "col":
+                return None
+            try:
+                cols.append(t.cols[sc.resolve(e)][0])
+            except Exception:
+                return None
+        cand = [ix for ix in self.ims.of_table(t) if not ix.hash and list(ix.cols[:len(cols)]) == cols]
+        if not cand:
+            return None
+        ix = min(cand, key=lambda i: (len(i.cols), i.name))
+        filt = plan if plan.name == "Filter" and plan.kids and plan.kids[0].name == "SeqScan" else None
+        scan = filt.kids[0] if filt else plan
+        if scan.name != "SeqScan":
+            return None
+        acc = planner.Access(ix, None, None, [], False, [], False, 0, False)
+        ims = self.ims
+        new = Plan("IndexScan", "%s.%s" % (t.name, ix.name), [], lambda k: IndexScan(t, acc, ims), est=scan.est)
+        if filt:
+            filt.kids[0] = new
+            return filt
+        return new
+
+    # ---- cursors (chapter 27) ---------------------------------------------------------------
+    def written_table(self, h, tree):
+        if h == "drop-index":
+            ix = self.ims.get(unname(tree[1]))
+            return next((n for n in self.cat.names() if self.cat.get(n).id == ix.table_id), None)
+        return self.table(tree[1]).name
+
+    def declare(self, node):
+        sess = self.srv.txn
+        name = unname(node[1])
+        if name in sess.cursors:
+            raise ExecError("name", "cursor %s is already open" % name)
+        self.first_rows = True
+        try:
+            plan = self.plan_select(node[2])
+        finally:
+            self.first_rows = False
+        part = {p[0]: p for p in node[2][1:] if isinstance(p, tuple)}
+        tables = sorted({t.name for _n, t, _on in self.flatten(part["from"][1:])})
+        sess.cursors[name] = cursors.Cursor(name, plan, tables)
+        return [], "OK"
+
+    def cursor(self, raw):
+        c = self.srv.txn.cursors.get(unname(raw))
+        if c is None:
+            raise ExecError("name", "no open cursor named %s" % unname(raw)[:60])
+        return c
+
+    def fetch(self, node):
+        c = self.cursor(node[1])
+        n = 1 if node[2] is None else int(node[2])
+        try:
+            rows = c.fetch(n, self.srv)
+        except sortagg.AggError as e:                  # a runtime error ends the cursor (and not the transaction)
+            self.srv.txn.cursors.pop(c.name, None)
+            c.close()
+            raise type_err(str(e))
+        except BaseException:
+            self.srv.txn.cursors.pop(c.name, None)
+            c.close()
+            raise
+        self.srv.cursor_rows += len(rows)
+        return [self.fmt_row(r[1]) for r in rows], "OK %d rows" % len(rows)
+
+    def close_cursor(self, node):
+        c = self.cursor(node[1])
+        del self.srv.txn.cursors[c.name]
+        c.close()
+        return [], "OK"
 
     def select(self, node):
         plan = self.plan_select(node)

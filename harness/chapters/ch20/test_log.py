@@ -225,7 +225,7 @@ def test_stats_reset_zeroes_flushes_only(ctx):
     expect({k: after[k] for k in ("lsn", "flushed_lsn", "records", "bytes")} == {k: before[k] for k in ("lsn", "flushed_lsn", "records", "bytes")},
            ".stats reset does not touch the log", before, after)
     keys = [row.split("=")[0][2:] for row in db.send(".stats").rows]
-    later = ("lock_grants", "lock_waits", "deadlocks")     # chapter 25 adds its keys after flushes
+    later = ("lock_grants", "lock_waits", "deadlocks", "cursors_open", "cursor_rows", "pinned_frames")     # chapters 25 and 27 add their keys after flushes
     base = [k for k in keys if k not in later]
     expect(keys[:2] == ["disk_reads", "disk_writes"] and base[-1] == "flushes",
            ".stats lists flushes after the keys of earlier chapters", "... flushes", keys)

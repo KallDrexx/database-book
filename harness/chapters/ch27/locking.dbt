@@ -1,0 +1,115 @@
+# Chapter 27 (P.6.1, default mode): a cursor keeps the locks of its SELECT until the end of its transaction, not until CLOSE.
+# Writers wait behind a cursor that reads their table; a cursor waits behind an uncommitted writer. A point lookup holds only its row.
+> CREATE TABLE a (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> CREATE TABLE b (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO a VALUES (1, 0), (2, 0), (3, 0)
+OK 3
+> INSERT INTO b VALUES (1, 0)
+OK 1
+> BEGIN
+OK
+> DECLARE c CURSOR FOR SELECT id, v FROM a ORDER BY id
+OK
+> FETCH 1 FROM c
+| 1|0
+OK 1 rows
+@session 3
+# readers do not conflict with a cursor
+> SELECT COUNT(*) FROM a
+| 3
+OK 1 rows
+@session 2
+> UPDATE a SET v = 5 WHERE id = 3
+@expect-wait
+@session 1
+# the writer is still waiting: the cursor shows what it showed
+> FETCH 5 FROM c
+| 2|0
+| 3|0
+OK 2 rows
+> CLOSE c
+OK
+# CLOSE does not release a lock (strict two-phase locking): the writer waits for the end of the transaction
+@rowsort
+> .locks
+| 1 catalog IS granted
+| 1 table:a S granted
+| 2 catalog IS granted
+| 2 table:a IX waiting
+OK
+> COMMIT
+OK
+[s2] OK 1
+@session 2
+> SELECT v FROM a WHERE id = 3
+| 5
+OK 1 rows
+# a cursor waits for a writer that has not committed, and then sees what it committed
+> BEGIN
+OK
+> UPDATE b SET v = 7 WHERE id = 1
+OK 1
+@session 1
+> BEGIN
+OK
+> DECLARE d CURSOR FOR SELECT id, v FROM b ORDER BY id
+@expect-wait
+@session 2
+> COMMIT
+OK
+[s1] OK
+@session 1
+> FETCH 5 FROM d
+| 1|7
+OK 1 rows
+> COMMIT
+OK
+# a cursor over a point lookup holds the row, not the table
+> BEGIN
+OK
+> DECLARE p CURSOR FOR SELECT v FROM a WHERE id = 1
+OK
+@session 2
+> UPDATE a SET v = 1 WHERE id = 2
+OK 1
+> UPDATE a SET v = 1 WHERE id = 1
+@expect-wait
+@session 1
+> FETCH 2 FROM p
+| 0
+OK 1 rows
+> COMMIT
+OK
+[s2] OK 1
+# a deadlock closes the victim's cursors: session 1 reads a through a cursor, session 2 changes b and then wants a,
+# and session 1's request for b closes the cycle
+> BEGIN
+OK
+> DECLARE c CURSOR FOR SELECT id FROM a ORDER BY id
+OK
+> FETCH 1 FROM c
+| 1
+OK 1 rows
+@session 2
+> BEGIN
+OK
+> UPDATE b SET v = 8 WHERE id = 1
+OK 1
+> UPDATE a SET v = 9 WHERE id = 3
+@expect-wait
+@session 1
+> UPDATE b SET v = 9 WHERE id = 1
+@error deadlock
+[s2] OK 1
+> FETCH 1 FROM c
+@error name
+> .cursors
+OK
+@session 2
+> COMMIT
+OK
+> SELECT v FROM a WHERE id = 3
+| 9
+OK 1 rows

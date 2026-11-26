@@ -1,0 +1,123 @@
+# Chapter 27 (P.6.2): with --concurrency mvcc a cursor reads through its transaction's snapshot. Whatever the other sessions
+# commit, roll back or vacuum while it is open, it returns the rows its transaction saw when it began; nothing waits.
+@flags --concurrency mvcc
+> CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> CREATE INDEX t_v ON t (v)
+OK
+> INSERT INTO t VALUES (1, 10), (2, 20), (3, 30), (4, 40), (5, 50)
+OK 5
+> BEGIN
+OK
+# a row committed after BEGIN and before DECLARE is not in the snapshot
+@session 2
+> INSERT INTO t VALUES (6, 60)
+OK 1
+@session 1
+> DECLARE c CURSOR FOR SELECT id, v FROM t ORDER BY id
+OK
+> DECLARE s CURSOR FOR SELECT id FROM t
+OK
+> DECLARE r CURSOR FOR SELECT id, v FROM t WHERE v >= 20 ORDER BY v
+OK
+> FETCH 2 FROM c
+| 1|10
+| 2|20
+OK 2 rows
+> FETCH 1 FROM s
+| 1
+OK 1 rows
+> FETCH 1 FROM r
+| 2|20
+OK 1 rows
+@session 2
+# the other session changes everything: updates, a delete, an insert, a rolled-back transaction, a VACUUM
+> UPDATE t SET v = v + 1
+OK 6
+> DELETE FROM t WHERE id = 3
+OK 1
+> INSERT INTO t VALUES (7, 70)
+OK 1
+> BEGIN
+OK
+> UPDATE t SET v = 0 WHERE id = 5
+OK 1
+> ROLLBACK
+OK
+# versions the snapshot of session 1 still shows are not removed
+> VACUUM
+OK 0
+@session 1
+> FETCH 10 FROM c
+| 3|30
+| 4|40
+| 5|50
+OK 3 rows
+@rowsort
+> FETCH 10 FROM s
+| 2
+| 3
+| 4
+| 5
+OK 4 rows
+> FETCH 10 FROM r
+| 3|30
+| 4|40
+| 5|50
+OK 3 rows
+> SELECT COUNT(*) FROM t
+| 5
+OK 1 rows
+> .locks
+OK
+> COMMIT
+OK
+# a new transaction has a new snapshot
+> BEGIN
+OK
+> DECLARE c CURSOR FOR SELECT id, v FROM t ORDER BY id
+OK
+> FETCH 10 FROM c
+| 1|11
+| 2|21
+| 4|41
+| 5|51
+| 6|61
+| 7|70
+OK 6 rows
+@session 2
+# session 1 now reads the second generation of rows: this VACUUM removes what no snapshot needs, the six versions that the
+# UPDATE replaced and the version of row 3 that the DELETE ended, and none that session 1 reads
+> VACUUM
+OK 7
+@session 1
+> COMMIT
+OK
+@session 2
+> VACUUM
+OK 0
+# a transaction that is open while a cursor reads does not make the cursor see the uncommitted changes, even after they commit
+> BEGIN
+OK
+> UPDATE t SET v = 100 WHERE id = 1
+OK 1
+@session 1
+> BEGIN
+OK
+> DECLARE c CURSOR FOR SELECT id, v FROM t WHERE id <= 2 ORDER BY id
+OK
+> FETCH 1 FROM c
+| 1|11
+OK 1 rows
+@session 2
+> COMMIT
+OK
+@session 1
+> FETCH 1 FROM c
+| 2|21
+OK 1 rows
+> COMMIT
+OK
+> SELECT v FROM t WHERE id = 1
+| 100
+OK 1 rows

@@ -1,0 +1,201 @@
+# Chapter 27 (P.7): the plan of a cursor is made for its first rows. An ORDER BY on the leading ascending columns of a B+tree
+# index, over a table that would be read by a sequential scan, is answered by reading the table through the index: no Sort.
+# `.cursor plan` shows the plan of the SELECT; EXPLAIN of the same SELECT is unchanged by this chapter.
+> CREATE TABLE t (id INTEGER PRIMARY KEY, a INTEGER, b INTEGER, c TEXT)
+OK
+> CREATE INDEX t_ab ON t (a, b)
+OK
+> CREATE INDEX t_c ON t (c) USING HASH
+OK
+> INSERT INTO t VALUES (1, 2, 5, 'x'), (2, 1, 9, 'y'), (3, NULL, 4, 'z'), (4, 2, 3, 'x'), (5, 1, 1, 'y'), (6, 3, NULL, 'z')
+OK 6
+> BEGIN
+OK
+# the primary key index
+> DECLARE c1 CURSOR FOR SELECT id, a FROM t ORDER BY id
+OK
+> .cursor plan c1
+| Project(id, a)
+|   IndexScan(t.t_pk)
+OK
+> FETCH 6 FROM c1
+| 1|2
+| 2|1
+| 3|\N
+| 4|2
+| 5|1
+| 6|3
+OK 6 rows
+# the same SELECT outside a cursor still sorts
+> EXPLAIN SELECT id, a FROM t ORDER BY id
+| Sort(id)
+|   Project(id, a)
+|     SeqScan(t)
+OK
+# a composite index serves its leading columns, NULLs first
+> DECLARE c2 CURSOR FOR SELECT a, b FROM t ORDER BY a
+OK
+> .cursor plan c2
+| Project(a, b)
+|   IndexScan(t.t_ab)
+OK
+> FETCH 2 FROM c2
+| \N|4
+| 1|1
+OK 2 rows
+> FETCH 4 FROM c2
+| 1|9
+| 2|3
+| 2|5
+| 3|\N
+OK 4 rows
+> DECLARE c3 CURSOR FOR SELECT a, b FROM t ORDER BY a, b
+OK
+> .cursor plan c3
+| Project(a, b)
+|   IndexScan(t.t_ab)
+OK
+> FETCH 6 FROM c3
+| \N|4
+| 1|1
+| 1|9
+| 2|3
+| 2|5
+| 3|\N
+OK 6 rows
+# a WHERE that no index answers is a Filter over the ordered scan
+> DECLARE c4 CURSOR FOR SELECT id FROM t WHERE c <> 'x' ORDER BY id
+OK
+> .cursor plan c4
+| Project(id)
+|   Filter(c <> 'x')
+|     IndexScan(t.t_pk)
+OK
+> FETCH 10 FROM c4
+| 2
+| 3
+| 5
+| 6
+OK 4 rows
+# LIMIT is applied above the ordered scan and needs no TopN
+> DECLARE c5 CURSOR FOR SELECT id FROM t ORDER BY id LIMIT 2
+OK
+> .cursor plan c5
+| Limit(2)
+|   Project(id)
+|     IndexScan(t.t_pk)
+OK
+> FETCH 5 FROM c5
+| 1
+| 2
+OK 2 rows
+# what the rule does not cover keeps its Sort: DESC, a column that is not an index prefix, a hash index, a second sort key past the index
+> DECLARE s1 CURSOR FOR SELECT id FROM t ORDER BY id DESC
+OK
+> .cursor plan s1
+| Sort(id DESC)
+|   Project(id)
+|     SeqScan(t)
+OK
+> DECLARE s2 CURSOR FOR SELECT b FROM t ORDER BY b
+OK
+> .cursor plan s2
+| Sort(b)
+|   Project(b)
+|     SeqScan(t)
+OK
+> DECLARE s3 CURSOR FOR SELECT c FROM t ORDER BY c
+OK
+> .cursor plan s3
+| Sort(c)
+|   Project(c)
+|     SeqScan(t)
+OK
+> DECLARE s4 CURSOR FOR SELECT a FROM t ORDER BY a, c
+OK
+> .cursor plan s4
+| Sort(a, c)
+|   Project(a)
+|     SeqScan(t)
+OK
+> FETCH 6 FROM s2
+| \N
+| 1
+| 3
+| 4
+| 5
+| 9
+OK 6 rows
+# a WHERE that an index answers keeps that index (the rows are not in the order of another one) and sorts
+> DECLARE s5 CURSOR FOR SELECT id FROM t WHERE a = 1 ORDER BY id
+OK
+> .cursor plan s5
+| Sort(id)
+|   Project(id)
+|     IndexScan(t.t_ab) [a = 1]
+OK
+> FETCH 5 FROM s5
+| 2
+| 5
+OK 2 rows
+> .cursor plan nosuch
+@error name
+# the rule is one of the optimizer's rewrites: without them the cursor sorts
+> COMMIT
+OK
+> .set opt off
+OK
+> BEGIN
+OK
+> DECLARE c6 CURSOR FOR SELECT id FROM t ORDER BY id
+OK
+> .cursor plan c6
+| Sort(id)
+|   Project(id)
+|     SeqScan(t)
+OK
+> FETCH 2 FROM c6
+| 1
+| 2
+OK 2 rows
+> COMMIT
+OK
+# several qualifying indexes: the fewest columns, then the smallest name
+> .set opt on
+OK
+> CREATE TABLE v (id INTEGER PRIMARY KEY, x INTEGER)
+OK
+> CREATE INDEX v_xy ON v (x, id)
+OK
+> CREATE INDEX v_x2 ON v (x)
+OK
+> CREATE INDEX v_x1 ON v (x)
+OK
+> INSERT INTO v VALUES (1, 3), (2, 1), (3, 2)
+OK 3
+> BEGIN
+OK
+> DECLARE q CURSOR FOR SELECT id, x FROM v ORDER BY x
+OK
+> .cursor plan q
+| Project(id, x)
+|   IndexScan(v.v_x1)
+OK
+> DECLARE w CURSOR FOR SELECT id FROM v ORDER BY x, id
+OK
+> .cursor plan w
+| Project(id)
+|   IndexScan(v.v_xy)
+OK
+> FETCH 5 FROM q
+| 2|1
+| 3|2
+| 1|3
+OK 3 rows
+# .cursor plan takes exactly one name
+> .cursor plan
+@error syntax
+> .cursor plan q extra
+@error syntax
+> COMMIT
+OK

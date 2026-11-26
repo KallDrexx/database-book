@@ -1,0 +1,125 @@
+# Chapter 27 (P.2 to P.5): DECLARE, FETCH and CLOSE. A cursor delivers the rows of its SELECT in slices; the slices together are
+# the whole result; the cursor stays open after the last row and is gone after CLOSE.
+> CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT, score INTEGER)
+OK
+> INSERT INTO t VALUES (1, 'ann', 30), (2, 'bob', NULL), (3, 'cy', 20), (4, 'dee', 20), (5, 'eve', 50), (6, 'fay', 10)
+OK 6
+# a cursor needs a transaction
+> DECLARE c CURSOR FOR SELECT id, name FROM t ORDER BY id
+@error txn
+> BEGIN
+OK
+> DECLARE c CURSOR FOR SELECT id, name FROM t ORDER BY id
+OK
+> FETCH 2 FROM c
+| 1|ann
+| 2|bob
+OK 2 rows
+# the default is one row
+> FETCH FROM c
+| 3|cy
+OK 1 rows
+> FETCH 0 FROM c
+OK 0 rows
+> FETCH 2 FROM c
+| 4|dee
+| 5|eve
+OK 2 rows
+# fewer rows than asked for: the end was reached
+> FETCH 10 FROM c
+| 6|fay
+OK 1 rows
+> FETCH 10 FROM c
+OK 0 rows
+> FETCH FROM c
+OK 0 rows
+# the cursor is still there after its last row
+> .cursors
+| c|6|true
+OK
+> CLOSE c
+OK
+> .cursors
+OK
+> FETCH FROM c
+@error name
+> CLOSE c
+@error name
+> FETCH 3 FROM nosuch
+@error name
+> CLOSE nosuch
+@error name
+# names are identifiers: case is folded, and a name may be used again after CLOSE
+> DECLARE Cur CURSOR FOR SELECT id FROM t WHERE score = 20 ORDER BY id
+OK
+> fetch 5 from CUR
+| 3
+| 4
+OK 2 rows
+> DECLARE cur CURSOR FOR SELECT id FROM t
+@error name
+> CLOSE cur
+OK
+> DECLARE cur CURSOR FOR SELECT id FROM t WHERE id = 6
+OK
+> FETCH 5 FROM cur
+| 6
+OK 1 rows
+> CLOSE cur
+OK
+# one FETCH takes as many rows as there are
+> DECLARE c CURSOR FOR SELECT id FROM t ORDER BY id DESC
+OK
+> FETCH 1000000 FROM c
+| 6
+| 5
+| 4
+| 3
+| 2
+| 1
+OK 6 rows
+> CLOSE c
+OK
+# an empty result
+> DECLARE e CURSOR FOR SELECT id FROM t WHERE id > 100
+OK
+> FETCH 3 FROM e
+OK 0 rows
+> .cursors
+| e|0|true
+OK
+> CLOSE e
+OK
+# a statement that cannot be declared creates no cursor
+> DECLARE x CURSOR FOR SELECT id FROM nosuch
+@error name
+> DECLARE x CURSOR FOR SELECT nosuch FROM t
+@error name
+> DECLARE x CURSOR FOR SELECT name + 1 FROM t
+@error type
+> DECLARE x CURSOR FOR SELECT id FROM t WHERE score
+@error type
+> DECLARE x CURSOR FOR SELECT id, SUM(name) FROM t GROUP BY id
+@error type
+> DECLARE x CURSOR FOR
+@error syntax
+> DECLARE x CURSOR FOR INSERT INTO t VALUES (7, 'gus', 1)
+@error syntax
+> DECLARE x SELECT id FROM t
+@error syntax
+> FETCH -1 FROM x
+@error syntax
+> FETCH ten FROM x
+@error syntax
+> FETCH FROM
+@error syntax
+> CLOSE
+@error syntax
+> .cursors
+OK
+# the transaction is still open and unharmed by all of these errors
+> SELECT COUNT(*) FROM t
+| 6
+OK 1 rows
+> COMMIT
+OK

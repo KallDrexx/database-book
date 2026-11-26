@@ -1,0 +1,101 @@
+# Chapter 27 (P.3): every kind of SELECT can be a cursor: filters, joins, grouping, sorting, DISTINCT, LIMIT and OFFSET. The slices
+# of a cursor are the rows of the SELECT, in the SELECT's order when it has an ORDER BY.
+> CREATE TABLE emp (id INTEGER PRIMARY KEY, name TEXT, dept INTEGER, pay INTEGER)
+OK
+> CREATE TABLE dept (id INTEGER PRIMARY KEY, title TEXT)
+OK
+> INSERT INTO dept VALUES (1, 'ops'), (2, 'dev'), (3, 'art')
+OK 3
+> INSERT INTO emp VALUES (1, 'ann', 2, 90), (2, 'bob', 1, 50), (3, 'cy', 2, 70), (4, 'dee', 1, 60), (5, 'eve', 2, 80), (6, 'fay', 3, NULL), (7, 'gus', 9, 10)
+OK 7
+> BEGIN
+OK
+# a join, streamed in slices of two
+> DECLARE j CURSOR FOR SELECT emp.name, dept.title FROM emp JOIN dept ON emp.dept = dept.id ORDER BY emp.id
+OK
+> FETCH 2 FROM j
+| ann|dev
+| bob|ops
+OK 2 rows
+> FETCH 2 FROM j
+| cy|dev
+| dee|ops
+OK 2 rows
+> FETCH 5 FROM j
+| eve|dev
+| fay|art
+OK 2 rows
+# aggregation and grouping
+> DECLARE g CURSOR FOR SELECT dept, COUNT(*), SUM(pay) FROM emp GROUP BY dept HAVING COUNT(*) > 1 ORDER BY dept
+OK
+> FETCH 1 FROM g
+| 1|2|110
+OK 1 rows
+> FETCH 1 FROM g
+| 2|3|240
+OK 1 rows
+> FETCH 1 FROM g
+OK 0 rows
+# a global aggregate is one row
+> DECLARE a CURSOR FOR SELECT COUNT(*), MAX(pay) FROM emp
+OK
+> FETCH 5 FROM a
+| 7|90
+OK 1 rows
+# ORDER BY a column with NULLs (first when ascending), and ties
+> DECLARE o CURSOR FOR SELECT id, pay FROM emp ORDER BY pay DESC, id
+OK
+> FETCH 3 FROM o
+| 1|90
+| 5|80
+| 3|70
+OK 3 rows
+> FETCH 10 FROM o
+| 4|60
+| 2|50
+| 7|10
+| 6|\N
+OK 4 rows
+# DISTINCT, LIMIT and OFFSET
+> DECLARE d CURSOR FOR SELECT DISTINCT dept FROM emp ORDER BY dept
+OK
+> FETCH 2 FROM d
+| 1
+| 2
+OK 2 rows
+> FETCH 9 FROM d
+| 3
+| 9
+OK 2 rows
+> DECLARE l CURSOR FOR SELECT id FROM emp ORDER BY id LIMIT 3 OFFSET 2
+OK
+> FETCH 2 FROM l
+| 3
+| 4
+OK 2 rows
+> FETCH 2 FROM l
+| 5
+OK 1 rows
+# expressions, aliases, constants
+> DECLARE x CURSOR FOR SELECT id * 2 AS dbl, 'k' FROM emp WHERE id <= 2 ORDER BY dbl
+OK
+> FETCH 5 FROM x
+| 2|k
+| 4|k
+OK 2 rows
+# several cursors at once are independent
+> .cursors
+| a|1|true
+| d|4|true
+| g|2|true
+| j|6|true
+| l|3|true
+| o|7|true
+| x|2|true
+OK
+> FETCH 1 FROM j
+OK 0 rows
+> COMMIT
+OK
+> .cursors
+OK

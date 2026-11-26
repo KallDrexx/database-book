@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" role="img" aria-labelledby="t d">
+<title id="t">A cursor is a suspended iterator tree</title>
+<desc id="d">A session holds a cursor object with a name, its plan and the counters fetched and exhausted. Under it is the operator tree Project, Filter, SeqScan. FETCH 3 pulls three rows up through the tree by calling next three times and then stops. The only state the tree keeps between commands is the position of the scan, a copy of the rows of one page, with no pinned frame.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="428.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">A FETCH drives the tree for n rows and stops; the tree keeps its position, not a pin</text>
+<rect x="24" y="52" width="270" height="150" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="40" y="76" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">session 1, transaction open</text>
+<rect x="40" y="90" width="238" height="100" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+<text x="52" y="112" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">cursor c</text>
+<text x="52" y="134" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">plan: Project, Filter, SeqScan</text>
+<text x="52" y="154" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">fetched = 10    exhausted = false</text>
+<text x="52" y="174" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">tables read: {t}</text>
+<rect x="24" y="230" width="270" height="72" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+<text x="40" y="256" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">FETCH 3 FROM c</text>
+<text x="40" y="278" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">asks the tree for 3 rows, then stops</text>
+<line x1="159" y1="230" x2="159" y2="204" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="420" y="52" width="220" height="56" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+<text x="530" y="84.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">Project(id, name)</text>
+<text x="656" y="86" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">computes the select list</text>
+<rect x="420" y="156" width="220" height="56" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+<text x="530" y="188.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">Filter(score &gt; 10)</text>
+<text x="656" y="190" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">drops rows that fail</text>
+<line x1="530" y1="156" x2="530" y2="108" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="420" y="260" width="220" height="56" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+<text x="530" y="292.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" fill="#1F2933">SeqScan(t)</text>
+<text x="656" y="294" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">yields rows page by page</text>
+<line x1="530" y1="260" x2="530" y2="212" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="294" y1="140" x2="410" y2="80" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="330" y="98" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" stroke="#FAFAF7" stroke-width="5" paint-order="stroke" fill="#1F2933">3 x next()</text>
+<rect x="400" y="344" width="460" height="60" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="414" y="368" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">kept between commands: the rows of page 41 (a copy)</text>
+<text x="414" y="388" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">and the next slot, 8. No frame, no lock on the page.</text>
+<line x1="530" y1="316" x2="530" y2="342" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="24" y="340" width="270" height="64" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="40" y="366" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">buffer pool: no frame pinned</text>
+<text x="40" y="386" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#52606D">pinned_frames = 0 between commands</text>
+</svg>

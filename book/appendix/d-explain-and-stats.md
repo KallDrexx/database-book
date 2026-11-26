@@ -21,6 +21,9 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 | `lock_grants` | ch 25 | locks first taken or upgraded by any session, immediately or after a wait (a lock already held in a sufficient mode counts nothing); printed after `flushes`; zeroed by `.stats reset` |
 | `lock_waits` | ch 25 | lock requests that had to wait; printed after `lock_grants`; zeroed by `.stats reset` |
 | `deadlocks` | ch 25 | deadlock victims chosen; printed after `lock_waits`; zeroed by `.stats reset` |
+| `cursors_open` | ch 27 | open cursors of all sessions (a gauge); printed after `deadlocks`; not zeroed by `.stats reset` |
+| `cursor_rows` | ch 27 | rows returned by `FETCH` (`FETCH 0` and failed `FETCH`es add nothing); printed after `cursors_open`; zeroed by `.stats reset` |
+| `pinned_frames` | ch 27 | buffer-pool frames with a pin count above 0 right now (a gauge); printed after `cursor_rows`; not zeroed; 0 after every command unless `.pool pin` left a pin |
 
 (Later chapters complete this table; the above are the keys named in AGENTS.md.)
 
@@ -470,3 +473,9 @@ With `--concurrency mvcc`, `.stats table <t>` (chapter 19) prints two more rows 
 `VACUUM` and `VACUUM <table>` answer `OK <n>` where `n` is the number of versions removed (each with its index entries): those whose deleter ended before the snapshot of every open transaction and of the `VACUUM` itself. An unknown table is `ERR name`; inside a transaction `ERR txn` (mvcc). In the default mode `n` is always 0. After a `VACUUM` with no other transaction open, `dead_versions` is 0 and every index holds exactly `live_versions` entries. `.stats`, `.index stats` and `.page count` show the effect on I/O and space: a table without `VACUUM` has `(R + 1)` versions per row after `R` rounds of updating all rows, and a cold scan reads about `(R + 1)` times as many pages; with `VACUUM` after each round the page count settles. Chapter 26 gives the exact rules.
 
 `.txn status` in mvcc mode: `txid` and `first_lsn` are the transaction's id (0 until its first row change), `records` is the length of its undo list (one per version created and one per deleter mark set).
+
+## Cursors: `.cursors`, `.cursor plan` and the plan of a cursor (ch 27)
+
+`.cursors` lists the open cursors of the current session, sorted by name, one row each: `| <name>|<fetched>|<exhausted>` (`fetched`: rows returned so far; `exhausted`: `true` once a `FETCH` returned fewer rows than asked for), then `OK`; a bare `OK` if there are none. `.cursor plan <name>` prints the plan of the cursor's `SELECT` in the `EXPLAIN` format above, then `OK` (`ERR name` for an unknown cursor, `ERR syntax` for a missing name or extra arguments). No new operator name: a cursor with an `ORDER BY` that the leading ascending columns of a B+tree index deliver, over a table the optimizer would scan sequentially, shows `IndexScan(<table>.<index>)` with no condition note and no `Sort`, `TopN` or `SeqScan` (chapter 27, P.7); `EXPLAIN` of the same `SELECT` is unchanged.
+
+Counting rules for cursors (cold pool, catalog warm; `r` rows per heap page, `P` pages, `h` index height, `c` leaf capacity): `DECLARE` and `CLOSE` read no row page; the first `FETCH 10` of a 100,000-row table scan reads at most `ceil(10 / r) + 6` pages; `FETCH k` on a streaming plan at most `ceil(k / r) + 4`; the table through `F` `FETCH`es at most as many pages as one `SELECT` of it plus `F`; each `FETCH k` of an ordered index cursor at most `h + 1 + ceil(k / floor(c/2)) + k`; a cursor that sorts does its reading and its `temp_pages_written` in the first `FETCH`, and later `FETCH`es read no table page and write no temp page. Cursor commands write no log record and no page.

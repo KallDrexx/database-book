@@ -24,6 +24,8 @@ Chapter 21: crash recovery (recovery.py): page prefix with page-LSN and checksum
 Chapter 22: log shipping (replication.py): --listen, --replicate-from, .replication status|stats, base snapshots.
 Chapter 23: ERR readonly on secondaries, --sync-commit, .promote, timelines (timeline.py), ERR replication: diverged.
 Chapter 24: BEGIN/COMMIT/ROLLBACK (txn.py), run-time undo of failed commands and of rollbacks, .txn status, .fail.
+Chapter 25: sessions and locks (locks.py). Chapter 26: MVCC (mvcc.py), VACUUM.
+Chapter 27: cursors (cursors.py): DECLARE/FETCH/CLOSE, .cursors, .cursor plan, cursor counters in .stats.
 """
 import argparse
 import os
@@ -57,6 +59,7 @@ import timeline as tlmod  # noqa: E402
 import txn as txnmod  # noqa: E402
 import locks as lockmod  # noqa: E402
 import mvcc as mvccmod  # noqa: E402
+import cursors as cursormod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -99,6 +102,7 @@ class Server:
         self.tag = ""           # "[sN] " while a statement that waited is being completed
         self.flush_wanted = False   # a COMMIT or ABORT was logged by a command and must reach the disk before the reply
         self.cmd_failed = False
+        self.cursor_rows = 0    # chapter 27: rows returned by FETCH
 
     def emit(self, *lines):
         if lines and lines[-1].startswith("ERR"):
@@ -239,6 +243,24 @@ class Server:
             return self.emit("ERR readonly: this process is a secondary")
         if name == ".session":
             return self.cmd_session(rest.strip())
+        if name == ".cursors":
+            if sep:
+                return self.syntax(".cursors takes no arguments")
+            cs = self.txn.cursors
+            return self.emit(*["| %s|%d|%s" % (n, cs[n].fetched, "true" if cs[n].exhausted else "false") for n in sorted(cs)], "OK")
+        if name == ".cursor":
+            toks = rest.split()
+            if len(toks) != 2 or toks[0] != "plan":
+                return self.syntax("usage: .cursor plan <name>")
+            c = self.txn.cursors.get(toks[1].lower())
+            if c is None:
+                return self.emit("ERR name: no open cursor named %s" % toks[1][:60])
+            return self.emit(*["| " + escape(l) for l in c.plan.lines()], "OK")
+        if self.txn.cursors and name in (".insert", ".update", ".delete", ".table", ".index"):
+            try:
+                self.guard_cursor_tables(self.dot_written_table(name, rest.split()))
+            except executor.ExecError as e:
+                return self.emit("ERR %s: %s" % (e.category, e.message))
         if name == ".locks":
             if sep:
                 return self.syntax(".locks takes no arguments")
@@ -423,6 +445,26 @@ class Server:
             return self.emit("ERR %s: %s" % (e.category, e.message.replace("\n", " ")))
         self.emit(*rows, status)
 
+    def dot_written_table(self, name, toks):
+        """Chapter 27: the table a row command or a drop changes (None if it changes none, or names nothing)."""
+        try:
+            if name in (".insert", ".update", ".delete"):
+                return self.catalog.get(toks[0]).name
+            if name == ".table" and toks[:1] == ["drop"]:
+                return self.catalog.get(toks[1]).name
+            if name == ".index" and toks[:1] == ["drop"]:
+                tid = self.indexes.get(toks[1]).table_id
+                return next(n for n in self.catalog.names() if self.catalog.get(n).id == tid)
+        except Exception:
+            pass
+        return None
+
+    def guard_cursor_tables(self, table):
+        """Chapter 27: a session may not change, or drop, a table that one of its own open cursors reads."""
+        for c in self.txn.cursors.values():
+            if table is not None and table in c.tables:
+                raise executor.ExecError("txn", "table %s is read by the open cursor %s" % (table, c.name))
+
     def cmd_session(self, rest):
         """Chapter 25: `.session <n>` makes session n (created on first use) the current one."""
         if not rest.isdigit() or int(rest) < 1:
@@ -579,6 +621,7 @@ class Server:
             self.pool.stats_reset()
             self.lm.reset_stats()
             self.indexes.heap_reads = 0
+            self.cursor_rows = 0
             self.temp.reset()
             self.wal.flushes = 0
             return [], "OK"
@@ -594,7 +637,10 @@ class Server:
                  "| temp_pages_written=%d" % self.temp.pages_written,
                  "| flushes=%d" % self.wal.flushes,
                  "| lock_grants=%d" % self.lm.grants, "| lock_waits=%d" % self.lm.waits,
-                 "| deadlocks=%d" % self.lm.deadlocks], "OK")
+                 "| deadlocks=%d" % self.lm.deadlocks,
+                 "| cursors_open=%d" % sum(len(x.cursors) for x in self.sessions.values()),
+                 "| cursor_rows=%d" % self.cursor_rows,
+                 "| pinned_frames=%d" % sum(1 for f in p.slots if f is not None and f.pins)], "OK")
 
     def stats_table(self, args):
         """Chapter 19: the statistics ANALYZE stored for a table, one key=value per row line."""

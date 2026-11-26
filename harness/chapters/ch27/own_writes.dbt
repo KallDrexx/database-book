@@ -1,0 +1,90 @@
+# Chapter 27 (P.6): a session may not change a table that one of its own open cursors reads (the cursor would see its own
+# transaction's changes move under it). Other tables are free, and so is everything after CLOSE.
+> CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> CREATE TABLE u (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> CREATE TABLE w (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> CREATE INDEX t_v ON t (v)
+OK
+> INSERT INTO t VALUES (1, 10), (2, 20), (3, 30)
+OK 3
+> INSERT INTO u VALUES (1, 1)
+OK 1
+> INSERT INTO w VALUES (1, 1)
+OK 1
+> BEGIN
+OK
+> DECLARE c CURSOR FOR SELECT t.id, u.v FROM t JOIN u ON t.id = u.id ORDER BY t.id
+OK
+> FETCH 1 FROM c
+| 1|1
+OK 1 rows
+# every table the cursor reads is protected
+> INSERT INTO t VALUES (4, 40)
+@error txn
+> UPDATE t SET v = v + 1
+@error txn
+> DELETE FROM t WHERE id = 1
+@error txn
+> UPDATE u SET v = 5
+@error txn
+> DELETE FROM u
+@error txn
+> INSERT INTO u VALUES (2, 2)
+@error txn
+> DROP TABLE t
+@error txn
+> DROP INDEX t_v
+@error txn
+> .insert t 5 50
+@error txn
+> .update t 1:0 1 11
+@error txn
+> .delete t 1:0
+@error txn
+> .table drop u
+@error txn
+> .index drop t_v
+@error txn
+# a table the cursor does not read is free to change
+> INSERT INTO w VALUES (2, 2)
+OK 1
+> UPDATE w SET v = 7 WHERE id = 1
+OK 1
+# and the refused statements changed nothing
+> FETCH 5 FROM c
+OK 0 rows
+> SELECT COUNT(*) FROM t
+| 3
+OK 1 rows
+> SELECT COUNT(*) FROM u
+| 1
+OK 1 rows
+# CLOSE lifts the ban
+> CLOSE c
+OK
+> INSERT INTO t VALUES (4, 40)
+OK 1
+> UPDATE u SET v = 5
+OK 1
+# a cursor opened now sees the transaction's own earlier changes (they came before the DECLARE)
+> DECLARE d CURSOR FOR SELECT id FROM t ORDER BY id
+OK
+> FETCH 10 FROM d
+| 1
+| 2
+| 3
+| 4
+OK 4 rows
+> UPDATE t SET v = 0
+@error txn
+> COMMIT
+OK
+# the transaction's end lifts it too
+> UPDATE t SET v = 0
+OK 4
+> SELECT COUNT(*) FROM t WHERE v = 0
+| 4
+OK 1 rows

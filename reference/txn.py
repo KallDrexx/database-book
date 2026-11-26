@@ -54,6 +54,7 @@ class Txn:
         self.snap = None         # chapter 26: the snapshot (taken at BEGIN, or at the start of an autocommit statement)
         self.undo = []           # chapter 26: the transaction's row changes, for rollback and for a failed statement
         self.undo_mark = 0
+        self.cursors = {}        # chapter 27: this session's open cursors (they end with the transaction)
 
     def owns(self):
         """True unless another session holds the writer lock: then the log is not this session's to commit or undo."""
@@ -133,7 +134,13 @@ class Txn:
             self.srv.flush_wanted = True
         self._end()
 
+    def close_cursors(self):
+        cs, self.cursors = self.cursors, {}
+        for c in cs.values():
+            c.close()
+
     def _end(self):
+        self.close_cursors()
         self.active = False
         self.txid = 0
         self.began = False
