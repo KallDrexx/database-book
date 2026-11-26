@@ -74,13 +74,11 @@ OK
 @error syntax
 > .stats reset
 OK
-> .stats
-| disk_reads=0
-| disk_writes=0
-| pool_hits=0
-| pool_misses=0
-| evictions=0
-| dirty_writes=0
-| heap_reads=0
-| temp_pages_written=0
-OK
+@stats disk_reads == 0
+@stats disk_writes == 0
+@stats pool_hits == 0
+@stats pool_misses == 0
+@stats evictions == 0
+@stats dirty_writes == 0
+@stats heap_reads == 0
+@stats temp_pages_written == 0

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 280" role="img" aria-labelledby="t d">
+<title id="t">A log record on disk</title>
+<desc id="d">Byte layout of one record: an 8-byte frame (length and CRC-32), then a body of LSN, type and payload. A PAGE record's payload names the page and lists runs; each run has an offset, the new bytes and the old bytes.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="838.5" height="278.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#1F2933">Record = frame + body; a PAGE payload lists byte runs</text>
+<text x="24" y="46" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">whole record (the CRC covers the body: lsn, type and payload)</text>
+<rect x="24" y="54" width="110" height="40" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="79" y="78.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">len u32</text>
+<rect x="134" y="54" width="110" height="40" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="189" y="78.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">crc u32</text>
+<rect x="244" y="54" width="170" height="40" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
+<text x="329" y="78.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">lsn u64</text>
+<rect x="414" y="54" width="80" height="40" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="454" y="78.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">type u8</text>
+<rect x="494" y="54" width="330" height="40" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
+<text x="659" y="78.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">payload (type-specific)</text>
+<text x="24" y="120" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">PAGE payload (type 1)</text>
+<rect x="24" y="128" width="110" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="79" y="152.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">page u32</text>
+<rect x="134" y="128" width="100" height="40" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="184" y="152.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">nruns u16</text>
+<rect x="234" y="128" width="200" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="334" y="152.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">run 1</text>
+<rect x="434" y="128" width="200" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="534" y="152.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">run 2</text>
+<rect x="634" y="128" width="80" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="674" y="152.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">...</text>
+<text x="24" y="194" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">one run</text>
+<rect x="24" y="202" width="110" height="40" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="79" y="226.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">off u32</text>
+<rect x="134" y="202" width="130" height="40" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="199" y="226.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">n_after u32</text>
+<rect x="264" y="202" width="130" height="40" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="329" y="226.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">n_before u32</text>
+<rect x="394" y="202" width="200" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="494" y="226.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">after bytes</text>
+<rect x="594" y="202" width="200" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="694" y="226.5" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1F2933">before bytes</text>
+<text x="24" y="266" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">ALLOC (2): page, page count, free-list head. FREE (3): page, previous head. COMMIT (4): no payload.</text>
+</svg>

@@ -42,7 +42,9 @@ class Context:
 
     @property
     def data_dir(self):
-        return self.tmpdir("data")
+        """A fresh, empty data directory for every database a test starts (with a log, a killed database's files are not lost)."""
+        self._n += 1
+        return self.tmpdir("data%d" % self._n)
 
     def new_db(self, flags=(), data_dir=None, start=True):
         db = DB(self.cmd, data_dir or self.data_dir, flags, self.timeout)

@@ -35,6 +35,8 @@ class DiskManager:
         os.makedirs(data_dir, exist_ok=True)
         self.path = os.path.join(data_dir, "db.byo")
         self.reads = self.writes = 0
+        self.wal = None          # chapter 20: set once recovery has run
+        self.fsync = True
         if page_size is not None and not valid_page_size(page_size):
             raise StartupError("--page-size must be a power of two from 1024 to 65536")
         existed = os.path.exists(self.path) and os.path.getsize(self.path) > 0
@@ -116,24 +118,32 @@ class DiskManager:
         """Write bytes of page 0 beyond the 20-byte header (the heap's root pointer, chapter 5)."""
         if off < HEADER.size:
             raise io_err("the file header is not writable")
+        if self.wal is not None:
+            self.wal.log_page(0, [(off, bytes(data), b"")])
+            self.wal.flush()
         self._pwrite(0, off, data)
 
     def alloc(self):
         if self.free_head:
             pid = self.free_head
             nxt = struct.unpack("<I", self._pread(pid, 0, 4))[0]
-            self._pwrite(pid, 0, bytes(self.page_size))      # a new page is all zeros
-            self.free_head = nxt
+            count, head = self.count, nxt
         else:
-            pid = self.count
-            self._pwrite(pid, 0, bytes(self.page_size))      # physically extend the file
-            self.count += 1
+            pid, count, head = self.count, self.count + 1, self.free_head
+        if self.wal is not None:                              # write ahead: log, flush, then touch the file
+            self.wal.log_alloc(pid, count, head)
+            self.wal.flush()
+        self._pwrite(pid, 0, bytes(self.page_size))           # a new page is all zeros (extends the file)
+        self.count, self.free_head = count, head
         self._write_header()
         return pid
 
     def free(self, pid):
         if pid == 0 or pid >= self.count:
             raise io_err("page %d cannot be freed" % pid)
+        if self.wal is not None:
+            self.wal.log_free(pid, self.free_head)
+            self.wal.flush()
         self._pwrite(pid, 0, struct.pack("<I", self.free_head))
         self.free_head = pid
         self._write_header()
@@ -141,6 +151,10 @@ class DiskManager:
     def stats_reset(self):
         self.reads = self.writes = 0
 
+    def sync(self):
+        if self.fsync:
+            os.fsync(self.fd)
+
     def close(self):
-        os.fsync(self.fd)
+        self.sync()
         os.close(self.fd)

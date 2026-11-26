@@ -369,7 +369,7 @@ The reader supplies a launch command, such as `./target/release/byodb` or `pytho
       [--crash-after-page-writes N] [--crash-after-wal-flushes N] [--torn-write-at N]
 ```
 
-The database must accept and may ignore flags belonging to chapters it hasn't reached. An empty or missing `DIR` means "create a new database." Startup is complete when the database answers the first `.ping`. A start that cannot proceed (invalid flag value, `--page-size` that disagrees with an existing file, corrupt header) writes to stderr, prints nothing on stdout, and exits non-zero.
+The database must accept and may ignore flags belonging to chapters it hasn't reached. From ch 20 the harness adds `--fsync off` to every launch that does not name `--fsync` (a `kill -9` cannot lose data the OS already holds, and thousands of fsyncs would make the suite slow). An empty or missing `DIR` means "create a new database." Startup is complete when the database answers the first `.ping`. A start that cannot proceed (invalid flag value, `--page-size` that disagrees with an existing file, corrupt header) writes to stderr, prints nothing on stdout, and exits non-zero.
 
 ### 4.2 Request/response framing
 
@@ -406,7 +406,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 17 | `.set join nested\|block\|index\|hash\|auto` (answers `OK`; any other form is `ERR syntax`; lasts until the process exits, a new process starts in `auto`); `SELECT` runs multi-table `FROM` lists (`JOIN ... ON`, commas) as left-deep joins; no new flag or `.stats` key |
 | 18 | `.set opt on\|off` (answers `OK`; any other form is `ERR syntax`; lasts until the process exits, a new process starts `on`); SQL `EXPLAIN <select>` answers one row line per operator (`<indent><Name>(<detail>)`, two spaces per level), then `OK`; no new flag or `.stats` key |
 | 19 | SQL `ANALYZE [<t>]` (answers `OK`); `.stats table <t>` (one `key=value` row line each: `analyzed`, then `rows`, `pages` and `<column>.distinct\|nulls\|min\|max`); `EXPLAIN` lines gain a trailing `rows=<n>` when the statement is planned by cost; no new flag or `.stats` key |
-| 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |
+| 20 | `.wal stats\|dump [n]`, `.page lsn <id>` (`.stats` gains `flushes`) |
 | 21 | `.checkpoint`, `.recovery stats` |
 | 22–23 | `.replication status`, `.promote` |
 | 25 | `.session <n>` |

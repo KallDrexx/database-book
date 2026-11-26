@@ -1,0 +1,74 @@
+# Chapter 20: every acknowledged statement survives kill -9, with no .pool flush and no graceful exit.
+# The harness adds --fsync off (SIGKILL cannot lose what is already in the OS cache).
+@flags --page-size 1024 --pool-size 8
+
+> CREATE TABLE acct (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER)
+OK
+> CREATE INDEX acct_owner ON acct (owner)
+OK
+> INSERT INTO acct VALUES (1, 'ann', 100), (2, 'bob', 250), (3, 'cy', 0)
+OK 3
+@crash
+@rowsort
+> SELECT id, owner, balance FROM acct
+| 1|ann|100
+| 2|bob|250
+| 3|cy|0
+OK 3 rows
+
+# an update that grows a row, a delete, and an insert that fails: only the OK statements count
+> UPDATE acct SET owner = 'robert the very long named', balance = balance + 5 WHERE id = 2
+OK 1
+> DELETE FROM acct WHERE id = 3
+OK 1
+> INSERT INTO acct VALUES (1, 'dup', 1)
+@error constraint
+> INSERT INTO acct VALUES (4, 'di', 40)
+OK 1
+@crash
+@rowsort
+> SELECT id, owner, balance FROM acct
+| 1|ann|100
+| 2|robert the very long named|255
+| 4|di|40
+OK 3 rows
+> SELECT id FROM acct WHERE owner = 'di'
+| 4
+OK 1 rows
+
+# the second crash recovers the same log again: nothing doubles
+@crash
+@rowsort
+> SELECT id, owner, balance FROM acct
+| 1|ann|100
+| 2|robert the very long named|255
+| 4|di|40
+OK 3 rows
+
+# DDL is durable too: the dropped table stays dropped, the new one stays
+> DROP TABLE acct
+OK
+> CREATE TABLE later (a INTEGER, b TEXT)
+OK
+> INSERT INTO later VALUES (7, 'seven')
+OK 1
+@crash
+> SELECT * FROM acct
+@error name
+> SELECT a, b FROM later
+| 7|seven
+OK 1 rows
+
+# a graceful restart works from the same files
+@restart
+> SELECT a, b FROM later
+| 7|seven
+OK 1 rows
+> INSERT INTO later VALUES (8, 'eight')
+OK 1
+@crash
+@rowsort
+> SELECT a, b FROM later
+| 7|seven
+| 8|eight
+OK 2 rows

@@ -1,0 +1,23 @@
+# Chapter 20: the replies of .wal and .page lsn that do not depend on how many records your layout writes.
+> .wal dump 0
+OK 0 rows
+> CREATE TABLE t (a INTEGER)
+OK
+> .wal dump 0
+OK 0 rows
+> .wal stats extra
+@error syntax
+> .wal dump 1 2
+@error syntax
+> .wal dump x
+@error syntax
+> .wal nothing
+@error syntax
+> .page lsn
+@error syntax
+> .page lsn one
+@error syntax
+> .page lsn 1 2
+@error syntax
+> .page lsn 4000000
+@error io

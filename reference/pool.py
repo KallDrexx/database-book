@@ -10,6 +10,7 @@ Counters: pool_hits, pool_misses, evictions, dirty_writes. A write-back of a dir
 dirty_write and one disk_write. A miss counts one disk_read (through the disk manager).
 """
 import pager
+import wal as walmod
 
 
 class PoolError(pager.PagerError):
@@ -27,6 +28,7 @@ class Frame:
 class BufferPool:
     def __init__(self, disk, size, policy):
         self.disk, self.size, self.policy = disk, size, policy
+        self.wal = None                  # chapter 20
         self.table = {}                  # page id -> Frame
         self.slots = [None] * size       # frame slot -> Frame (clock order)
         self.where = {}                  # page id -> slot index
@@ -48,6 +50,8 @@ class BufferPool:
 
     # -- replacement ---------------------------------------------------------
     def _write_back(self, f):
+        if self.wal is not None:         # the WAL rule: the log reaches the disk before the page it describes
+            self.wal.flush_to(self.wal.page_lsn.get(f.pid, 0))
         self.disk._pwrite(f.pid, 0, bytes(f.data))
         f.dirty = False
         self.dirty_writes += 1
@@ -150,6 +154,10 @@ class BufferPool:
         self.disk._check_range(pid, off, len(data))
         f = self.pin(pid)
         try:
+            if self.wal is not None:
+                runs = walmod.diff_runs(f.data[off:off + len(data)], data, off)
+                if runs:
+                    self.wal.log_page(pid, runs)
             f.data[off:off + len(data)] = data
         finally:
             self.unpin(pid, True)
@@ -179,6 +187,11 @@ class BufferPool:
         return self.disk.read(pid, off, n)
 
     def raw_write(self, pid, off, data):
+        if self.wal is not None:
+            self.disk._check_range(pid, off, len(data))
+            if pid != 0:
+                self.wal.log_page(pid, [(off, bytes(data), b"")])
+                self.wal.flush()
         self.disk.write(pid, off, data)          # exactly one disk write
         f = self.table.get(pid)
         if f is not None:

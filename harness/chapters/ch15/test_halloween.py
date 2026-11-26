@@ -6,7 +6,7 @@ N = 3000
 
 
 def _setup(ctx, indexed):
-    db = ctx.new_db()
+    db = ctx.new_db(data_dir=ctx.tmpdir())
     expect(db.send("CREATE TABLE h (id INTEGER PRIMARY KEY, x INTEGER, pad TEXT)").ok, "create")
     if indexed:
         expect(db.send("CREATE INDEX h_x ON h (x)").ok, "index on x")

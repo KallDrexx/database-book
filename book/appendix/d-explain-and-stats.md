@@ -17,7 +17,7 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 | `dirty_writes` | ch 6 | write-backs of dirty frames, by eviction, `.pool flush` or `.pool clear` (each is also a `disk_write`) |
 | `heap_reads` | ch 10 | rows fetched from the heap by `.lookup` (0 for a covering index); printed after `dirty_writes`; zeroed by `.stats reset` |
 | `temp_pages_written` | ch 16 | pages of `page_size` bytes written to `DATA_DIR/tmp/` by sorts, aggregations and `DISTINCT` (reads are not counted; temp I/O is not in `disk_reads`, `disk_writes` or any pool counter); printed after `heap_reads`; zeroed by `.stats reset` |
-| `flushes` | ch 20 | WAL flushes |
+| `flushes` | ch 20 | WAL flushes: operations that wrote buffered log records to the log file (commit, the WAL rule before a page write, a disk-manager change); printed after `temp_pages_written`; zeroed by `.stats reset`; the same counter as `flushes` of `.wal stats` |
 
 (Later chapters complete this table; the above are the keys named in AGENTS.md.)
 
@@ -323,3 +323,35 @@ child is its outer input, its second child the inner table's scan; a statement p
 `Empty()` replaces the whole source when a condition is never true. Chapter 18 gives the exact rules.
 
 ## `.wal stats`, `.recovery stats`, `.replication status` keys
+
+### `.wal stats` and `.wal dump` (ch 20)
+
+`.wal stats` prints five row lines in this order, then a plain `OK`; no page is read or written.
+
+| Key | Meaning |
+|---|---|
+| `lsn` | LSN of the last record appended (0 if none was ever written; LSNs survive restarts) |
+| `flushed_lsn` | LSN of the last record on disk; `<= lsn` |
+| `records` | records in the retained log, what recovery would replay (0 after a graceful restart) |
+| `bytes` | total size of those records, equal to the sizes of the files in `wal/` added up |
+| `flushes` | log flushes since the process started or `.stats reset` (the `flushes` key of `.stats`) |
+
+`.wal dump [n]` prints `| <lsn>|<TYPE>|<page>|<size>` per record, oldest first (the last `n` if given), then `OK <count> rows`. `<TYPE>` is `PAGE`, `ALLOC`, `FREE` or `COMMIT`; `<page>` is the page the record names, `-` for `COMMIT`; `<size>` is the record's size in bytes.
+`.page lsn <id>` answers `OK <lsn>` (the LSN of the newest retained record naming the page, 0 if none; `ERR io` past the end of the file).
+
+### Counting rules for the log (ch 20)
+
+The log's I/O is not counted in `disk_reads`, `disk_writes` or any pool counter. Measured with `--group-commit-us 0`, after the catalog is warm; `P` is the page size (4096 or 16384 for the volume rule):
+
+| Command | `flushes` | log `bytes` |
+|---|---|---|
+| a command that changes nothing (`SELECT`, `EXPLAIN`, `.scan`, `.wal ...`, a refused command) | 0 | 0 |
+| a single-row `INSERT` into a table with a primary key, average over 300 | between 1.0 and 1.25 | at least 40 and at most 1,024 |
+| one statement that dirties far more pages than the pool holds | at least 2 (the WAL rule flushes before each early write-back) | no bound |
+| `.pool flush` right after a commit | 0 | 0 |
+| `--group-commit-us 2000`, 300 pipelined single-statement commits | at most `0.8 x commits` | |
+
+Segments: more than `3 MiB` of log is at least 3 files of at most 1,048,576 bytes.
+
+## `.recovery stats` and `.replication status` keys (later chapters)
+

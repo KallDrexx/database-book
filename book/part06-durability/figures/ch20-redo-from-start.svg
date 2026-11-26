@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 380" role="img" aria-labelledby="t d">
+<title id="t">Redo from the start of the log</title>
+<desc id="d">A stale data file and a log with seven records and a torn tail. Recovery reads the records in order and stops at the first damaged one; it drops the records after the last COMMIT; it applies the rest in order, so the pages end in the state of the last committed statement.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="838.5" height="378.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#1F2933">Recovery: read, cut, replay</text>
+<text x="24" y="56" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Log on disk</text>
+<rect x="24" y="92" width="78" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="63" y="118.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<text x="63" y="86" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">LSN 1</text>
+<rect x="110" y="92" width="78" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="149" y="118.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<text x="149" y="86" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">LSN 2</text>
+<rect x="196" y="92" width="78" height="44" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="235" y="118.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">COMMIT</text>
+<text x="235" y="86" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">LSN 3</text>
+<rect x="282" y="92" width="78" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="321" y="118.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<text x="321" y="86" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">LSN 4</text>
+<rect x="368" y="92" width="78" height="44" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="407" y="118.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">COMMIT</text>
+<text x="407" y="86" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">LSN 5</text>
+<rect x="454" y="92" width="78" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="493" y="118.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<text x="493" y="86" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">LSN 6</text>
+<rect x="540" y="92" width="78" height="44" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="579" y="118.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<text x="579" y="86" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">LSN 7</text>
+<rect x="626" y="92" width="78" height="44" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="665" y="118.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">garbage</text>
+<line x1="450" y1="70" x2="450" y2="146" stroke="#C0392B" stroke-width="2.5"/>
+<text x="442" y="160" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">last COMMIT (LSN 5)</text>
+<text x="458" y="160" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#C0392B">records 6, 7: dropped (never committed)</text>
+<text x="665" y="180" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#C0392B">torn bytes</text>
+<rect x="24" y="176" width="422" height="22" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="235" y="192" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">replayed in order: records 1 to 5</text>
+<path d="M200 202 L200 240" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="214" y="226" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">apply each run at its offset</text>
+<text x="24" y="262" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Data file: before redo (top row) and after redo (bottom row)</text>
+<rect x="24" y="274" width="180" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="114" y="298.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 4: stale</text>
+<rect x="214" y="274" width="180" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="304" y="298.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 9: stale</text>
+<rect x="404" y="274" width="180" height="40" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="494" y="298.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 12: not written</text>
+<rect x="24" y="326" width="180" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="114" y="350.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 4: as of LSN 5</text>
+<rect x="214" y="326" width="180" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="304" y="350.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 9: as of LSN 5</text>
+<rect x="404" y="326" width="180" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="494" y="350.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 12: as of LSN 5</text>
+</svg>

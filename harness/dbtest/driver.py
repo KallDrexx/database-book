@@ -80,6 +80,10 @@ class DB:
         if flags is not None:
             self.flags = list(flags)
         argv = self.cmd + ["--data-dir", self.data_dir] + self.flags
+        if "--fsync" not in self.flags:
+            # Chapter 20: SIGKILL cannot lose data that is already in the OS cache, so crash tests do not need real fsyncs
+            # and thousands of autocommit statements would otherwise wait for the disk. Tests that want fsync say so.
+            argv += ["--fsync", "off"]
         if self._err is None:
             self._err = tempfile.TemporaryFile(prefix="byodb-stderr-")
         else:

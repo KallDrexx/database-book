@@ -74,7 +74,7 @@ layout:
 | 0 | 8 | page-LSN | unsigned 64-bit LE; LSN of the last log record applied to the page |
 | 8 | 4 | checksum | unsigned 32-bit LE; CRC-32 (IEEE 802.3, as in zlib) of the whole page with these 4 bytes treated as zero |
 
-Chapter 21 settles the open points: whether page 0 carries the prefix after its 20-byte header,
+Chapter 20 does not use the prefix: it keeps page-LSNs in memory (C.11). Chapter 21 settles the open points: whether page 0 carries the prefix after its 20-byte header,
 the checksum of an all-zero never-written page, and the exact torn-write detection rules.
 
 ## C.4 Value and key encodings (chapter 2)
@@ -130,3 +130,27 @@ internal node at least `floor((P - 32) / (k + 12))` separators.
 Nothing about the statistics store is byte-exact; the harness reads statistics only through `.stats table`. Chapter 19 recommends one more catalog heap whose directory page is a 4-byte
 little-endian page ID at offset 56 of page 0 (0 until the first `ANALYZE`), with one row per analyzed table: the table ID and the statistics (counts, extremes, most common values,
 histogram bounds) encoded however you like. The store is read once and cached; a table's row is removed when the table is dropped.
+
+## C.11 The write-ahead log (chapter 20)
+
+The log is in `DATA_DIR/wal/`. Almost nothing about it is byte-exact; the harness inspects the directory but never parses a record.
+What the harness relies on:
+
+- Segment files are named `wal-<first LSN as 16 decimal digits>.log`, so sorting the names sorts the log. A segment is at most 1,048,576 bytes. The files hold nothing but
+  records, so the sizes of the files add up to the `bytes` of `.wal stats`.
+- LSNs are sequence numbers: 1 for the first record ever, then +1. They survive a graceful shutdown, which retires the log and leaves one empty segment named after the next LSN.
+- The newest non-empty segment may be cut or have bytes appended after a crash; recovery must treat that as the end of the log, and remove it.
+
+Recommended record layout (all little endian; Figure 20.3). The CRC-32 is IEEE 802.3, as in zlib.
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | body length `n` |
+| 4 | 4 | CRC-32 of the `n` bytes of the body |
+| 8 | 8 | LSN (first 8 bytes of the body) |
+| 16 | 1 | type: 1 `PAGE`, 2 `ALLOC`, 3 `FREE`, 4 `COMMIT` |
+| 17 | `n - 9` | payload |
+
+Payloads: `PAGE`: `u32 page`, `u16 run count`, then per run `u32 offset`, `u32 n_after`, `u32 n_before`, the after bytes, the before bytes (`n_before` is 0 when the old bytes are unknown).
+`ALLOC`: `u32 page`, `u32 page count after`, `u32 free-list head after`. `FREE`: `u32 page`, `u32 previous free-list head`. `COMMIT`: empty (a record of 17 bytes).
+Page-LSNs are kept in memory in chapter 20 (a map from page id to the LSN of the newest record naming it) and rebuilt by recovery; chapter 21 moves them into the page prefix of C.3.

@@ -17,6 +17,7 @@ harness appends flags:
 - Accept every flag from the start; ignore the ones belonging to chapters you have not reached.
 - An empty or missing `DIR` means "create a new database".
 - Defaults: page size 4096, pool size 256, eviction `clock`, work-mem 64 pages, concurrency `locking`.
+- From chapter 20 the harness adds `--fsync off` to every launch that does not name `--fsync`: `kill -9` cannot lose data the operating system already holds, and a power cut cannot be simulated.
 - Startup is complete when the database answers the first `.ping`. The harness waits up to
   15 seconds for it.
 - From chapter 3 the database opens or creates `DIR/db.byo` before answering the first `.ping`.
@@ -90,7 +91,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 17 | `.set join nested\|block\|index\|hash\|auto` (answers `OK`; any other form is `ERR syntax`; see below) |
 | 18 | `.set opt on\|off` (answers `OK`; any other form is `ERR syntax`; lasts until the process exits, a new process starts `on`); SQL `EXPLAIN <select>` (see below) |
 | 19 | `.stats table <t>` |
-| 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |
+| 20 | `.wal stats\|dump [n]`, `.page lsn <id>` (`.stats` gains `flushes`) |
 | 21 | `.checkpoint`, `.recovery stats` |
 | 22-23 | `.replication status`, `.promote` |
 | 25 | `.session <n>` |
@@ -165,6 +166,8 @@ From chapter 17 a `SELECT` may name several tables (`t JOIN u ON c`, `t INNER JO
 From chapter 18 the planner rewrites each statement's conditions and reads tables through indexes. `EXPLAIN <select>` answers one row line per operator of the plan the `SELECT` would run now (`<indent><Name>(<detail>)`, two spaces of indent per level, optional annotations after the closing parenthesis), then a plain `OK`; its errors are the `SELECT`'s own, and it reads no page and runs nothing. With `.set opt on` (the default) constant conditions are folded, a condition that is never true gives an `Empty` source, each condition moves to the lowest operator that has its columns, a table is read through the best index its `col op literal` conditions fit (`IndexScan(<table>.<index>)`), and `.set join auto` picks an index nested loop join when the outer input is one row found by a unique key; `.set opt off` gives chapter 15 to 17's plans. The answer of a statement never depends on the plan; its row order is the plan's; which statements fail at run time may. There is no new flag or `.stats` key. Chapter 18 gives the exact rules.
 
 From chapter 19 `ANALYZE` and `ANALYZE <table>` (answer `OK`; an unknown table is `ERR name`) read each table once and store its statistics: rows, pages, and per column the distinct count, NULL count, minimum and maximum, plus whatever the planner needs for estimates. `.stats table <t>` prints the stored numbers (`analyzed=false` alone if there are none; otherwise `analyzed`, `rows`, `pages` and four `<column>.<key>` lines per column) and reads no page. Statistics change only at the next `ANALYZE`, survive a restart and vanish with their table. A statement whose tables all have statistics (with `.set opt on`) is planned by cost: the access path is the cheaper of a scan and each usable index, the tables of a join are ordered by a search that avoids cross products, each step's algorithm is the cheapest (`.set join` still forces one), and every `EXPLAIN` line ends with `rows=<n>`, the estimated row count. Any other statement is planned as in chapter 18. The answer never depends on the plan. There is no new flag or `.stats` key. Chapter 19 gives the exact rules.
+
+From chapter 20 every command that changes the data file is its own transaction, logged in `DATA_DIR/wal/` and committed with a flushed `COMMIT` record before its reply (a command that changes nothing logs nothing). `.wal stats` prints `lsn=`, `flushed_lsn=`, `records=`, `bytes=`, `flushes=` then `OK`; `.wal dump [n]` prints `| <lsn>|<TYPE>|<page>|<size>` per record (`PAGE`, `ALLOC`, `FREE`, `COMMIT`; `-` as the page of a `COMMIT`) then `OK <count> rows`; `.page lsn <id>` answers `OK <lsn>`; `.stats` gains `flushes`, printed last. Requests are classified `ERR syntax`, then `ERR io` (`.page lsn` past the end). A start finds the log, replays it from its start up to the last `COMMIT` (ignoring and removing a damaged tail), keeps it, and a graceful shutdown retires it (`records=0` after the restart, `lsn` unchanged). `--fsync on|off` and `--group-commit-us N` (hold replies until one flush per window; N = 0 flushes at each commit) take effect. The log's I/O is not counted in any chapter 3 to 6 counter. Chapter 20 gives the exact rules.
 
 `.stats` prints one `key=value` per row line (keys in [Appendix D](d-explain-and-stats.md)).
 Keys a chapter has not reached yet may be omitted.

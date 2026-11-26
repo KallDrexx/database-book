@@ -18,12 +18,16 @@ Chapter 14: binder (.bind).
 Chapter 15: the executor: SQL statements run (SELECT with WHERE/LIMIT/OFFSET, INSERT, UPDATE, DELETE, DDL).
 Chapter 16: ORDER BY, DISTINCT, GROUP BY, aggregates, temp spill (--work-mem, .set agg).
 Chapter 17: joins (.set join nested|block|index|hash|auto).
+Chapter 20: write-ahead log (wal.py): .wal stats|dump, .page lsn, flushes, --fsync, --group-commit-us.
 """
 import argparse
 import os
 import re
+import select
+import struct
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import codec  # noqa: E402
@@ -41,6 +45,7 @@ import binder  # noqa: E402
 import executor  # noqa: E402
 import sortagg  # noqa: E402
 import stats as statsmod  # noqa: E402
+import wal as walmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -68,15 +73,49 @@ class Server:
         self.args, self.out = args, out
         self.done = False
         self.disk = None   # opened by main() (chapter 3)
+        self.wal = None    # chapter 20
+        self.held = []     # responses wait here until the command's COMMIT record is on disk
+        self.group_deadline = None
 
     def emit(self, *lines):
-        self.out.write("".join(l + "\n" for l in lines))
-        self.out.flush()
+        self.held.append("".join(l + "\n" for l in lines))
+
+    def release(self):
+        if self.held:
+            self.out.write("".join(self.held))
+            self.out.flush()
+            self.held.clear()
+
+    def finish_command(self):
+        """Autocommit (chapter 20): a command that logged changes ends with a COMMIT record, flushed before the reply."""
+        w = self.wal
+        if w.uncommitted:
+            w.log_commit()
+            us = self.group_us
+            if us > 0:
+                if self.group_deadline is None:
+                    self.group_deadline = time.monotonic() + us / 1e6
+                return
+            w.flush()
+        if self.group_deadline is None:
+            self.release()
+
+    def close_group(self):
+        if self.wal.flushed < self.wal.lsn:
+            self.wal.flush()
+        self.group_deadline = None
+        self.release()
 
     def syntax(self, msg):
         self.emit("ERR syntax: " + msg)
 
     def handle(self, line):
+        try:
+            self.dispatch(line)
+        finally:
+            self.finish_command()
+
+    def dispatch(self, line):
         """Dispatch one non-blank request line (no line terminator)."""
         if not line.startswith("."):
             return self.run_sql(line)
@@ -126,6 +165,12 @@ class Server:
             try:
                 rows, status = getattr(self, "cmd_" + name[1:])(rest if sep else "")
             except (pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
+                return self.emit("ERR %s: %s" % (e.category, e.message))
+            return self.emit(*rows, status)
+        if name == ".wal":
+            try:
+                rows, status = self.cmd_wal(rest if sep else "")
+            except (pager.PagerError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
         if name == ".set":
@@ -288,6 +333,7 @@ class Server:
             self.pool.stats_reset()
             self.indexes.heap_reads = 0
             self.temp.reset()
+            self.wal.flushes = 0
             return [], "OK"
         if toks and toks[0] == "table":
             return self.stats_table(toks[1:])
@@ -298,7 +344,8 @@ class Server:
                  "| pool_hits=%d" % p.hits, "| pool_misses=%d" % p.misses,
                  "| evictions=%d" % p.evictions, "| dirty_writes=%d" % p.dirty_writes,
                  "| heap_reads=%d" % self.indexes.heap_reads,
-                 "| temp_pages_written=%d" % self.temp.pages_written], "OK")
+                 "| temp_pages_written=%d" % self.temp.pages_written,
+                 "| flushes=%d" % self.wal.flushes], "OK")
 
     def stats_table(self, args):
         """Chapter 19: the statistics ANALYZE stored for a table, one key=value per row line."""
@@ -344,6 +391,12 @@ class Server:
                 raise codec.syntax("nothing to write")
             self.pool.raw_write(pid, off, data)
             return [], "OK"
+        if sub == "lsn":
+            arity(1)
+            pid = self._num(args[0], "page id")
+            if pid >= d.count:
+                raise pager.io_err("page %d is out of range (page count %d)" % (pid, d.count))
+            return [], "OK %d" % self.wal.page_lsn.get(pid, 0)
         if sub == "read":
             arity(3)
             pid, off, n = (self._num(args[0], "page id"), self._num(args[1], "offset"),
@@ -352,6 +405,30 @@ class Server:
                 raise codec.syntax("length must be at least 1")
             return ["| " + self.pool.raw_read(pid, off, n).hex()], "OK"
         raise codec.syntax("unknown .page subcommand: %s" % sub[:40])
+
+    def cmd_wal(self, rest):
+        """Chapter 20: `.wal stats` and `.wal dump [n]`."""
+        toks = rest.split()
+        w = self.wal
+        if toks == ["stats"]:
+            return (["| lsn=%d" % w.lsn, "| flushed_lsn=%d" % w.flushed, "| records=%d" % w.nrecords,
+                     "| bytes=%d" % w.nbytes, "| flushes=%d" % w.flushes], "OK")
+        if toks and toks[0] == "dump" and len(toks) <= 2:
+            n = None
+            if len(toks) == 2:
+                n = self._num(toks[1], "n")
+            recs = w.read_all()
+            if n is not None:
+                recs = recs[len(recs) - n:] if n < len(recs) else recs
+            rows = []
+            for lsn, typ, payload, size in recs:
+                if typ == walmod.T_COMMIT:
+                    page = "-"
+                else:
+                    page = str(struct.unpack_from("<I", payload, 0)[0])
+                rows.append("| %d|%s|%s|%d" % (lsn, walmod.NAMES[typ], page, size))
+            return rows, "OK %d rows" % len(rows)
+        raise codec.syntax("usage: .wal stats | .wal dump [n]")
 
     # -- chapter 4 -------------------------------------------------------
     def _slot_page(self, pid):
@@ -464,10 +541,10 @@ class Server:
             return [], "OK"
         if sub == "flush":
             n = p.flush()
-            os.fsync(self.disk.fd)
+            self.disk.sync()
             return [], "OK %d" % n
         n, dropped = p.clear()
-        os.fsync(self.disk.fd)
+        self.disk.sync()
         return [], "OK %d" % dropped
 
     # -- chapter 7 -------------------------------------------------------
@@ -749,22 +826,63 @@ class Server:
         got = t.get(key)
         return (["| %d" % got[0]], "OK 1 rows") if got else ([], "OK 0 rows")
 
-    def run(self, stdin):
-        for raw in stdin:
-            if raw.endswith(b"\n"):
-                raw = raw[:-1]
+    TIMEOUT = object()
+
+    def run(self, fd):
+        buf = bytearray()
+        eof = False
+
+        def next_line(timeout):
+            nonlocal eof
+            while True:
+                k = buf.find(b"\n")
+                if k >= 0:
+                    raw = bytes(buf[:k])
+                    del buf[:k + 1]
+                    return raw
+                if eof:
+                    if buf:
+                        raw = bytes(buf)
+                        buf.clear()
+                        return raw
+                    return None
+                if timeout is not None:
+                    ready, _, _ = select.select([fd], [], [], timeout)
+                    if not ready:
+                        return self.TIMEOUT
+                chunk = os.read(fd, 65536)
+                if not chunk:
+                    eof = True
+                else:
+                    buf.extend(chunk)
+
+        while True:
+            timeout = None
+            if self.group_deadline is not None:
+                timeout = max(0.0, self.group_deadline - time.monotonic())
+                if timeout == 0.0 and b"\n" not in buf:
+                    self.close_group()
+                    continue
+            raw = next_line(timeout)
+            if raw is self.TIMEOUT:
+                self.close_group()
+                continue
+            if raw is None:
+                break
             if raw.endswith(b"\r"):
                 raw = raw[:-1]
             try:
                 line = raw.decode("utf-8")
             except UnicodeDecodeError:
                 self.syntax("request is not valid UTF-8")
+                self.finish_command()
                 continue
             if not line.strip(" \t"):
                 continue
             self.handle(line)
             if self.done:
                 break
+        self.close_group()
 
 
 def main():
@@ -785,12 +903,21 @@ def main():
             raise ValueError("--eviction must be clock or lru")
         page_size = int(args.page_size) if args.page_size else None
         disk = pager.DiskManager(data_dir, page_size)
+        fsync = (args.fsync or "on") != "off"
+        disk.fsync = fsync
+        wal = walmod.Wal(data_dir, fsync)
+        records = wal.load()
+        walmod.redo(disk, records, wal)      # chapter 20: redo from the start of the retained log
+        disk.wal = wal
+        group_us = max(0, int(args.group_commit_us)) if args.group_commit_us else 0
     except (pager.StartupError, ValueError, OSError) as e:
         print("byodb: cannot open database: %s" % e, file=sys.stderr)
         return 1
     srv = Server(args, sys.stdout)
     srv.disk = disk
+    srv.wal, srv.group_us = wal, group_us
     srv.pool = pool = poolmod.BufferPool(disk, pool_size, eviction)
+    pool.wal = wal
     srv.heap = heap.Heap(pool)
     srv.catalog = catmod.Catalog(pool)
     srv.stats = statsmod.StatsStore(pool)
@@ -807,12 +934,16 @@ def main():
     except ValueError:
         srv.work_mem = 64
     try:
-        srv.run(sys.stdin.buffer)
+        srv.finish_command()                 # whatever opening the catalog logged is its own commit
+        srv.run(sys.stdin.fileno())
     finally:
         try:
+            srv.close_group()
             pool.flush()
-        finally:
             disk.close()
+            wal.retire()                     # every page is in the data file: the log is no longer needed
+        finally:
+            pass
         if tmp:
             tmp.cleanup()
     return 0

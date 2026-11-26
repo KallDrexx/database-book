@@ -31,7 +31,7 @@ The harness needs only Python 3.10 or later; it uses no third-party packages. Ev
 fresh temporary data directory. A failure prints the seed, the last 30 commands and responses,
 expected versus actual output, and your database's stderr. Exit code 0 means every selected test
 passed; a chapter with no tests yet reports `no tests` and does not fail. The per-command timeout
-is `--timeout` seconds (default 5).
+is `--timeout` seconds (default 5). From chapter 20 the harness adds `--fsync off` to every launch that does not name `--fsync` (a `kill -9` cannot lose data the operating system already holds).
 
 ## Table of contents
 
