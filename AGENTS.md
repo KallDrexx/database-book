@@ -96,7 +96,7 @@ These decisions are fixed so the chapters build on one another and the harness c
 - **Optimizer:** rule-based rewrites (ch 18), then a cost-based optimizer over left-deep join trees using statistics gathered by `ANALYZE` (ch 19).
 - **Durability:** physiological WAL; **steal / no-force** buffer policy; ARIES-lite recovery (analysis, redo, undo with compensation log records); fuzzy checkpoints; full-page images to repair torn pages.
 - **Autocommit:** until ch 24 every statement is its own transaction. From ch 24, `BEGIN`…`COMMIT`/`ROLLBACK` groups statements.
-- **Concurrency:** strict two-phase locking with deadlock detection (ch 25), then MVCC with snapshot isolation behind `--concurrency mvcc` (ch 26). Locking stays the default so the ch 25 tests keep passing.
+- **Concurrency:** strict two-phase locking with deadlock detection (ch 25), then MVCC with snapshot isolation behind `--concurrency mvcc` (ch 26). Locking stays the default so the ch 25 tests keep passing. Chapter 25 admits **one writing transaction at a time** (a `writer` lock) so that ch 24's physical undo stays exact; ch 26 adds logical undo where it needs several writers.
 - **Replication:** physical WAL shipping from one primary to one or more secondaries over TCP. The reader designs the replication wire format, since they write both ends. Secondaries are read-only until promoted.
 
 ### 2.3 SQL subset
@@ -325,7 +325,7 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 25 — Locking and Isolation
 - **Concept:** Concurrency anomalies (dirty read, lost update, non-repeatable read, phantom); serializability; strict two-phase locking; lock modes and the compatibility matrix; multi-granularity (intention) locks; predicate/next-key locking for phantoms; deadlock detection with a waits-for graph and victim selection.
-- **Reader builds:** A lock manager and multiple logical sessions within one process. The harness drives them with `.session <n>` (see §4.5). Blocked statements print `WAIT` and complete later.
+- **Reader builds:** A lock manager (modes `IS IX S SIX X`; catalog, table, row and `writer` resources; `--lock-escalation N`) and multiple logical sessions within one process. The harness drives them with `.session <n>` (see §4.5); `.locks` lists held and awaited locks and `.stats` gains `lock_grants`, `lock_waits`, `deadlocks`. Blocked statements print `WAIT` and complete later.
 - **Performance focus:** Lock-table overhead; lock granularity versus concurrency; lock escalation; throughput collapse under contention; deadlock detection frequency.
 - **Validation:** `--chapter 25`. Deterministic interleaving scripts (`.dbt`), one per anomaly, show the anomaly is prevented: a writer blocks a conflicting reader (`WAIT`) until commit; lost updates are impossible; a range scan blocks an insert into that range (no phantoms); a classic two-session deadlock produces `ERR deadlock` in exactly one session, whose transaction is rolled back, while the other completes; a randomized concurrent workload over N sessions produces a final state equivalent to some serial order (checked by the harness against its model).
 
@@ -365,7 +365,7 @@ The reader supplies a launch command, such as `./target/release/byodb` or `pytho
 <cmd> --data-dir DIR [--page-size B] [--pool-size N] [--eviction clock|lru]
       [--work-mem N] [--fsync on|off] [--group-commit-us N]
       [--listen PORT] [--replicate-from HOST:PORT] [--sync-commit]
-      [--concurrency locking|mvcc]
+      [--concurrency locking|mvcc] [--lock-escalation N]
       [--checkpoint-bytes N]
       [--crash-after-page-writes N] [--crash-after-wal-flushes N] [--torn-write-at N]
 ```
@@ -412,7 +412,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 22 | `.replication status\|stats` |
 | 23 | `.promote`; `.replication status` gains `timeline`, `lag`, `secondaries`, `sync_commit`, `diverged`; `.replication stats` gains `sync_waits`; `--sync-commit` takes effect; secondaries answer writes with `ERR readonly`; a diverged process answers `ERR replication: diverged`; `.wal dump` gains the record type `TIMELINE` |
 | 24 | SQL `BEGIN`, `COMMIT`, `ROLLBACK` (bare `OK`; `ERR txn` for a nested `BEGIN` and for `COMMIT`/`ROLLBACK` with none open); `.txn status` (eight `key=value` rows: `active`, `txid`, `first_lsn`, `records`, `commits`, `rollbacks`, `statement_undos`, `undo_records`); `.fail after <n>\|off` (the n-th page-changing log record fails with `ERR io`, once; a test hook like the chapter 21 fault flags); `.checkpoint` is `ERR txn` while a transaction with changes is open; `.wal dump` gains the record type `BEGIN` |
-| 25 | `.session <n>` |
+| 25 | `.session <n>`, `.locks` (`.stats` gains `lock_grants`, `lock_waits`, `deadlocks`) |
 
 `.stats` output is one `key=value` per row line. The full key list, with the chapter that introduces each key, is in Appendix D. Keys a chapter hasn't reached yet may be omitted.
 

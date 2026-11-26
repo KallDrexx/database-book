@@ -1,0 +1,50 @@
+# Chapter 25, P.4: a change of the schema needs the catalog exclusively: it waits for every open transaction, and everything waits for it.
+> CREATE TABLE acct (id INTEGER PRIMARY KEY, bal INTEGER)
+OK
+> INSERT INTO acct VALUES (1, 100)
+OK 1
+> BEGIN
+OK
+> SELECT bal FROM acct
+| 100
+OK 1 rows
+@session 2
+> CREATE TABLE z (a INTEGER)
+@expect-wait
+@session 3
+# once the DDL is queued, later statements queue behind it (no overtaking)
+> SELECT bal FROM acct
+@expect-wait
+@session 1
+> COMMIT
+OK
+[s2] OK
+[s3] | 100
+[s3] OK 1 rows
+> CREATE INDEX acct_bal ON acct (bal)
+OK
+@session 2
+> BEGIN
+OK
+> CREATE TABLE y (a INTEGER)
+OK
+> INSERT INTO y VALUES (1)
+OK 1
+@session 1
+> SELECT bal FROM acct
+@expect-wait
+> .ping
+@error txn
+@session 2
+> ROLLBACK
+OK
+[s1] | 100
+[s1] OK 1 rows
+# the rolled-back table is gone, for every session
+> SELECT a FROM y
+@error name
+> DROP TABLE z
+OK
+@session 3
+> SELECT a FROM z
+@error name

@@ -55,11 +55,12 @@ import recovery as recmod  # noqa: E402
 import replication as replmod  # noqa: E402
 import timeline as tlmod  # noqa: E402
 import txn as txnmod  # noqa: E402
+import locks as lockmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
                "--concurrency", "--crash-after-page-writes", "--crash-after-wal-flushes",
-               "--torn-write-at", "--checkpoint-bytes"]
+               "--torn-write-at", "--checkpoint-bytes", "--lock-escalation"]
 SWITCH_FLAGS = ["--sync-commit"]
 
 
@@ -90,14 +91,17 @@ class Server:
         self.repl = None   # chapter 22
         self.net = None
         self.timelines = None   # chapter 23
-        self.txn = None         # chapter 24
+        self.txn = None         # chapter 24: the current session's transaction state (chapter 25: one per session)
+        self.sessions = {}      # chapter 25
+        self.lm = None
+        self.tag = ""           # "[sN] " while a statement that waited is being completed
         self.flush_wanted = False   # a COMMIT or ABORT was logged by a command and must reach the disk before the reply
         self.cmd_failed = False
 
     def emit(self, *lines):
         if lines and lines[-1].startswith("ERR"):
             self.cmd_failed = True
-        self.held.append("".join(l + "\n" for l in lines))
+        self.held.append("".join(self.tag + l + "\n" for l in lines))
 
     def sync_wait(self):
         """Chapter 23: with --sync-commit, a reply waits until a secondary has applied everything the command logged."""
@@ -106,7 +110,7 @@ class Server:
             return
         w = self.wal
         # chapter 24: the records of a transaction that is still open cannot be applied by a secondary yet; the wait for them is the COMMIT's
-        lsn = w.last_end if (self.txn.active and w.uncommitted) else w.lsn
+        lsn = w.last_end if self.open_changes() else w.lsn
         if lsn > r.sync_mark:
             r.wait_applied(lsn)
             r.sync_mark = lsn
@@ -123,7 +127,7 @@ class Server:
         inside a transaction nothing is committed between commands; COMMIT and ROLLBACK (and a failed autocommit command) end theirs."""
         w = self.wal
         want, self.flush_wanted = self.flush_wanted, False
-        if not self.txn.active and w.uncommitted:
+        if not self.txn.active and w.uncommitted and self.txn.owns():
             w.log_commit()
             want = True
         if want:
@@ -147,7 +151,23 @@ class Server:
     def syntax(self, msg):
         self.emit("ERR syntax: " + msg)
 
+    def open_changes(self):
+        """Chapter 24/25: an explicit transaction (of some session) has logged records and has not ended."""
+        w = self.lm.writer()
+        return self.wal.uncommitted and w is not None and w.active
+
     def handle(self, line):
+        if self.txn.pending is not None and not line.startswith(".session"):
+            self.cmd_failed = False
+            self.emit("ERR txn: session busy")
+            self.finish_command()
+            return
+        self.run_command(line)
+        self.after_command()
+        self.wakeups()
+        self.maybe_checkpoint()
+
+    def run_command(self, line):
         self.txn.command_started()
         self.cmd_failed = False
         try:
@@ -156,7 +176,34 @@ class Server:
                 self.txn.command_failed()     # chapter 24: a command that failed after changing pages is reverted
         finally:
             self.finish_command()
-        self.maybe_checkpoint()
+
+    def after_command(self):
+        """Chapter 25: an autocommit statement that has finished releases its locks (a waiting one keeps them)."""
+        s = self.txn
+        if not s.active and s.pending is None:
+            self.release_locks(s)
+
+    def release_locks(self, sess):
+        self.lm.release_all(sess)
+
+    def wakeups(self):
+        """The statements whose awaited lock was granted run now, in the order of the grants, their output tagged [sN]."""
+        lm = self.lm
+        while lm.woken:
+            s = lm.woken.pop(0)
+            if s.pending is None:
+                continue
+            line, s.pending = s.pending, None
+            cur, self.txn, self.tag = self.txn, s, "[s%d] " % s.num
+            try:
+                self.run_command(line)
+                self.after_command()
+            finally:
+                self.txn, self.tag = cur, ""
+
+    def abort_all(self):
+        for s in list(self.sessions.values()):
+            s.abort_on_exit()
 
     def maybe_checkpoint(self):
         """Chapter 21: the automatic checkpoint, between commands, once enough log has been written since the last one."""
@@ -177,6 +224,18 @@ class Server:
         name, sep, rest = line.partition(" ")
         if r is not None and r.source and self.is_write_command(name, rest):
             return self.emit("ERR readonly: this process is a secondary")
+        if name == ".session":
+            return self.cmd_session(rest.strip())
+        if name == ".locks":
+            if sep:
+                return self.syntax(".locks takes no arguments")
+            return self.emit(*["| %d %s %s %s" % row for row in self.lm.snapshot()], "OK")
+        if name != ".checkpoint" and self.is_write_command(name, rest):
+            w = self.lm.writer()
+            if w is not None and w is not self.txn:
+                return self.emit("ERR txn: session %d has an open transaction with changes" % w.num)
+            self.lm.force(self.txn, lockmod.WRITER, lockmod.X)
+            self.txn.on_writer()
         if name == ".ping":
             if sep:
                 return self.syntax(".ping takes no arguments")
@@ -246,7 +305,7 @@ class Server:
         if name == ".checkpoint":
             if sep:
                 return self.syntax(".checkpoint takes no arguments")
-            if self.txn.active and self.wal.uncommitted:
+            if self.open_changes():
                 return self.emit("ERR txn: a transaction with changes is open")
             recmod.checkpoint(self.pool, self.disk, self.wal)
             return self.emit("OK")
@@ -324,11 +383,32 @@ class Server:
             rows, status = executor.Executor(self).execute(tree)
         except binder.BindError as e:
             return self.emit("ERR %s: %s" % (e.category, e.message.replace("\n", " ")))
+        except lockmod.Wait:
+            self.txn.pending = line               # nothing has changed yet; the statement runs again when the lock is granted
+            if not self.tag:
+                self.emit("WAIT")
+            return
+        except lockmod.Deadlock as e:
+            self.txn.deadlock_victim()
+            self.release_locks(self.txn)
+            self.emit("ERR deadlock: " + e.message)
+            self.cmd_failed = False
+            return
         except RecursionError:
             return self.emit("ERR capacity: statement nests too deeply")
         except (executor.ExecError, txnmod.TxnError, pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
             return self.emit("ERR %s: %s" % (e.category, e.message.replace("\n", " ")))
         self.emit(*rows, status)
+
+    def cmd_session(self, rest):
+        """Chapter 25: `.session <n>` makes session n (created on first use) the current one."""
+        if not rest.isdigit() or int(rest) < 1:
+            return self.syntax("usage: .session <n>  (n a positive integer)")
+        n = int(rest)
+        if n not in self.sessions:
+            self.sessions[n] = txnmod.Txn(self, n, self.txn.c)
+        self.txn = self.sessions[n]
+        self.emit("OK")
 
     @staticmethod
     def decode_arg(rest):
@@ -474,6 +554,7 @@ class Server:
         if toks == ["reset"]:
             self.disk.stats_reset()
             self.pool.stats_reset()
+            self.lm.reset_stats()
             self.indexes.heap_reads = 0
             self.temp.reset()
             self.wal.flushes = 0
@@ -488,7 +569,9 @@ class Server:
                  "| evictions=%d" % p.evictions, "| dirty_writes=%d" % p.dirty_writes,
                  "| heap_reads=%d" % self.indexes.heap_reads,
                  "| temp_pages_written=%d" % self.temp.pages_written,
-                 "| flushes=%d" % self.wal.flushes], "OK")
+                 "| flushes=%d" % self.wal.flushes,
+                 "| lock_grants=%d" % self.lm.grants, "| lock_waits=%d" % self.lm.waits,
+                 "| deadlocks=%d" % self.lm.deadlocks], "OK")
 
     def stats_table(self, args):
         """Chapter 19: the statistics ANALYZE stored for a table, one key=value per row line."""
@@ -1099,6 +1182,7 @@ def main():
                             nonneg(args.torn_write_at, "--torn-write-at"))
         ckpt_bytes = nonneg(args.checkpoint_bytes, "--checkpoint-bytes") if args.checkpoint_bytes is not None \
             else 64 * 1024 * 1024
+        escalation = nonneg(args.lock_escalation, "--lock-escalation") if args.lock_escalation is not None else 1000
         listen_port = parse_port(args.listen, "--listen") if args.listen is not None else None
         source = parse_source(args.replicate_from) if args.replicate_from is not None else None
         disk = pager.DiskManager(data_dir, page_size, fault)
@@ -1124,7 +1208,9 @@ def main():
     srv.disk = disk
     srv.timelines = timelines
     srv.wal, srv.group_us = wal, group_us
+    srv.lm = lockmod.LockManager(escalation)
     srv.txn = txnmod.Txn(srv)
+    srv.sessions = {1: srv.txn}
     srv.recovery_stats, srv.ckpt_bytes = recovery_stats, ckpt_bytes
     srv.pool = pool = poolmod.BufferPool(disk, pool_size, eviction)
     pool.wal = wal
@@ -1150,7 +1236,7 @@ def main():
         srv.run(sys.stdin.fileno())
     finally:
         try:
-            srv.txn.abort_on_exit()          # chapter 24: work that was never committed is not committed by leaving
+            srv.abort_all()                  # chapter 24: work that was never committed is not committed by leaving
             srv.close_group()
             if srv.repl is not None:
                 srv.repl.shutdown()

@@ -1,0 +1,28 @@
+# Chapter 25: no non-repeatable read, no fuzzy scan; the reader's locks last to COMMIT.
+> CREATE TABLE r (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO r VALUES (1, 1), (2, 2), (3, 3)
+OK 3
+> BEGIN
+OK
+> SELECT SUM(v) FROM r
+| 6
+OK 1 rows
+@session 2
+> UPDATE r SET v = v + 10 WHERE id = 2
+@expect-wait
+> .ping
+@error txn
+@session 1
+> SELECT SUM(v) FROM r
+| 6
+OK 1 rows
+> SELECT v FROM r WHERE id = 2
+| 2
+OK 1 rows
+> COMMIT
+OK
+[s2] OK 1
+> SELECT SUM(v) FROM r
+| 16
+OK 1 rows

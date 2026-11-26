@@ -1,0 +1,47 @@
+# Chapter 25, P.10.2: the commands of Parts I to III take no locks, so they refuse to run while another session has uncommitted changes.
+> .table create m id:INTEGER v:INTEGER
+OK
+> .insert m 1 10
+OK <rid>
+> BEGIN
+OK
+> INSERT INTO m VALUES (2, 20)
+OK 1
+@session 2
+> .insert m 3 30
+@error txn
+> .table create n a:INTEGER
+@error txn
+> .checkpoint
+@error txn
+# reading is not refused, and the rest of the process answers
+> .ping
+OK pong
+@session 1
+> COMMIT
+OK
+@session 2
+> .insert m 3 30
+OK <rid>
+> .checkpoint
+OK
+> SELECT id FROM m ORDER BY id
+| 1
+| 2
+| 3
+OK 3 rows
+# a writing meta-command inside a transaction takes the writer lock and nothing else; a writer of another session waits for it
+> BEGIN
+OK
+> .insert m 4 40
+OK <rid>
+> .locks
+| 2 writer X granted
+OK
+@session 3
+> INSERT INTO m VALUES (5, 50)
+@expect-wait
+@session 2
+> COMMIT
+OK
+[s3] OK 1

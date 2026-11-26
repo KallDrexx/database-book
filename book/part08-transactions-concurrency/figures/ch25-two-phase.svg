@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+<title id="t">Two-phase locking and strict two-phase locking</title>
+<desc id="d">Two small charts of the number of locks a transaction holds over time. In two-phase locking the count grows during a growing phase, peaks at the lock point, and then shrinks as locks are released one by one before the transaction ends; a reader of data it released early can see changes that later roll back. In strict two-phase locking the count grows and then drops to zero all at once at COMMIT or ROLLBACK.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="398.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Two-phase locking and its strict form</text>
+<text x="40" y="64" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Two-phase locking</text>
+<line x1="40" y1="280" x2="420" y2="280" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="40" y1="280" x2="40" y2="84" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="420" y="300" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">time</text>
+<text x="50" y="96" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">locks held</text>
+<path d="M 40 280 L 80 240 L 120 240 L 160 190 L 200 170 L 240 170 L 260 200 L 290 230 L 330 260 L 370 280" fill="none" stroke="#C0392B" stroke-width="2.5"/>
+<rect x="80" y="118" width="120" height="26" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="140" y="136" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">growing phase</text>
+<rect x="230" y="118" width="120" height="26" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="290" y="136" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">shrinking phase</text>
+<line x1="200" y1="140" x2="200" y2="280" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="200" y="304" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">lock point</text>
+<text x="40" y="332" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">Releases before the end allow dirty reads of data that</text>
+<text x="40" y="350" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">later rolls back, and cascading aborts.</text>
+<text x="490" y="64" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Strict two-phase locking (ByoDB)</text>
+<line x1="490" y1="280" x2="870" y2="280" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="490" y1="280" x2="490" y2="84" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="870" y="300" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">time</text>
+<text x="500" y="96" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">locks held</text>
+<path d="M 490 280 L 530 240 L 570 240 L 610 190 L 650 170 L 690 170 L 730 170 L 730 280 L 820 280" fill="none" stroke="#C0392B" stroke-width="2.5"/>
+<rect x="520" y="118" width="150" height="26" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="595" y="136" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">growing phase</text>
+<line x1="730" y1="100" x2="730" y2="280" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="738" y="130" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">COMMIT or ROLLBACK:</text>
+<text x="738" y="146" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">release all</text>
+<text x="490" y="332" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">Nobody sees a change before it is committed; the lock</text>
+<text x="490" y="350" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">point is the commit, so commit order is a serial order.</text>
+</svg>

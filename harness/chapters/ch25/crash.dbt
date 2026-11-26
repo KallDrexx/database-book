@@ -1,0 +1,48 @@
+# Chapter 25, P.10.5: a crash with several sessions open: only what was committed survives.
+> CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> CREATE INDEX t_v ON t (v)
+OK
+> INSERT INTO t VALUES (1, 1), (2, 2), (3, 3)
+OK 3
+> BEGIN
+OK
+> INSERT INTO t VALUES (4, 4)
+OK 1
+> UPDATE t SET v = 40 WHERE id = 1
+OK 1
+@session 2
+> BEGIN
+OK
+> SELECT v FROM t WHERE id = 1
+@expect-wait
+@session 3
+> UPDATE t SET v = 0 WHERE id = 2
+@expect-wait
+@crash
+> SELECT id, v FROM t ORDER BY id
+| 1|1
+| 2|2
+| 3|3
+OK 3 rows
+> SELECT id FROM t WHERE v = 40
+OK 0 rows
+# the sessions are new after a restart; a transaction that committed before the crash is there
+> BEGIN
+OK
+> UPDATE t SET v = 30 WHERE id = 3
+OK 1
+@session 2
+> SELECT v FROM t WHERE id = 3
+@expect-wait
+@session 1
+> COMMIT
+OK
+[s2] | 30
+[s2] OK 1 rows
+@crash
+> SELECT id, v FROM t ORDER BY id
+| 1|1
+| 2|2
+| 3|30
+OK 3 rows

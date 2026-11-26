@@ -212,7 +212,7 @@ class Replication:
 
     def _primary_message(self, c, typ, payload):
         if typ == HELLO and not c.streaming:
-            if self.srv.txn.active and self.srv.wal.uncommitted:
+            if self.srv.open_changes():
                 c.hello = payload            # chapter 24: no snapshot of a data file that holds an open transaction's pages
                 self.hellos = True
                 return

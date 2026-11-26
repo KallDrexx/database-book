@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 360" role="img" aria-labelledby="t d">
+<title id="t">Lock modes and their compatibility</title>
+<desc id="d">A five by five table. A row is a lock mode already held, a column a mode requested by another transaction; a cell says whether the request can be granted. IS is compatible with everything except X, IX with IS and IX, S with IS and S, SIX only with IS, and X with nothing. To the right, one line says what each mode means.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="778.5" height="358.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Compatibility of lock modes (held mode by requested mode)</text>
+<text x="264" y="66" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">requested</text>
+<text x="24" y="104" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">held</text>
+<rect x="96" y="74" width="58" height="34" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="125" y="96" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">IS</text>
+<rect x="160" y="74" width="58" height="34" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="189" y="96" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">IX</text>
+<rect x="224" y="74" width="58" height="34" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="253" y="96" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">S</text>
+<rect x="288" y="74" width="58" height="34" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="317" y="96" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">SIX</text>
+<rect x="352" y="74" width="58" height="34" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="381" y="96" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">X</text>
+<rect x="24" y="116" width="56" height="38" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="52" y="140" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">IS</text>
+<rect x="96" y="116" width="58" height="38" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+<text x="125" y="140" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">yes</text>
+<rect x="160" y="116" width="58" height="38" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+<text x="189" y="140" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">yes</text>
+<rect x="224" y="116" width="58" height="38" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+<text x="253" y="140" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">yes</text>
+<rect x="288" y="116" width="58" height="38" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+<text x="317" y="140" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">yes</text>
+<rect x="352" y="116" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="381" y="140" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="24" y="160" width="56" height="38" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="52" y="184" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">IX</text>
+<rect x="96" y="160" width="58" height="38" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+<text x="125" y="184" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">yes</text>
+<rect x="160" y="160" width="58" height="38" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+<text x="189" y="184" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">yes</text>
+<rect x="224" y="160" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="253" y="184" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="288" y="160" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="317" y="184" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="352" y="160" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="381" y="184" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="24" y="204" width="56" height="38" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="52" y="228" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">S</text>
+<rect x="96" y="204" width="58" height="38" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+<text x="125" y="228" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">yes</text>
+<rect x="160" y="204" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="189" y="228" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="224" y="204" width="58" height="38" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+<text x="253" y="228" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">yes</text>
+<rect x="288" y="204" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="317" y="228" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="352" y="204" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="381" y="228" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="24" y="248" width="56" height="38" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="52" y="272" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">SIX</text>
+<rect x="96" y="248" width="58" height="38" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
+<text x="125" y="272" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">yes</text>
+<rect x="160" y="248" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="189" y="272" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="224" y="248" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="253" y="272" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="288" y="248" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="317" y="272" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="352" y="248" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="381" y="272" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="24" y="292" width="56" height="38" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="52" y="316" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">X</text>
+<rect x="96" y="292" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="125" y="316" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="160" y="292" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="189" y="316" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="224" y="292" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="253" y="316" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="288" y="292" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="317" y="316" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<rect x="352" y="292" width="58" height="38" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="381" y="316" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">no</text>
+<text x="470" y="80" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">What the modes say</text>
+<rect x="470" y="98" width="46" height="28" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="493" y="117" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">IS</text>
+<text x="528" y="117" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">I will read some rows below</text>
+<rect x="470" y="134" width="46" height="28" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="493" y="153" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">IX</text>
+<text x="528" y="153" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">I will change some rows below</text>
+<rect x="470" y="170" width="46" height="28" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="493" y="189" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">S</text>
+<text x="528" y="189" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">I read all of it</text>
+<rect x="470" y="206" width="46" height="28" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="493" y="225" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">SIX</text>
+<text x="528" y="225" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">S, and I will change some rows</text>
+<rect x="470" y="242" width="46" height="28" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="493" y="261" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#1F2933">X</text>
+<text x="528" y="261" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">I alone, for reading and writing</text>
+<text x="470" y="296" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">A request is granted if it is compatible with every</text>
+<text x="470" y="312" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">mode held by the other transactions, and nobody</text>
+<text x="470" y="328" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">waits ahead of it. Row locks use only S and X.</text>
+</svg>

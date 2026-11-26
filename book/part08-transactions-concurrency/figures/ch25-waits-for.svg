@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 360" role="img" aria-labelledby="t d">
+<title id="t">Deadlock: locks held and the waits-for graph</title>
+<desc id="d">Left: session 1 holds X on row a1 and waits for X on row b1; session 2 holds S on row b1 and waits for X on row a1. Right: the waits-for graph derived from it has two nodes, s1 and s2, and an edge in each direction, a cycle. The session whose request closed the cycle is the victim.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="858.5" height="358.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Locks held and awaited, and the graph they give</text>
+<rect x="40" y="70" width="110" height="52" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="95" y="101" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">session 1</text>
+<rect x="40" y="250" width="110" height="52" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="95" y="281" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">session 2</text>
+<rect x="320" y="70" width="150" height="52" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="395" y="101" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">row a1</text>
+<rect x="320" y="250" width="150" height="52" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="395" y="281" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">row b1</text>
+<line x1="150" y1="96" x2="318" y2="96" stroke="#5D6D7E" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="234" y="88" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">holds X</text>
+<line x1="150" y1="276" x2="318" y2="276" stroke="#5D6D7E" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="234" y="268" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">holds S</text>
+<line x1="150" y1="114" x2="318" y2="254" stroke="#C0392B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="200" y="160" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">s1 wants X</text>
+<line x1="150" y1="258" x2="318" y2="118" stroke="#C0392B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="200" y="218" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">s2 wants X</text>
+<line x1="40" y1="330" x2="80" y2="330" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="88" y="334" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">holds</text>
+<line x1="150" y1="330" x2="190" y2="330" stroke="#C0392B" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="198" y="334" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">waits for</text>
+<text x="540" y="60" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">waits-for graph</text>
+<rect x="540" y="100" width="90" height="50" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="585" y="130" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">s1</text>
+<rect x="730" y="100" width="90" height="50" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="775" y="130" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">s2</text>
+<path d="M 630 112 L 730 112" fill="none" stroke="#C0392B" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 730 138 L 630 138" fill="none" stroke="#C0392B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="680" y="100" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B">waits for</text>
+<text x="680" y="164" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B">waits for</text>
+<text x="540" y="214" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">A cycle: nobody can ever proceed.</text>
+<text x="540" y="240" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">Detection runs when a request has to wait:</text>
+<text x="540" y="258" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">search from the requester; if the search comes</text>
+<text x="540" y="276" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">back to it, the requester is the victim.</text>
+</svg>

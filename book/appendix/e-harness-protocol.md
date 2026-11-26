@@ -12,7 +12,7 @@ harness appends flags:
           [--work-mem N] [--fsync on|off] [--group-commit-us N]
           [--listen PORT] [--replicate-from HOST:PORT] [--sync-commit]
           [--concurrency locking|mvcc]
-          [--checkpoint-bytes N]
+          [--checkpoint-bytes N] [--lock-escalation N]
           [--crash-after-page-writes N] [--crash-after-wal-flushes N] [--torn-write-at N]
 
 - Accept every flag from the start; ignore the ones belonging to chapters you have not reached.
@@ -97,7 +97,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 22 | `.replication status\|stats` |
 | 23 | `.promote`; `.replication status` gains `timeline`, `lag`, `secondaries`, `sync_commit`, `diverged`; `.replication stats` gains `sync_waits` |
 | 24 | SQL `BEGIN`, `COMMIT`, `ROLLBACK`; `.txn status`; `.fail after <n>\|off` |
-| 25 | `.session <n>` |
+| 25 | `.session <n>`, `.locks` (`.stats` gains `lock_grants`, `lock_waits`, `deadlocks`; flag `--lock-escalation N`) |
 
 `.page alloc` answers `OK <id>` and `.page count` answers `OK <n>`; `.page read` answers one row
 line of lowercase hex. Requests are classified `ERR syntax` first, then `ERR io` (page or byte
@@ -170,7 +170,7 @@ From chapter 18 the planner rewrites each statement's conditions and reads table
 
 From chapter 19 `ANALYZE` and `ANALYZE <table>` (answer `OK`; an unknown table is `ERR name`) read each table once and store its statistics: rows, pages, and per column the distinct count, NULL count, minimum and maximum, plus whatever the planner needs for estimates. `.stats table <t>` prints the stored numbers (`analyzed=false` alone if there are none; otherwise `analyzed`, `rows`, `pages` and four `<column>.<key>` lines per column) and reads no page. Statistics change only at the next `ANALYZE`, survive a restart and vanish with their table. A statement whose tables all have statistics (with `.set opt on`) is planned by cost: the access path is the cheaper of a scan and each usable index, the tables of a join are ordered by a search that avoids cross products, each step's algorithm is the cheapest (`.set join` still forces one), and every `EXPLAIN` line ends with `rows=<n>`, the estimated row count. Any other statement is planned as in chapter 18. The answer never depends on the plan. There is no new flag or `.stats` key. Chapter 19 gives the exact rules.
 
-From chapter 20 every command that changes the data file is its own transaction, logged in `DATA_DIR/wal/` and committed with a flushed `COMMIT` record before its reply (a command that changes nothing logs nothing). `.wal stats` prints `lsn=`, `flushed_lsn=`, `records=`, `bytes=`, `flushes=` then `OK`; `.wal dump [n]` prints `| <lsn>|<TYPE>|<page>|<size>` per record (`PAGE`, `ALLOC`, `FREE`, `COMMIT`; `-` as the page of a `COMMIT`) then `OK <count> rows`; `.page lsn <id>` answers `OK <lsn>`; `.stats` gains `flushes`, printed last. Requests are classified `ERR syntax`, then `ERR io` (`.page lsn` past the end). A start finds the log, replays it from its start up to the last `COMMIT` (ignoring and removing a damaged tail), keeps it, and a graceful shutdown retires it (`records=0` after the restart, `lsn` unchanged). `--fsync on|off` and `--group-commit-us N` (hold replies until one flush per window; N = 0 flushes at each commit) take effect. The log's I/O is not counted in any chapter 3 to 6 counter. Chapter 20 gives the exact rules.
+From chapter 20 every command that changes the data file is its own transaction, logged in `DATA_DIR/wal/` and committed with a flushed `COMMIT` record before its reply (a command that changes nothing logs nothing). `.wal stats` prints `lsn=`, `flushed_lsn=`, `records=`, `bytes=`, `flushes=` then `OK`; `.wal dump [n]` prints `| <lsn>|<TYPE>|<page>|<size>` per record (`PAGE`, `ALLOC`, `FREE`, `COMMIT`; `-` as the page of a `COMMIT`) then `OK <count> rows`; `.page lsn <id>` answers `OK <lsn>`; `.stats` gains `flushes`, printed after `temp_pages_written` (chapter 25 adds three keys after it). Requests are classified `ERR syntax`, then `ERR io` (`.page lsn` past the end). A start finds the log, replays it from its start up to the last `COMMIT` (ignoring and removing a damaged tail), keeps it, and a graceful shutdown retires it (`records=0` after the restart, `lsn` unchanged). `--fsync on|off` and `--group-commit-us N` (hold replies until one flush per window; N = 0 flushes at each commit) take effect. The log's I/O is not counted in any chapter 3 to 6 counter. Chapter 20 gives the exact rules.
 
 From chapter 21 every page starts with a 12-byte prefix, the page-LSN and a CRC-32 checksum of the page (Appendix C.3; page 0 keeps its 20-byte file header first). `.page write` into bytes 0 to 11 is `ERR io`; `.page read` returns the prefix; a page whose checksum fails when it is read into the buffer pool is `ERR io`; `.page lsn` reads the page-LSN from the page and so survives a restart. `.checkpoint` (a bare `OK`) logs `CKPT_BEGIN`, writes every dirty frame, logs `CKPT_END` and deletes the log segments older than the `CKPT_BEGIN`; `--checkpoint-bytes N` does the same by itself once N bytes of log have been written since the last one (0: never; default 67,108,864). The log gains the record types `FPI` (a full-page image before the first change of a page after a checkpoint), `CLR`, `ABORT`, `CKPT_BEGIN` and `CKPT_END` (`-` as the page of `ABORT`, `CKPT_BEGIN` and `CKPT_END`). A start runs analysis, redo from the last complete checkpoint (skipping records a page already has, repairing a torn page from its image) and undo of the unfinished statement with compensation records and a final `ABORT`; `.recovery stats` prints `redo_records=`, `redo_skipped=`, `undo_records=`, `start_lsn=`, `torn_pages=` then `OK`, for the recovery of this process's start. `--crash-after-wal-flushes N`, `--crash-after-page-writes N` and `--torn-write-at N` (0: off) kill the process, as by SIGKILL, after the Nth log flush, after the Nth page write, or in the middle of the Nth page write (the first half of the page is written), counted from process start including recovery. Chapter 21 gives the exact rules.
 
@@ -199,7 +199,14 @@ a one-line request (chapter 2). Chapter 2 gives the full literal grammar and err
 - When a later command unblocks a waiting statement, the database prints the waiter's output **after**
   the unblocking command's own response, each line prefixed `[s<n>] ` (for example `[s2] | 5|bob`
   then `[s2] OK 1 rows`).
-- Sending a command to a session that is currently waiting returns `ERR txn: session busy`.
+- Sending a command to a session that is currently waiting returns `ERR txn: session busy`. `.session <n>` is
+  the one command a waiting session accepts: it addresses the process, not the session.
+- A statement waits only before it changes anything, and the database runs it again from its start when its
+  lock is granted; a statement that has to wait again prints nothing new. A deadlock victim's command answers
+  `ERR deadlock` (its transaction is rolled back), and the sessions it unblocks follow as `[s<n>]` lines.
+- At most one session has uncommitted changes at a time (the `writer` lock); a second writer waits.
+- `--lock-escalation N`: with more than N row locks `X` wanted on one table, a statement takes `X` on the table
+  (default 1000, 0 = never). `.locks` lists every held or awaited lock. Chapter 25 gives the lock rules.
 
 The harness reads the unblocking command's own response first, then keeps reading for a short grace
 period (about 250 ms of silence) to collect `[s<n>]` lines while any session is known to be waiting.

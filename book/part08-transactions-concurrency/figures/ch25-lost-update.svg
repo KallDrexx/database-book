@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-labelledby="t d">
+<title id="t">A lost update becomes a deadlock</title>
+<desc id="d">A timeline with two lanes, session 1 and session 2, time running left to right. Both sessions read the same row and hold S on it. Session 1 asks to update it and waits for session 2's S lock. Session 2 asks to update it and would wait for session 1's S lock; that closes a cycle, so session 2 gets ERR deadlock and is rolled back. Session 1's request is then granted and its update completes.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="898.5" height="398.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Two readers who both want to write: the lost update cannot happen</text>
+<rect x="24" y="60" width="92" height="80" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="70" y="105" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">session 1</text>
+<line x1="124" y1="100" x2="880" y2="100" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="24" y="220" width="92" height="80" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="70" y="265" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">session 2</text>
+<line x1="124" y1="260" x2="880" y2="260" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="150" y="68" width="140" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="220" y="97" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">t1  SELECT v</text>
+<text x="220" y="114" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">S on the row</text>
+<rect x="310" y="228" width="140" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="380" y="257" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">t2  SELECT v</text>
+<text x="380" y="274" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">S on the row</text>
+<rect x="470" y="68" width="160" height="64" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="550" y="97" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">t3  UPDATE v = 11</text>
+<text x="550" y="114" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">wants X: WAIT</text>
+<rect x="640" y="228" width="160" height="64" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="720" y="257" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">t4  UPDATE v = 12</text>
+<text x="720" y="274" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">ERR deadlock</text>
+<rect x="720" y="68" width="150" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+<text x="795" y="97" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">t5  UPDATE done</text>
+<text x="795" y="114" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">[s1] OK 1</text>
+<path d="M 550 132 L 550 150 L 380 150 L 380 228" fill="none" stroke="#C0392B" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="465" y="144" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B">s1 waits for s2's S</text>
+<path d="M 720 228 L 720 196 L 220 196 L 220 132" fill="none" stroke="#C0392B" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="470" y="190" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">s2 would wait for s1's S: a cycle</text>
+<text x="24" y="330" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">At t4 the waits-for graph has the cycle s1, s2, s1. The requester (s2) is the victim: its transaction is rolled back and its locks are</text>
+<text x="24" y="348" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">released, so s1's request is granted. Nothing is lost: s2 can retry after s1's COMMIT and then sees 11, the value it has to update.</text>
+</svg>

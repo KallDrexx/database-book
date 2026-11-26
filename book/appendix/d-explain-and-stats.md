@@ -18,6 +18,9 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 | `heap_reads` | ch 10 | rows fetched from the heap by `.lookup` (0 for a covering index); printed after `dirty_writes`; zeroed by `.stats reset` |
 | `temp_pages_written` | ch 16 | pages of `page_size` bytes written to `DATA_DIR/tmp/` by sorts, aggregations and `DISTINCT` (reads are not counted; temp I/O is not in `disk_reads`, `disk_writes` or any pool counter); printed after `heap_reads`; zeroed by `.stats reset` |
 | `flushes` | ch 20 | WAL flushes: operations that wrote buffered log records to the log file (commit, the WAL rule before a page write, a disk-manager change); printed after `temp_pages_written`; zeroed by `.stats reset`; the same counter as `flushes` of `.wal stats` |
+| `lock_grants` | ch 25 | locks first taken or upgraded by any session, immediately or after a wait (a lock already held in a sufficient mode counts nothing); printed after `flushes`; zeroed by `.stats reset` |
+| `lock_waits` | ch 25 | lock requests that had to wait; printed after `lock_grants`; zeroed by `.stats reset` |
+| `deadlocks` | ch 25 | deadlock victims chosen; printed after `lock_waits`; zeroed by `.stats reset` |
 
 (Later chapters complete this table; the above are the keys named in AGENTS.md.)
 
@@ -434,3 +437,23 @@ The counters are not reset by `.stats reset` and are 0 after a restart. No `.sta
 Log shape (read with `.wal dump`): a committed transaction is `BEGIN`, its records, `COMMIT`; a rolled-back one is `BEGIN`, its records, one `CLR` per page-changing record not already reverted, `ABORT`; a command that failed after logging, in autocommit, is its records, its `CLR`s, `ABORT`. A transaction that logged nothing has no record. Measured with `.stats` and `.wal dump`: a transaction's log flushes (from the `OK` of `BEGIN` through the `OK` of `COMMIT`) number at most `1 + A + W`, where `A` is the number of `ALLOC` and `FREE` records it appended and `W` the increase of `dirty_writes` (the harness adds a margin of 2).
 
 `.fail after <n>`, `n` a positive decimal integer: the n-th `PAGE`, `ALLOC` or `FREE` record that would be appended from now on is not appended and the command that needed it answers `ERR io`; the failure happens once. `.fail off` disarms. Both answer a bare `OK`; any other form is `ERR syntax`. Compensation records are not counted. After a failure at position `n`, `undo_records` has grown by exactly `n - 1`.
+
+## `.session`, `.locks` and lock counters (ch 25)
+
+`.locks` takes no argument (`ERR syntax` otherwise), reads and writes no page, and prints one row line per lock **held or requested** by any session, in any order, then a bare `OK`:
+
+    | <session> <resource> <mode> <state>
+
+`<resource>` is `catalog`, `writer`, `table:<name>` or `row:<table>:<page>:<slot>`; `<mode>` is `IS`, `IX`, `S`, `SIX` or `X`; `<state>` is `granted` or `waiting` (for a waiting request, the mode requested after the upgrade). A session holds one lock per resource. With nothing locked the reply is a bare `OK`.
+
+Counting rules for `lock_grants` (one per lock first taken or upgraded; the harness checks these exact numbers, each statement on its own in autocommit):
+
+| Statement | `lock_grants` |
+|---|---|
+| `SELECT` that is not a point access, per table in `FROM` | 2 for one table (catalog `IS`, table `S`) |
+| point `SELECT` that finds its row | 3 (catalog `IS`, table `IS`, row `S`) |
+| point `UPDATE` or `DELETE` that finds its row | 4 (catalog `IS`, table `IX`, row `X`, `writer`) |
+| `UPDATE` or `DELETE` by scan that finds `k > 0` rows, below escalation | `3 + k` (catalog `IS`, table `SIX`, `k` rows, `writer`) |
+| `INSERT` of `n` rows, below escalation | `3 + n` |
+
+`lock_waits` grows by one per request that waits, and `deadlocks` by one per victim. `--lock-escalation N` (default 1000, 0 = off) is described in chapter 25 P.8. `.session <n>` (a positive integer, `OK`) selects the current session; `.txn status` answers for it, with process-wide counters.

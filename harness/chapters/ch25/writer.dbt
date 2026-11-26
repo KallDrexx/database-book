@@ -1,0 +1,47 @@
+# Chapter 25, P.7: at most one session has uncommitted changes. A second writer waits, even for a different row; the waiting
+# writers go in order, and each one's output follows the command that released it.
+> CREATE TABLE r (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO r VALUES (1, 1), (2, 2), (3, 3)
+OK 3
+> BEGIN
+OK
+> UPDATE r SET v = 10 WHERE id = 1
+OK 1
+@session 2
+> UPDATE r SET v = 20 WHERE id = 2
+@expect-wait
+@session 3
+> INSERT INTO r VALUES (4, 4)
+@expect-wait
+@session 4
+> DELETE FROM r WHERE id = 3
+@expect-wait
+@session 1
+> COMMIT
+OK
+[s2] OK 1
+[s3] OK 1
+[s4] OK 1
+> SELECT id, v FROM r ORDER BY id
+| 1|10
+| 2|20
+| 4|4
+OK 3 rows
+# a rollback frees the writer just the same; a statement that matches nothing still read the table, so it waits too
+> BEGIN
+OK
+> INSERT INTO r VALUES (5, 5)
+OK 1
+@session 2
+> UPDATE r SET v = 0 WHERE id = 99
+@expect-wait
+@session 1
+> ROLLBACK
+OK
+[s2] OK 0
+> SELECT id, v FROM r ORDER BY id
+| 1|10
+| 2|20
+| 4|4
+OK 3 rows

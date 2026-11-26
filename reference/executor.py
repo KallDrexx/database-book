@@ -32,6 +32,7 @@ import codec
 import costing
 import index as ixmod
 import joins
+import locks as lk
 import planner
 import sortagg
 import stats
@@ -444,7 +445,77 @@ class Executor:
         if fn is None:
             raise later({"vacuum": "VACUUM", "declare": "cursors", "fetch": "cursors", "close": "cursors"}[h],
                         {"vacuum": 26, "declare": 27, "fetch": 27, "close": 27}[h])
+        self.lock_statement(h, tree)
+        self.cbo, self.choice = False, None
         return fn(tree)
+
+    # ---- locks (chapter 25) ---------------------------------------------------------------
+    DDL = ("create-table", "create-index", "create-unique-index", "drop-table", "drop-index", "analyze")
+
+    def lock_statement(self, h, tree):
+        """Take the locks a statement needs before it changes anything; a lock that cannot be granted raises locks.Wait and the
+        statement runs again from the start when it is. UPDATE and DELETE take their row locks after they have found their rows."""
+        lm, s = self.srv.lm, self.srv.txn
+        if h in self.DDL:
+            lm.acquire(s, lk.CATALOG, lk.X)
+            self.take_writer()
+        elif h in ("select", "insert", "update", "delete"):
+            lm.acquire(s, lk.CATALOG, lk.IS)
+            if h == "select":
+                self.lock_select(tree)
+            elif h == "insert":
+                t = self.table(tree[1])
+                n = len(tree) - 3
+                if lm.escalation and lm.row_x_count(s, t.name) + n > lm.escalation:
+                    lm.acquire(s, lk.table_res(t.name), lk.X)
+                else:
+                    lm.acquire(s, lk.table_res(t.name), lk.IX)
+                self.take_writer()
+
+    def take_writer(self):
+        s = self.srv.txn
+        self.srv.lm.acquire(s, lk.WRITER, lk.X)
+        s.on_writer()
+
+    def lock_select(self, node):
+        part = {p[0]: p for p in node[1:] if isinstance(p, tuple)}
+        rvs = self.flatten(part["from"][1:])
+        lm, s = self.srv.lm, self.srv.txn
+        if len(rvs) == 1:                         # a point lookup (one row through a unique index) locks the row, not the table
+            n, t, on = rvs[0]
+            self.cbo = self.stats_ok([t])
+            fp = self.from_plan([(n, t, on)], Scope(rvs=[(n, t)]), self.where_of(node))
+            if fp.single:
+                found = drain(fp.build())
+                if found:
+                    lm.acquire(s, lk.table_res(t.name), lk.IS)
+                    for rid, _row in found:
+                        lm.acquire(s, lk.row_res(t.name, rid), lk.S)
+                    return
+        for _n, t, _on in rvs:
+            lm.acquire(s, lk.table_res(t.name), lk.S)
+
+    def lock_changes(self, t, fp, found):
+        """UPDATE/DELETE: the table lock (IX for a point, SIX for a scan), then X on each row found, or X on the table past the
+        escalation threshold; then the writer lock."""
+        lm, s = self.srv.lm, self.srv.txn
+        tr = lk.table_res(t.name)
+        if not found:
+            if fp.single:
+                lm.acquire(s, tr, lk.SIX)         # the absence of the row was read
+            return
+        if lm.held(s, tr) != lk.X:
+            if lm.escalation and lm.row_x_count(s, t.name) + len(found) > lm.escalation:
+                lm.acquire(s, tr, lk.X)
+            else:
+                for rid, _row in found:
+                    lm.acquire(s, lk.row_res(t.name, rid), lk.X)
+        self.take_writer()
+
+    def new_row_lock(self, t, rid):
+        lm, s = self.srv.lm, self.srv.txn
+        if lm.held(s, lk.table_res(t.name)) != lk.X:
+            lm.force(s, lk.row_res(t.name, rid), lk.X)
 
     # ---- queries ------------------------------------------------------------------------
     def table(self, name):
@@ -984,6 +1055,7 @@ class Executor:
                     seen.add(k)
                     for _k, rid in ims.matches(ix, k):
                         if rid not in replaced:
+                            self.srv.lm.force(self.srv.txn, lk.row_res(t.name, rid), lk.S)     # the failure read this row
                             raise ExecError("constraint", "duplicate key in unique index %s" % ix.name)
 
     def store(self, t, vals):
@@ -1007,6 +1079,7 @@ class Executor:
         self.validate(t, [(v, None, None) for v in rows])
         for vals in rows:
             rid = t.heap.insert(codec.enc_row(t.types, vals))
+            self.new_row_lock(t, rid)
             self.ims.add_row(t, vals, rid)
         return [], "OK %d" % len(rows)
 
@@ -1015,7 +1088,10 @@ class Executor:
         sc = Scope(t.name, t)
         sets = [(sc.names[0][unname(c)], compile_expr(e, sc)) for c, e in node[2][1:]]
         self.cbo = self.stats_ok([t])
-        found = drain(self.from_plan([(t.name, t, None)], sc, self.where_of(node)).build())    # Halloween: read everything first
+        fp = self.from_plan([(t.name, t, None)], sc, self.where_of(node))
+        self.srv.lm.acquire(self.srv.txn, lk.table_res(t.name), lk.IX if fp.single else lk.SIX)
+        found = drain(fp.build())    # Halloween: read everything first
+        self.lock_changes(t, fp, found)
         changes = []
         for rid, old in found:
             new = list(old)
@@ -1032,7 +1108,10 @@ class Executor:
     def delete(self, node):
         t = self.table(node[1])
         self.cbo = self.stats_ok([t])
-        found = drain(self.from_plan([(t.name, t, None)], Scope(t.name, t), self.where_of(node)).build())
+        fp = self.from_plan([(t.name, t, None)], Scope(t.name, t), self.where_of(node))
+        self.srv.lm.acquire(self.srv.txn, lk.table_res(t.name), lk.IX if fp.single else lk.SIX)
+        found = drain(fp.build())
+        self.lock_changes(t, fp, found)
         for rid, old in found:
             t.heap.delete(rid)
             self.ims.remove_row(t, old, rid)

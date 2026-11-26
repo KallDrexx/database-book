@@ -1,0 +1,33 @@
+# Chapter 25: the classic lost update is impossible: both read, both write; one waits, the other is the deadlock victim.
+> CREATE TABLE c (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO c VALUES (1, 10)
+OK 1
+> BEGIN
+OK
+> SELECT v FROM c WHERE id = 1
+| 10
+OK 1 rows
+@session 2
+> BEGIN
+OK
+> SELECT v FROM c WHERE id = 1
+| 10
+OK 1 rows
+@session 1
+> UPDATE c SET v = 11 WHERE id = 1
+@expect-wait
+@session 2
+> UPDATE c SET v = 12 WHERE id = 1
+@error deadlock
+[s1] OK 1
+# the victim's transaction is gone
+> COMMIT
+@error txn
+> SELECT v FROM c WHERE id = 1
+@expect-wait
+@session 1
+> COMMIT
+OK
+[s2] | 11
+[s2] OK 1 rows

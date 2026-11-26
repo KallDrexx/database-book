@@ -1,0 +1,37 @@
+# Chapter 25, P.4: a point read locks the row (and intends on the table), a scan locks the table; a writer needs the row.
+> CREATE TABLE acct (id INTEGER PRIMARY KEY, bal INTEGER)
+OK
+> INSERT INTO acct VALUES (1, 100), (2, 200), (3, 300)
+OK 3
+> BEGIN
+OK
+> SELECT bal FROM acct WHERE id = 1
+| 100
+OK 1 rows
+@session 2
+# another reader, by row or by scan, is never in the way
+> SELECT bal FROM acct WHERE id = 1
+| 100
+OK 1 rows
+> SELECT SUM(bal) FROM acct
+| 600
+OK 1 rows
+# a writer of another row is not in the way of a reader of row 1
+> UPDATE acct SET bal = 222 WHERE id = 2
+OK 1
+# a writer of row 1 waits for the reader
+> UPDATE acct SET bal = 111 WHERE id = 1
+@expect-wait
+@session 1
+# the reader's own second read is unchanged: repeatable
+> SELECT bal FROM acct WHERE id = 1
+| 100
+OK 1 rows
+> COMMIT
+OK
+[s2] OK 1
+> SELECT id, bal FROM acct ORDER BY id
+| 1|111
+| 2|222
+| 3|300
+OK 3 rows

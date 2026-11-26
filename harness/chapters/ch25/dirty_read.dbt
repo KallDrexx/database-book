@@ -1,0 +1,60 @@
+# Chapter 25, P.3 and P.4: a writer blocks a conflicting reader until it ends; no dirty reads, by row or by scan.
+> CREATE TABLE acct (id INTEGER PRIMARY KEY, bal INTEGER)
+OK
+> INSERT INTO acct VALUES (1, 100), (2, 200)
+OK 2
+> BEGIN
+OK
+> UPDATE acct SET bal = 50 WHERE id = 1
+OK 1
+@session 2
+# a reader of the changed row waits ...
+> SELECT bal FROM acct WHERE id = 1
+@expect-wait
+@session 3
+# ... a reader of another row does not (row locks) ...
+> SELECT bal FROM acct WHERE id = 2
+| 200
+OK 1 rows
+# ... a scan waits (it reads every row, including the changed one)
+> SELECT SUM(bal) FROM acct
+@expect-wait
+@session 1
+> COMMIT
+OK
+[s2] | 50
+[s2] OK 1 rows
+[s3] | 250
+[s3] OK 1 rows
+# a rollback shows the old values
+> BEGIN
+OK
+> UPDATE acct SET bal = 60 WHERE id = 2
+OK 1
+@session 2
+> SELECT SUM(bal) FROM acct
+@expect-wait
+@session 1
+> ROLLBACK
+OK
+[s2] | 250
+[s2] OK 1 rows
+# the same for a row that was deleted and one that was inserted
+> BEGIN
+OK
+> DELETE FROM acct WHERE id = 1
+OK 1
+> INSERT INTO acct VALUES (3, 300)
+OK 1
+@session 2
+> SELECT bal FROM acct WHERE id = 1
+@expect-wait
+@session 3
+> SELECT bal FROM acct WHERE id = 3
+@expect-wait
+@session 1
+> ROLLBACK
+OK
+[s2] | 50
+[s2] OK 1 rows
+[s3] OK 0 rows

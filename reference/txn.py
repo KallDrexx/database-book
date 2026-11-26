@@ -29,45 +29,73 @@ class TxnError(Exception):
         self.message = message
 
 
-class Txn:
-    def __init__(self, srv):
-        self.srv = srv
-        self.active = False
-        self.txid = 0
+class Counters:
+    """Chapter 25: what every session adds to (`.txn status` counts the whole process)."""
+
+    def __init__(self):
         self.next_id = 1
         self.commits = self.rollbacks = self.statement_undos = self.undo_records = 0
+
+
+class Txn:
+    """One session's transaction state. Chapter 25: at most one session at a time holds the `writer` lock, so the log and the undo
+    list (`wal.track`) always belong to that session; the others only read."""
+
+    def __init__(self, srv, num=1, counters=None):
+        self.srv = srv
+        self.num = num
+        self.c = counters or Counters()
+        self.active = False
+        self.txid = 0
+        self.began = False       # the BEGIN record has been scheduled (the session took the writer lock)
+        self.pending = None      # chapter 25: the statement this session waits to run
         self.stmt_start = 0
+
+    def owns(self):
+        """True unless another session holds the writer lock: then the log is not this session's to commit or undo."""
+        w = self.srv.lm.writer()
+        return w is None or w is self
 
     # -- the statements ---------------------------------------------------------------------------------------
     def begin(self):
         if self.active:
             raise TxnError("a transaction is already open")
         w = self.srv.wal
-        self.txid = max(self.next_id, w.lsn + 1)
-        self.next_id = self.txid + 1
+        self.txid = max(self.c.next_id, w.lsn + 1)
+        self.c.next_id = self.txid + 1
         self.active = True
-        if self.srv.repl is None or not self.srv.repl.source:     # a secondary logs nothing of its own
-            w.begin_txid = self.txid
+
+    def on_writer(self):
+        """The session just got (or already has) the writer lock: its BEGIN record is written before its first record."""
+        if self.active and not self.began and (self.srv.repl is None or not self.srv.repl.source):
+            self.began = True
+            self.srv.wal.begin_txid = self.txid
 
     def commit(self):
         if not self.active:
             raise TxnError("no transaction is open")
         w = self.srv.wal
-        if w.uncommitted:
+        if w.uncommitted and self.owns():
             w.log_commit()
             self.srv.flush_wanted = True
         self._end()
-        self.commits += 1
+        self.c.commits += 1
 
     def rollback(self):
         if not self.active:
             raise TxnError("no transaction is open")
         self._abort()
-        self.rollbacks += 1
+        self.c.rollbacks += 1
+
+    def deadlock_victim(self):
+        """Chapter 25: the whole transaction is rolled back (an autocommit statement has nothing to undo: it waited before changing)."""
+        if self.active:
+            self._abort()
+            self.c.rollbacks += 1
 
     def _abort(self):
         w = self.srv.wal
-        if w.track or w.uncommitted:
+        if self.owns() and (w.track or w.uncommitted):
             self.undo_to(0)
             w.log_abort()
             self.srv.flush_wanted = True
@@ -76,7 +104,10 @@ class Txn:
     def _end(self):
         self.active = False
         self.txid = 0
-        self.srv.wal.begin_txid = None
+        self.began = False
+        if self.owns():
+            self.srv.wal.begin_txid = None
+        self.srv.release_locks(self)
 
     def abort_on_exit(self):
         """Graceful exit with a transaction open: roll it back."""
@@ -87,11 +118,12 @@ class Txn:
     # -- state shown by .txn status ---------------------------------------------------------------------------
     def status_rows(self):
         w = self.srv.wal
-        logged = self.active and w.begin_txid is None and bool(w.track)
+        logged = self.active and self.owns() and w.begin_txid is None and bool(w.track)
+        c = self.c
         return [("active", "true" if self.active else "false"), ("txid", self.txid),
                 ("first_lsn", w.track[0][0] if logged else 0), ("records", len(w.track) if logged else 0),
-                ("commits", self.commits), ("rollbacks", self.rollbacks),
-                ("statement_undos", self.statement_undos), ("undo_records", self.undo_records)]
+                ("commits", c.commits), ("rollbacks", c.rollbacks),
+                ("statement_undos", c.statement_undos), ("undo_records", c.undo_records)]
 
     # -- commands ---------------------------------------------------------------------------------------------
     def command_started(self):
@@ -104,7 +136,7 @@ class Txn:
             return
         n = self.undo_to(self.stmt_start)
         if n:
-            self.statement_undos += 1
+            self.c.statement_undos += 1
         if not self.active:                    # autocommit: the failed command is its own, aborted, transaction
             w.log_abort()
             self.srv.flush_wanted = True
@@ -130,7 +162,7 @@ class Txn:
                 self._undo_one(typ, payload, prev)
                 n += 1
             i -= 1
-        self.undo_records += n
+        self.c.undo_records += n
         if n:
             srv.rebuild_layers()
         return n

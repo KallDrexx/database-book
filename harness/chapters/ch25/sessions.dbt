@@ -1,0 +1,75 @@
+# Chapter 25, P.2: sessions. Each has its own transaction state; .session needs a positive integer.
+> .session
+@error syntax
+> .session 0
+@error syntax
+> .session x
+@error syntax
+> .session -1
+@error syntax
+> .session 1 2
+@error syntax
+> CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO t VALUES (1, 10), (2, 20)
+OK 2
+# session 1 opens a transaction; session 2 has none of its own
+> BEGIN
+OK
+@session 2
+> COMMIT
+@error txn
+> ROLLBACK
+@error txn
+> BEGIN
+OK
+> BEGIN
+@error txn
+@session 1
+> BEGIN
+@error txn
+> COMMIT
+OK
+> COMMIT
+@error txn
+@session 2
+> ROLLBACK
+OK
+> ROLLBACK
+@error txn
+# a session is created by its first use
+@session 7
+> SELECT id FROM t ORDER BY id
+| 1
+| 2
+OK 2 rows
+> BEGIN
+OK
+> INSERT INTO t VALUES (3, 30)
+OK 1
+@session 1
+# session 7 holds locks (the catalog among them), so a change of the schema waits for it
+> CREATE TABLE u (a INTEGER)
+@expect-wait
+@session 7
+> ROLLBACK
+OK
+[s1] OK
+@session 1
+> SELECT id FROM t ORDER BY id
+| 1
+| 2
+OK 2 rows
+> SELECT a FROM u
+OK 0 rows
+# the process ends with sessions open: nothing of them is committed
+@session 3
+> BEGIN
+OK
+> INSERT INTO t VALUES (4, 40)
+OK 1
+@restart
+> SELECT id FROM t ORDER BY id
+| 1
+| 2
+OK 2 rows

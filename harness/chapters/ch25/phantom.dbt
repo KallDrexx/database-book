@@ -1,0 +1,41 @@
+# Chapter 25: a range scan blocks an insert into that range, so the second scan of a transaction returns the same rows.
+> CREATE TABLE r (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO r VALUES (10, 1), (20, 2), (30, 3)
+OK 3
+> BEGIN
+OK
+> SELECT id FROM r WHERE id BETWEEN 15 AND 25
+| 20
+OK 1 rows
+@session 2
+> INSERT INTO r VALUES (22, 9)
+@expect-wait
+@session 1
+> SELECT id FROM r WHERE id BETWEEN 15 AND 25
+| 20
+OK 1 rows
+> SELECT COUNT(*) FROM r
+| 3
+OK 1 rows
+> COMMIT
+OK
+[s2] OK 1
+> SELECT id FROM r WHERE id BETWEEN 15 AND 25 ORDER BY id
+| 20
+| 22
+OK 2 rows
+# a point read that finds nothing guards the absent key as well
+> BEGIN
+OK
+> SELECT v FROM r WHERE id = 25
+OK 0 rows
+@session 2
+> INSERT INTO r VALUES (25, 5)
+@expect-wait
+> DELETE FROM r WHERE id = 20
+@error txn
+@session 1
+> COMMIT
+OK
+[s2] OK 1

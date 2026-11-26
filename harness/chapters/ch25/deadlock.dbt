@@ -1,0 +1,116 @@
+# Chapter 25: a deadlock between two writers on two tables. The session whose request closes the cycle gets ERR deadlock and its
+# transaction is rolled back; the other one completes.
+> CREATE TABLE a (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> CREATE TABLE b (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO a VALUES (1, 0)
+OK 1
+> INSERT INTO b VALUES (1, 0)
+OK 1
+> BEGIN
+OK
+> UPDATE a SET v = 1 WHERE id = 1
+OK 1
+@session 2
+> BEGIN
+OK
+> SELECT v FROM b WHERE id = 1
+| 0
+OK 1 rows
+@session 1
+> UPDATE b SET v = 1 WHERE id = 1
+@expect-wait
+@session 2
+> UPDATE a SET v = 2 WHERE id = 1
+@error deadlock
+[s1] OK 1
+# session 2 is out of its transaction: autocommit again, and its own insert is not undone by anything of session 1
+> INSERT INTO b VALUES (2, 7)
+@expect-wait
+@session 1
+> COMMIT
+OK
+[s2] OK 1
+> SELECT id, v FROM a ORDER BY id
+| 1|1
+OK 1 rows
+> SELECT id, v FROM b ORDER BY id
+| 1|1
+| 2|7
+OK 2 rows
+# the other way round: now session 2 holds the writer lock and session 1 is the one that read
+> BEGIN
+OK
+> SELECT v FROM a WHERE id = 1
+| 1
+OK 1 rows
+@session 2
+> BEGIN
+OK
+> UPDATE b SET v = 5 WHERE id = 2
+OK 1
+@session 1
+> UPDATE b SET v = 6 WHERE id = 2
+@expect-wait
+@session 2
+> UPDATE a SET v = 9 WHERE id = 1
+@error deadlock
+[s1] OK 1
+@session 1
+> COMMIT
+OK
+> SELECT id, v FROM b ORDER BY id
+| 1|1
+| 2|6
+OK 2 rows
+> SELECT id, v FROM a ORDER BY id
+| 1|1
+OK 1 rows
+# a cycle through three sessions: s1 (the writer) waits for s3, s3 for s2, s2 for s1. s1 closes it and is the victim.
+> CREATE TABLE c (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> INSERT INTO c VALUES (1, 0)
+OK 1
+> BEGIN
+OK
+> UPDATE a SET v = 3 WHERE id = 1
+OK 1
+@session 2
+> BEGIN
+OK
+> SELECT v FROM b WHERE id = 1
+| 1
+OK 1 rows
+@session 3
+> BEGIN
+OK
+> SELECT v FROM c WHERE id = 1
+| 0
+OK 1 rows
+> UPDATE b SET v = 4 WHERE id = 1
+@expect-wait
+@session 2
+> SELECT v FROM a WHERE id = 1
+@expect-wait
+@session 1
+> UPDATE c SET v = 5 WHERE id = 1
+@error deadlock
+[s2] | 1
+[s2] OK 1 rows
+> COMMIT
+@error txn
+@session 2
+> COMMIT
+OK
+[s3] OK 1
+@session 3
+> COMMIT
+OK
+> SELECT id, v FROM a ORDER BY id
+| 1|1
+OK 1 rows
+> SELECT id, v FROM b ORDER BY id
+| 1|4
+| 2|6
+OK 2 rows
