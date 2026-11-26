@@ -18,12 +18,19 @@ with every stage optional.
 Chapter 17 adds joins (joins.py): a FROM with several range variables runs as a left-deep chain of join steps, each by the
 algorithm `.set join` names (nested loop, block nested loop, index nested loop, hash join with Grace partitioning).
 
-Features of later chapters (EXPLAIN, ANALYZE, VACUUM, transactions, cursors) are refused with ERR syntax.
+Chapter 18 turns the construction of those operators into planning (planner.py and the planner section below): a SELECT, and the WHERE of
+an UPDATE or DELETE, becomes a tree of Plan nodes (constant folding, Empty, conjuncts pushed down to their table, IndexScan by the best
+index a `col op literal` condition fits, a rule for `.set join auto`) that EXPLAIN prints and that is then built into the operators above.
+`.set opt off` skips the rewrites and the index choice, which gives the plans of chapters 15 to 17.
+
+Features of later chapters (ANALYZE, VACUUM, transactions, cursors) are refused with ERR syntax.
 """
 import codec
 import index as ixmod
 import joins
+import planner
 import sortagg
+from planner import Plan
 import sqlparser
 from binder import unname
 
@@ -303,6 +310,43 @@ class SeqScan:
         self.it = iter(())
 
 
+class Empty:
+    """Chapter 18: a row source that is known to return nothing (a condition that is false for every row). Reads no page."""
+
+    def open(self):
+        pass
+
+    def next(self):
+        return None
+
+    def close(self):
+        pass
+
+
+class IndexScan:
+    """Chapter 18: the rows of a table found through an index, in index order (key, then RID), fetched from the heap by RID.
+    A B+tree is read as the key range [lo, hi] leaf by leaf (lazily, so a LIMIT above stops it early); a hash index answers
+    its one equality key."""
+
+    def __init__(self, table, access, ims):
+        self.table, self.a, self.ims = table, access, ims
+
+    def open(self):
+        a = self.a
+        if a.hashed:
+            self.it = iter(self.ims.matches(a.ix, a.prefix))
+        else:
+            self.it = ((k, (v >> 16, v & 0xFFFF)) for k, v in a.ix.tree.range_iter(a.lo, a.hi))
+
+    def next(self):
+        for _key, rid in self.it:
+            return rid, codec.dec_row(self.table.types, self.table.heap.get(rid))
+        return None
+
+    def close(self):
+        self.it = iter(())
+
+
 class Filter:
     def __init__(self, child, pred):
         self.child, self.pred = child, pred
@@ -385,14 +429,14 @@ class Executor:
 
     def execute(self, tree):
         h = tree[0]
-        fn = {"select": self.select, "insert": self.insert, "update": self.update, "delete": self.delete,
+        fn = {"select": self.select, "explain": self.explain, "insert": self.insert, "update": self.update, "delete": self.delete,
               "create-table": self.create_table, "create-index": self.create_index,
               "create-unique-index": self.create_index, "drop-table": self.drop_table,
               "drop-index": self.drop_index}.get(h)
         if fn is None:
-            raise later({"explain": "EXPLAIN", "analyze": "ANALYZE", "vacuum": "VACUUM", "begin": "transactions",
+            raise later({"analyze": "ANALYZE", "vacuum": "VACUUM", "begin": "transactions",
                          "commit": "transactions", "rollback": "transactions", "declare": "cursors",
-                         "fetch": "cursors", "close": "cursors"}[h], {"explain": 18, "analyze": 19, "vacuum": 26,
+                         "fetch": "cursors", "close": "cursors"}[h], {"analyze": 19, "vacuum": 26,
                                                                        "declare": 27, "fetch": 27, "close": 27}.get(h, 24))
         return fn(tree)
 
@@ -411,11 +455,147 @@ class Executor:
                 return p[1]
         return None
 
-    def scan_plan(self, t, sc, where):
-        plan = SeqScan(t)
+    # ---- the planner (chapter 18) -----------------------------------------------------------
+    def const(self, e):
+        return compile_expr(e, Scope())([])
+
+    @staticmethod
+    def chain(conds):
+        e = conds[0]
+        for c in conds[1:]:
+            e = ("and", e, c)
+        return e
+
+    def text(self, e):
+        t = planner.sql_text(e, unname)
+        if t.startswith("(") and t.endswith(")"):          # the outermost parentheses add nothing
+            depth, quoted = 0, False
+            for i, ch in enumerate(t):
+                if ch == "'":
+                    quoted = not quoted
+                elif not quoted:
+                    depth += (ch == "(") - (ch == ")")
+                    if depth == 0 and i < len(t) - 1:
+                        return t
+            return t[1:-1]
+        return t
+
+    def scan_of(self, name, t, conds):
+        """A Plan that reads table `t` (range variable `name`) and keeps the rows for which every conjunct in `conds`
+        (each over this table alone) is true: an IndexScan when a search condition fits an index, else a SeqScan."""
+        sc = Scope(rvs=[(name, t)])
+        access = None
+        if conds and self.srv.opt:
+            access = planner.choose_access(
+                t, self.ims.of_table(t), conds,
+                lambda c: planner.search_terms(c, sc.resolve, lambda p: t.cols[p][1], unname), unname)
+        if access is not None:
+            ims = self.ims
+            scan = Plan("IndexScan", "%s.%s" % (t.name, access.ix.name), [], lambda k: IndexScan(t, access, ims),
+                        note="[%s]" % " AND ".join(self.text(c) for c in access.used), single=access.single)
+            conds = [c for c in conds if c not in access.used]
+        else:
+            scan = Plan("SeqScan", t.name, [], lambda k: SeqScan(t))
+        if conds:
+            f = compile_expr(self.chain(conds), sc)
+            scan = Plan("Filter", self.text(self.chain(conds)), [scan], lambda k: Filter(k[0], f), single=scan.single)
+        return scan
+
+    def from_plan(self, rvs, sc, where):
+        """The plan of a FROM list with its conditions: scans (maybe through indexes), filters, and a left-deep chain of joins."""
+        opt = self.srv.opt
+        n = len(rvs)
+        per_table, steps, rest = [[] for _ in rvs], [[] for _ in rvs], []
+        raw = []
+        for k, (_n, _t, on) in enumerate(rvs):
+            if on is not None:
+                raw += [(c, k) for c in self.conjuncts(on)]
         if where is not None:
-            plan = Filter(plan, compile_expr(where, sc))
+            raw += [(c, None) for c in self.conjuncts(where)]
+        empty = False
+        for c, k in raw:
+            if opt:
+                for c2 in planner.conjuncts(planner.fold(c, self.const, ExecError)):
+                    if c2 == ("true",):
+                        continue
+                    if c2 in (("false",), ("null",)):
+                        empty = True
+                        continue
+                    where_ = {sc.rv_of(sc.resolve(x)) for x in planner.cols_in(c2)}
+                    if len(where_) <= 1:
+                        per_table[min(where_) if where_ else 0].append(c2)
+                    else:
+                        steps[max(where_)].append(c2)
+            elif k is not None:
+                steps[k].append(c)
+            else:
+                p = self.column_pair(c, sc)
+                if p:
+                    steps[max(sc.rv_of(p[0]), sc.rv_of(p[1]))].append(c)
+                else:
+                    rest.append(c)
+        if empty:
+            return Plan("Empty", "", [], lambda k: Empty(), single=True)
+        plan = self.scan_of(rvs[0][0], rvs[0][1], per_table[0])
+        for k in range(1, n):
+            plan = self.join_plan(plan, sc, k, steps[k], per_table[k])
+        if rest:
+            f = compile_expr(self.chain(rest), sc)
+            plan = Plan("Filter", self.text(self.chain(rest)), [plan], lambda k: Filter(k[0], f))
         return plan
+
+    def join_plan(self, outer, sc, k, conds, inner_conds):
+        """Step k of the chain: the outer plan joined with base table k by the algorithm `.set join` names (auto: a rule)."""
+        name, t, off = sc.rvs[k]
+        keys, residual = [], []
+        for c in conds:
+            p = self.column_pair(c, sc)
+            if p is not None:
+                a, b = p
+                if sc.rv_of(a) == k and sc.rv_of(b) < k:
+                    a, b = b, a
+                if sc.rv_of(b) == k and sc.rv_of(a) < k:
+                    keys.append((a, b - off, sc.type_at(a) != sc.type_at(b)))
+                    continue
+            residual.append(c)
+        fns = [compile_expr(c, sc) for c in conds]
+        resid_fns = [compile_expr(c, sc) for c in residual]
+        srv = self.srv
+        mode = srv.join_mode
+        pick = self.pick_index(t, keys) if keys else None
+        if mode == "auto":
+            if srv.opt and outer.single and pick is not None:
+                algo = "index"                  # rule: at most one outer row, so one probe beats scanning or hashing the inner table
+            else:
+                algo = "hash" if keys else "block"
+        else:
+            algo = mode
+        if algo == "index" and pick is None:
+            algo = "block"
+        if algo == "hash" and not keys:
+            algo = "block"
+        text = " AND ".join(self.text(c) for c in conds) or "true"
+        if algo == "index":
+            ix, used = pick
+            ctypes = [t.cols[ic][1] for _o, ic, _m in used]
+            local = Scope(rvs=[(name, t)])
+            ipred = [compile_expr(c, local) for c in inner_conds] or None
+            opos = [o for o, _i, _m in used]
+            single = outer.single and (ix.unique or ix.primary) and len(used) == len(ix.cols)
+            note = "[%s]" % " AND ".join(self.text(c) for c in conds + inner_conds)
+            return Plan("IndexNestedLoopJoin", "%s.%s" % (t.name, ix.name), [outer],
+                        lambda kids: joins.IndexNestedLoop(kids[0], t, ix, self.ims, opos, ctypes, fns, ipred), note=note, single=single)
+        inner = self.scan_of(name, t, inner_conds)
+        B, ps = srv.work_mem, self.pool.page_size
+        if algo == "nested":
+            return Plan("NestedLoopJoin", text, [outer, inner], lambda kids: joins.NestedLoop(kids[0], kids[1], fns),
+                        single=outer.single and inner.single)
+        if algo == "block":
+            return Plan("BlockNestedLoopJoin", text, [outer, inner],
+                        lambda kids: joins.BlockNestedLoop(kids[0], kids[1], keys, resid_fns if keys else fns, B, ps),
+                        single=outer.single and inner.single)
+        return Plan("HashJoin", text, [outer, inner],
+                    lambda kids: joins.HashJoin(kids[0], kids[1], keys, resid_fns, srv.temp, B, ps), single=outer.single and inner.single)
 
     # ---- joins (chapter 17) ---------------------------------------------------------------
     def flatten(self, srcs):
@@ -446,63 +626,6 @@ class Executor:
             if sc.rv_of(a) != sc.rv_of(b):
                 return a, b
         return None
-
-    def join_plan(self, rvs, sc, where):
-        """Left-deep: ((r0 join r1) join r2) ..., each step with its ON conjuncts and the WHERE conjuncts of the form
-        `column = column` that link the new range variable to an earlier one. The rest of WHERE filters the result."""
-        step = [[] for _ in rvs]
-        for k, (_n, _t, on) in enumerate(rvs):
-            if on is not None:
-                step[k] += self.conjuncts(on)
-        rest = []
-        if where is not None:
-            for c in self.conjuncts(where):
-                p = self.column_pair(c, sc)
-                if p:
-                    step[max(sc.rv_of(p[0]), sc.rv_of(p[1]))].append(c)
-                else:
-                    rest.append(c)
-        plan = SeqScan(rvs[0][1])
-        for k in range(1, len(rvs)):
-            plan = self.join_step(plan, sc, k, step[k])
-        if rest:
-            fs = [compile_expr(c, sc) for c in rest]
-            plan = Filter(plan, lambda r: all(f(r) is True for f in fs))
-        return plan
-
-    def join_step(self, outer, sc, k, conds):
-        name, t, off = sc.rvs[k]
-        keys, residual = [], []
-        for c in conds:
-            p = self.column_pair(c, sc)
-            if p is not None:
-                a, b = p
-                if sc.rv_of(a) == k and sc.rv_of(b) < k:
-                    a, b = b, a
-                if sc.rv_of(b) == k and sc.rv_of(a) < k:
-                    keys.append((a, b - off, sc.type_at(a) != sc.type_at(b)))
-                    continue
-            residual.append(c)
-        fns = [compile_expr(c, sc) for c in conds]
-        resid_fns = [compile_expr(c, sc) for c in residual]
-        srv = self.srv
-        mode = srv.join_mode
-        algo = ("hash" if keys else "block") if mode == "auto" else mode
-        if algo == "index":
-            pick = self.pick_index(t, keys)
-            if pick is None:
-                algo = "block"
-            else:
-                ix, used = pick
-                ctypes = [t.cols[ic][1] for _o, ic, _m in used]
-                return joins.IndexNestedLoop(outer, t, ix, self.ims, [o for o, _i, _m in used], ctypes, fns)
-        if algo == "hash" and not keys:
-            algo = "block"
-        if algo == "nested":
-            return joins.NestedLoop(outer, t, fns)
-        if algo == "block":
-            return joins.BlockNestedLoop(outer, t, keys, resid_fns if keys else fns, srv.work_mem, self.pool.page_size)
-        return joins.HashJoin(outer, t, keys, resid_fns, srv.temp, srv.work_mem, self.pool.page_size)
 
     def pick_index(self, t, keys):
         """The index of t whose leading columns are all equated to outer columns of the same type (a hash index: all its
@@ -547,7 +670,8 @@ class Executor:
             return ("slot", aggmap[n])
         return (e[0],) + tuple(self.subst(x, keymap, aggmap) if isinstance(x, tuple) else x for x in e[1:])
 
-    def select(self, node):
+
+    def plan_select(self, node):
         part = {p[0]: p for p in node[1:] if isinstance(p, tuple)}
         distinct = "distinct" in node[1:2]
         srcs = part["from"][1:]
@@ -580,10 +704,9 @@ class Executor:
         for e in items + [x for x, _d in orders] + ([having] if having else []):
             self.calls_in(e, calls)
         aggregating = bool(group or calls)
-        if len(rvs) == 1:
-            plan = self.scan_plan(rvs[0][1], sc, self.where_of(node))
-        else:
-            plan = self.join_plan(rvs, sc, self.where_of(node))
+        items_txt = ", ".join(self.text(e) for e in items)
+        orders_txt = ", ".join(self.text(e) + (" DESC" if d else "") for e, d in orders)
+        plan = self.from_plan(rvs, sc, self.where_of(node))
         if aggregating:
             keymap = {}
             for g in group:
@@ -610,17 +733,19 @@ class Executor:
                 if n not in seen:
                     seen.add(n)
                     infns.append(compile_expr(g, sc))
-            plan = Project(plan, infns + argfns)
-            mode = srv.agg_mode
-            if mode == "sort":
-                plan = sortagg.SortAggregate(plan, nk, aggs, space, B)
+            feed = infns + argfns
+            plan = Plan("Project", "", [plan], lambda k: Project(k[0], feed), hidden=True)
+            agg_txt = "; ".join(x for x in (", ".join(self.text(g) for g in group), ", ".join(self.text(c) for c in calls)) if x)
+            if srv.agg_mode == "sort":
+                plan = Plan("SortAggregate", agg_txt, [plan], lambda k: sortagg.SortAggregate(k[0], nk, aggs, space, B))
             else:
-                plan = sortagg.HashAggregate(plan, nk, aggs, space, B)
+                plan = Plan("HashAggregate", agg_txt, [plan], lambda k: sortagg.HashAggregate(k[0], nk, aggs, space, B))
             # after aggregation every expression is over the group row: [keys..., aggregate results...]
             sub = lambda e: self.subst(e, keymap, aggmap)
             empty = Scope()
             if having is not None:
-                plan = Filter(plan, compile_expr(sub(having), empty))
+                hf = compile_expr(sub(having), empty)
+                plan = Plan("Filter", self.text(having), [plan], lambda k: Filter(k[0], hf))
             items_c = [sub(e) for e in items]
             orders = [(sub(e), d) for e, d in orders]
             scope = empty
@@ -640,25 +765,36 @@ class Executor:
                 hidden.append(e)
                 item_norm[n] = ncols + len(hidden) - 1
                 spec.append((item_norm[n], d))
-        plan = Project(plan, [compile_expr(e, scope) for e in items_c + hidden])
+        pfns = [compile_expr(e, scope) for e in items_c + hidden]
+        plan = Plan("Project", items_txt, [plan], lambda k: Project(k[0], pfns))
         if distinct:
-            plan = sortagg.HashDistinct(plan, space, B)
+            plan = Plan("HashDistinct", "", [plan], lambda k: sortagg.HashDistinct(k[0], space, B))
         limit = int(part["limit"][1]) if "limit" in part else None
         offset = int(part["offset"][1]) if "offset" in part else 0
         if spec:
             if limit is not None:
-                plan = sortagg.TopN(plan, spec, limit + offset, space, B)
+                plan = Plan("TopN", "%s; %d" % (orders_txt, limit + offset), [plan],
+                            lambda k: sortagg.TopN(k[0], spec, limit + offset, space, B))
             else:
-                plan = sortagg.Sort(plan, spec, space, B)
+                plan = Plan("Sort", orders_txt, [plan], lambda k: sortagg.Sort(k[0], spec, space, B))
             if hidden:
-                plan = sortagg.Strip(plan, ncols)
+                plan = Plan("Strip", "", [plan], lambda k: sortagg.Strip(k[0], ncols), hidden=True)
         if limit is not None:
-            plan = Limit(plan, limit, offset)
+            plan = Plan("Limit", "%d" % limit + (" offset %d" % offset if offset else ""), [plan],
+                        lambda k: Limit(k[0], limit, offset))
+        return plan
+
+    def select(self, node):
+        plan = self.plan_select(node)
         try:
-            rows = drain(plan)
+            rows = drain(plan.build())
         except sortagg.AggError as e:
             raise type_err(str(e))
         return [self.fmt_row(r[1]) for r in rows], "OK %d rows" % len(rows)
+
+    def explain(self, node):
+        """Chapter 18: the plan of a SELECT, one row line per operator, indented two spaces per level. Nothing runs."""
+        return [self.fmt_row([line]) for line in self.plan_select(node[1]).lines()], "OK"
 
     @staticmethod
     def fmt_row(vals):
@@ -675,6 +811,7 @@ class Executor:
             else:
                 cells.append(str(v))
         return "| " + "|".join(cells)
+
 
     # ---- data changes -------------------------------------------------------------------
     def validate(self, t, changes):
@@ -729,7 +866,7 @@ class Executor:
         t = self.table(node[1])
         sc = Scope(t.name, t)
         sets = [(sc.names[0][unname(c)], compile_expr(e, sc)) for c, e in node[2][1:]]
-        found = drain(self.scan_plan(t, sc, self.where_of(node)))       # Halloween: read everything first
+        found = drain(self.from_plan([(t.name, t, None)], sc, self.where_of(node)).build())    # Halloween: read everything first
         changes = []
         for rid, old in found:
             new = list(old)
@@ -745,7 +882,7 @@ class Executor:
 
     def delete(self, node):
         t = self.table(node[1])
-        found = drain(self.scan_plan(t, Scope(t.name, t), self.where_of(node)))
+        found = drain(self.from_plan([(t.name, t, None)], Scope(t.name, t), self.where_of(node)).build())
         for rid, old in found:
             t.heap.delete(rid)
             self.ims.remove_row(t, old, rid)

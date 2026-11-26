@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="t d">
+  <title id="t">Reading an EXPLAIN</title>
+  <desc id="d">The plan of a two-table query printed by EXPLAIN, one operator per line with two spaces of indentation per level. Callouts point at the Project at the root, the hash join with its outer input first and inner input second, the IndexScan chosen by the search condition e.id &gt;= 100, and the Filter that holds the conjunct the index does not answer.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">EXPLAIN SELECT e.name, d.name FROM emp e JOIN dept d ON e.dept = d.id</text>
+  <text class="ms" x="24" y="48" text-anchor="start">WHERE e.id &gt;= 100 AND e.sal &gt; 50 AND d.name &lt;&gt; 'hr'   (with .set join auto, the default)</text>
+  <rect x="24" y="64" width="520" height="220" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="44" y="98" text-anchor="start">Project(e.name, d.name)</text>
+  <text class="m" x="68" y="132" text-anchor="start">HashJoin(e.dept = d.id)</text>
+  <text class="m" x="92" y="166" text-anchor="start">Filter(e.sal &gt; 50)</text>
+  <text class="m" x="116" y="200" text-anchor="start">IndexScan(emp.emp_pk) [e.id &gt;= 100]</text>
+  <text class="m" x="92" y="234" text-anchor="start">Filter(d.name &lt;&gt; 'hr')</text>
+  <text class="m" x="116" y="268" text-anchor="start">SeqScan(dept)</text>
+  <text class="s" x="560" y="98" text-anchor="start">&lt;- the select list is always the root</text>
+  <text class="s" x="560" y="132" text-anchor="start">&lt;- outer input first, inner input second</text>
+  <text class="s" x="560" y="166" text-anchor="start">&lt;- a one-table conjunct sits right above its scan</text>
+  <text class="s" x="560" y="200" text-anchor="start">&lt;- the range became an index scan; its conjunct is gone</text>
+  <text class="s" x="560" y="268" text-anchor="start">&lt;- no search condition and no index: a SeqScan</text>
+  <text class="s" x="24" y="308" text-anchor="start">Depth is the indentation: two spaces per level. A line may end with annotations after the closing parenthesis; the harness ignores them.</text>
+  <text class="s" x="24" y="328" text-anchor="start">The inner table of an IndexNestedLoopJoin has no line of its own; its table and index are in the detail: IndexNestedLoopJoin(dept.dept_pk).</text>
+  <text class="s" x="24" y="348" text-anchor="start">An Empty line replaces the whole source when a condition is never true.</text>
+</svg>

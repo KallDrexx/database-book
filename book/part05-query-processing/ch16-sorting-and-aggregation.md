@@ -310,7 +310,7 @@ Chapter 15's statements and the clauses `ORDER BY`, `DISTINCT`, `GROUP BY`, `HAV
 
 1. **Keys.** `ORDER BY k1 [ASC|DESC], k2 ...`. A key is any expression allowed by chapter 14 (including aggregates in an aggregating query). Chapter 14's alias rule applies. A literal is a constant: it ties for every row, whatever its value.
 2. **Order.** Rows compare by the first key, then the second, and so on. Values compare as chapter 15 P.4.4 says: numerically, TEXT by UTF-8 bytes, `false < true`. **NULL is smaller than every value**, so NULLs are first in `ASC` and last in `DESC`; two NULLs tie. `DESC` reverses `ASC` exactly.
-3. **Ties keep scan order**: in a query over one table, rows equal on every key appear in the order a `SELECT` of the same table without `ORDER BY` would return them (chapter 15, P.6.2). This holds with `LIMIT` and `OFFSET`, with a top-N and with an external sort. (A join has no scan order: chapter 17 leaves the order of tied rows open.)
+3. **Ties keep scan order**: in a query over one table, rows equal on every key appear in the order the same `SELECT` without its `ORDER BY` would return them (chapter 15, P.6.2; chapter 18 lets that order depend on the access path). This holds with `LIMIT` and `OFFSET`, with a top-N and with an external sort. (A join has no scan order: chapter 17 leaves the order of tied rows open.)
 4. **`LIMIT` and `OFFSET`** apply after the sort, as in chapter 15 (`LIMIT 0`, an `OFFSET` beyond the end: `OK 0 rows`).
 5. **Evaluation.** The select list and every key are evaluated for every row that `WHERE` keeps, before the first row is returned. An error in any of them is `ERR type` and the whole answer. When the statement has `LIMIT 0`, nothing is read or evaluated.
 6. **Cost.** The table is read once and nothing is written to `db.byo`. P.2 governs the temp pages.
@@ -491,7 +491,7 @@ These are optional and untested.
 - **Bigger input buffers.** Give each run in a merge several pages of read-ahead at the price of a smaller fan-in, and find the best size for your device with a "seeks plus transfers" model.
 - **Sort the key bytes.** Compare a comparison-function sort with a sort over the concatenated key bytes (Figure 16.3), and with an MSD radix sort on them.
 - **Partial aggregation in the sort.** When a run is written, merge rows with equal group keys into one state, so runs shrink toward the number of groups.
-- **Skip the sort.** If the input arrives ordered by the sort or group key (chapter 18 will do this with an index), no sort is needed.
+- **Skip the sort.** If the input arrives ordered by the sort or group key (a planner can do this with an index: chapter 18 discusses why its planner does not, and chapter 27's ordered cursors do), no sort is needed.
 - **Parallelism.** Aggregate two halves of the table separately and combine the states. What must a state support for that to work? (Think about `AVG`.)
 - **`COUNT(DISTINCT x)`.** A set inside each state, and what happens when it spills.
 - **Collations.** Make `ORDER BY` case-insensitive by sorting on a transformed key, while the output shows the original text.

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" role="img" aria-labelledby="t d">
+  <title id="t">Index scan against sequential scan</title>
+  <desc id="d">A chart of page reads against the number of matching rows. A sequential scan reads every page of the table whatever the condition, a flat line. An index scan reads a descent plus about one heap page per matching row, a rising line. The lines cross where the number of matches is about the number of pages in the table, which for a table with many rows per page is a small fraction of the rows.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="480" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">Page reads for one condition, as the number of matching rows grows</text>
+  <path class="ln" d="M90,360 L870,360"/>
+  <path class="ln" d="M90,360 L90,80"/>
+  <text class="n" x="480" y="402" text-anchor="middle">matching rows m</text>
+  <text class="n" x="100" y="72" text-anchor="start">page reads</text>
+  <path d="M90,220 L870,220" stroke="#4A7FB5" stroke-width="2.5" fill="none"/>
+  <path d="M90,359.44 L870,79.44" stroke="#7B5EA7" stroke-width="2.5" fill="none"/>
+  <circle cx="478.44" cy="220" r="6" fill="#52606D" stroke="#1F2933" stroke-width="1.5"/>
+  <text class="n" x="597" y="210" text-anchor="start">SeqScan: every page of the table, P</text>
+  <text class="n" x="308.4" y="150" text-anchor="start">IndexScan: h + 1 + m</text>
+  <text class="s" x="466.44" y="198" text-anchor="end">break-even: m is about P</text>
+  <path class="ln" d="M90,360 L90,366"/>
+  <text class="s" x="90" y="382" text-anchor="middle">0</text>
+  <path class="ln" d="M285,360 L285,366"/>
+  <text class="s" x="285" y="382" text-anchor="middle">500</text>
+  <path class="ln" d="M480,360 L480,366"/>
+  <text class="s" x="480" y="382" text-anchor="middle">1000</text>
+  <path class="ln" d="M675,360 L675,366"/>
+  <text class="s" x="675" y="382" text-anchor="middle">1500</text>
+  <path class="ln" d="M870,360 L870,366"/>
+  <text class="s" x="870" y="382" text-anchor="middle">2000</text>
+  <text class="s" x="24" y="442" text-anchor="start">With 100 rows per page, P = 1,000 is a 100,000-row table: an index pays off below m = 1,000, under 1% of the rows.</text>
+  <text class="s" x="24" y="462" text-anchor="start">A rule that never counts rows cannot know on which side of the crossing it is; chapter 19 adds the counts.</text>
+</svg>

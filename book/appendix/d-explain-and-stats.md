@@ -21,7 +21,7 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 
 (Later chapters complete this table; the above are the keys named in AGENTS.md.)
 
-Chapter 12 adds no key: `.tokens` reads and writes no page and leaves every counter unchanged. Neither does chapter 13: `.ast` touches no counter. Nor chapter 14: with the catalog loaded, `.bind` reads and writes no page and leaves every counter at 0, and the first `.bind` after a start reads only the catalog's pages (at most 12 in the harness's two-table database).
+Chapter 12 adds no key: `.tokens` reads and writes no page and leaves every counter unchanged. Neither does chapter 13: `.ast` touches no counter. Nor chapter 14: with the catalog loaded, `.bind` reads and writes no page and leaves every counter at 0, and the first `.bind` after a start reads only the catalog's pages (at most 12 in the harness's two-table database). Nor does chapter 18: `EXPLAIN` reads no page, and the planner's index scans use the counters of chapters 3 to 10.
 
 ### Counting rules for `disk_reads` and `disk_writes` (ch 3)
 
@@ -232,16 +232,38 @@ probe rows of a hash join (rows with a non-NULL key). Measured after `.pool clea
 | hash join, build payload over `2 W` | at most `M + N` | 0 | at least `n_b - 2B`; at most `2 (n_b + n_o) L + 4 p L + 4`, `p = max(2, B - 2)`, `L = max(1, ceil(log_p (n_b / B)))` |
 | `.set join auto`, or index with no qualifying index | at most the block bound | 0 | as hash if it hashes |
 
+### Counting rules for the planner (ch 18)
+
+No new `.stats` key. `P` is the number of pages of the table (the `disk_reads` of a scan that no index can serve, for instance `WHERE id + 0 < 0`), `h` the height of an index,
+`m` the rows returned, `k` the key bytes plus 8 (`h_max`, `h_o`, `h_i`, `m_i`, `M`, `N`, `B`, `n_b` as in chapter 18, P.8), `c = floor((page_size - 32) / (k + 16))`, `W = work-mem x page_size`. Measured after `.pool clear` and `.stats reset`, with the catalog
+warm and each index opened by one earlier search:
+
+| Statement | `disk_reads` | `disk_writes` |
+|---|---|---|
+| `EXPLAIN`, `.set opt` | 0 | 0 |
+| a source that is `Empty`; `UPDATE` or `DELETE` whose `WHERE` is never true | 0 | 0 |
+| `SELECT`, equality on every column of a unique index, 100,000-row table | at most `h + 2`; under 1% of `P` | 0 |
+| `SELECT` through a B+tree index, `m` rows | at most `h + 1 + ceil(m / floor(c/2)) + m` | 0 |
+| the same with `LIMIT k` and no operator that must see every row | at most `h + ceil(k / floor(c/2)) + k + 2` | 0 |
+| `SELECT` through a hash index, unique key | at most 3 (an absent key: 2) | 0 |
+| a condition that is not a search condition, or `.set opt off` | at most `P`; at least `P / 2` when the whole table is read | 0 |
+| `UPDATE` or `DELETE` of one row found by primary key | at most `(h + 2) + 2 (h_max + 2) + 4`; under 5% of `P` | no bound |
+| `.set join hash` where the inner condition leaves a build side of at most `W / 2` | at most `M + N`; `temp_pages_written` 0 | 0 |
+| the same with `.set opt off` and a build side over `2 W` | at most `M + N`; `temp_pages_written` at least `n_b - 2B` | 0 |
+| `.set join auto`, one outer row by primary key, probe of an index | at most `(h_o + 2) + (h_i + 2)` for a unique probe; `(h_o + 2) + h_i + 1 + ceil(m_i / floor(c/2)) + m_i` for `m_i` matches | 0 |
+
+An unselective range through an index may cost a heap read per entry; no bound below `m` is promised.
+
 ## `.stats table <t>` keys (ch 19, ch 26)
 ## EXPLAIN format (ch 18)
 ### Operator names
 
-Chapters 15 to 17 introduce these operator names; `EXPLAIN` (chapter 18) prints them.
+Chapters 15 to 18 introduce these operator names; `EXPLAIN` (chapter 18) prints them.
 
 | Operator | Chapter | Meaning |
 |---|---|---|
-| `SeqScan` | 15 | every row of a table, in scan order |
-| `IndexScan` | 15 (concept), 18 (chosen by the planner) | rows found through an index |
+| `SeqScan` | 15 | every row of a table, in scan order: `SeqScan(<table>)` |
+| `IndexScan` | 15 (concept), 18 (chosen by the planner) | rows found through an index: `IndexScan(<table>.<index>)` |
 | `Filter` | 15 | keeps the rows for which a condition is true |
 | `Project` | 15 | computes the select list |
 | `Limit` | 15 | skips `OFFSET` rows, passes at most `LIMIT` rows, then stops asking its child |
@@ -252,7 +274,19 @@ Chapters 15 to 17 introduce these operator names; `EXPLAIN` (chapter 18) prints 
 | `HashDistinct` | 16 | returns a row the first time it is seen; spills by partitioning |
 | `NestedLoopJoin` | 17 | for each outer row, scans the inner table |
 | `BlockNestedLoopJoin` | 17 | scans the inner table once per block of outer rows |
-| `IndexNestedLoopJoin` | 17 | probes an index of the inner table for each outer row |
+| `IndexNestedLoopJoin` | 17 | probes an index of the inner table for each outer row: `IndexNestedLoopJoin(<table>.<index>)`; one child, the outer input |
 | `HashJoin` | 17 | builds a hash table on the inner table, probes it with the outer rows; partitions when the build side exceeds the budget |
+| `Empty` | 18 | a row source known to return nothing (a condition that is never true); no children, reads no page |
 ### Indentation and annotations (`rows=<estimate>`, ch 19)
+
+`EXPLAIN SELECT ...` (chapter 18) answers one row line per operator in tree order from the root, then a plain `OK`. A row line is `<indent><Name>(<detail>)`, optionally followed by a
+space and annotations; the indent is two spaces per level of depth, none for the root; one column, escaped as every row is. `<Name>` is an operator of the table above, letters only. The detail
+is free text on one line except for `SeqScan(<table>)`, `IndexScan(<table>.<index>)` and `IndexNestedLoopJoin(<table>.<index>)`. Chapter 19 appends `rows=<estimate>` annotations; the
+harness ignores every annotation and the free text.
+
+Operators above the source, from the root, each exactly when the statement has the feature: `Limit`, `Sort` or `TopN`, `HashDistinct`, `Project`, a `Filter` for `HAVING`, `HashAggregate` or
+`SortAggregate`. The source below them has one scan line per range variable (none for the inner table of an `IndexNestedLoopJoin`) and one join line per join, left-deep: a join's first
+child is its outer input, its second child the inner table's scan. A `Filter` of the source has one child, the scan it filters; with the optimizer on no `Filter` is an ancestor of a join.
+`Empty()` replaces the whole source when a condition is never true. Chapter 18 gives the exact rules.
+
 ## `.wal stats`, `.recovery stats`, `.replication status` keys

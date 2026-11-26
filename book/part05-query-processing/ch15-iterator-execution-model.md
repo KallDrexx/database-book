@@ -148,7 +148,7 @@ Only the *last* `%` is ever revisited: earlier ones can always match as little a
 
 With operators and expressions in hand, a `SELECT` over one table is the chain of section 1 plus a loop: open the root, call `next` until it answers end, send each row to the client, close. The row sent is the `Project` output written in the row format of chapter 1 (`NULL` as `\N`, the three escapes for text, REAL in its shortest round-trip form), followed by `OK <n> rows`.
 
-**Which order do the rows come in?** The order of the scan: SQL promises no order without `ORDER BY`, and ByoDB promises exactly one thing, that the order is the same every time as long as the table does not change, and that `Filter`, `Project` and `Limit` do not reorder. It makes `LIMIT 10 OFFSET 20` and `LIMIT 10 OFFSET 30` select different, non-overlapping rows, which is what anyone paging through a table expects, and the tests check it.
+**Which order do the rows come in?** The order of the scan: SQL promises no order without `ORDER BY`, and ByoDB promises exactly one thing, that the order is the same every time as long as the table does not change, and that `Filter`, `Project` and `Limit` do not reorder. It makes `LIMIT 10 OFFSET 20` and `LIMIT 10 OFFSET 30` select different, non-overlapping rows, which is what anyone paging through a table expects, and the tests check it. (From chapter 18 a `WHERE` on an indexed column may be answered through the index, and the rows then come in the order of that index scan; the rule is about the order of a given plan, and chapter 18, P.7 restates it.)
 
 **Pipelining.** Every operator in this chapter's plans is **pipelined**: it produces rows as input arrives and keeps a few values of state, so a plan's memory is a few counters whatever the table size. The contrast is a **materializing** (or *blocking*, or *pipeline-breaking*) operator such as a sort, which cannot produce its first row before reading its whole input. Chapters 16 and 17 add several, and a plan stops pipelining at the first. Pipelining turns `LIMIT 10` into reading one page, and what a blocking operator below the `Limit` forfeits: `ORDER BY ... LIMIT 10` must sort everything before it knows the ten.
 
@@ -314,7 +314,7 @@ Everything in this section applies to every expression, wherever it appears: sel
 ### P.6 SELECT
 
 1. One table in `FROM`, optionally with an alias; items are expressions, `*` and `t.*` as in chapter 14, P.7; one optional `WHERE`, which must be a condition; optional `LIMIT n` with optional `OFFSET m`. Every row of the table for which the condition is true is a result row.
-2. **Order.** Rows are produced in scan order. The order is yours to choose but must be the same for every `SELECT` of an unchanged table, with or without `WHERE`, `LIMIT` or `OFFSET` (a `WHERE` or `LIMIT` does not reorder).
+2. **Order.** Rows are produced in scan order. The order is yours to choose but must be the same for every `SELECT` of an unchanged table, with or without `WHERE`, `LIMIT` or `OFFSET` (a `WHERE` or `LIMIT` does not reorder). From chapter 18, the order is that of the plan's access path, which is this scan order unless the planner reads the table through an index.
 3. `LIMIT n OFFSET m` skips the first `m` rows of the result and returns at most `n`. `OFFSET` beyond the end gives `OK 0 rows`; `LIMIT 0` gives `OK 0 rows`.
 4. **Complete or nothing.** If any row evaluated fails, the answer is the `ERR` line alone. A row that `WHERE` rejects is never evaluated by the select list, and rows beyond a satisfied `LIMIT` are never evaluated at all.
 5. **Row format.** As in the contract: columns separated by `|`, `\N` for NULL, the text escapes, shortest round-trip REAL, `true` and `false`. The cells are the same as `.scan` prints for the same values.
@@ -333,6 +333,8 @@ Everything in this section applies to every expression, wherever it appears: sel
 1. `ERR syntax` from the tokenizer or parser, with the position of chapter 13.
 2. `ERR name` and `ERR type` from the binder, in the order of chapter 14, P.8. Nothing runs, and a counter does not move.
 3. At run time, in this order: `ERR type` from evaluating expressions (all rows of an `INSERT`, all matches of an `UPDATE`); then `ERR constraint` for `NOT NULL`, then for uniqueness; `ERR capacity` for key sizes is reported with the constraint checks, in row order.
+
+From chapter 18 on, `.set opt off` gives the plans of this chapter. With the optimizer on, a statement may skip rows through an index or fold a condition away, and so may succeed where this chapter's rules say it fails (chapter 18, P.3.4); the tests of this chapter's error rules therefore run with the optimizer off.
 
 ### P.9 Limits and costs
 

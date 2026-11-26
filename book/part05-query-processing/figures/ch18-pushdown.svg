@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="t d">
+  <title id="t">Moving filters below a join</title>
+  <desc id="d">Two plan trees for the same query. With the optimizer off, one Filter holding both single-table conditions sits above the hash join, so every pair of rows is built first. With it on, each condition is a Filter directly above the scan of its own table, below the join, so the join sees fewer rows.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">SELECT ... FROM emp e JOIN dept d ON e.dept = d.id WHERE e.sal &gt; 80 AND d.name &lt;&gt; 'hr'</text>
+  <text class="n" x="224" y="66" text-anchor="middle">.set opt off  (chapter 17's plan)</text>
+  <rect x="149" y="80" width="150" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="224" y="102.5" text-anchor="middle">Project</text>
+  <rect x="104" y="148" width="240" height="48" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="2.5"/>
+  <text class="m" x="224" y="168.5" text-anchor="middle">Filter</text>
+  <text class="ms" x="224" y="184.5" text-anchor="middle">sal &gt; 80 AND name &lt;&gt; 'hr'</text>
+  <path class="ar" d="M224,148 L224,116"/>
+  <rect x="149" y="228" width="150" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="224" y="250.5" text-anchor="middle">HashJoin</text>
+  <path class="ar" d="M224,228 L224,196"/>
+  <rect x="64" y="300" width="130" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="129" y="322.5" text-anchor="middle">SeqScan(emp)</text>
+  <rect x="254" y="300" width="130" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="319" y="322.5" text-anchor="middle">SeqScan(dept)</text>
+  <path class="ar" d="M129,300 L184,264"/>
+  <path class="ar" d="M319,300 L264,264"/>
+  <text class="s" x="224" y="372" text-anchor="middle">the join handles every row of both tables</text>
+  <text class="s" x="224" y="388" text-anchor="middle">the filter runs after the join</text>
+  <text class="n" x="700" y="66" text-anchor="middle">.set opt on  (the default)</text>
+  <rect x="625" y="80" width="150" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="700" y="102.5" text-anchor="middle">Project</text>
+  <rect x="625" y="148" width="150" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="700" y="170.5" text-anchor="middle">HashJoin</text>
+  <path class="ar" d="M700,148 L700,116"/>
+  <rect x="525" y="216" width="160" height="48" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="2.5"/>
+  <text class="m" x="605" y="236.5" text-anchor="middle">Filter</text>
+  <text class="ms" x="605" y="252.5" text-anchor="middle">sal &gt; 80</text>
+  <rect x="715" y="216" width="170" height="48" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="2.5"/>
+  <text class="m" x="800" y="236.5" text-anchor="middle">Filter</text>
+  <text class="ms" x="800" y="252.5" text-anchor="middle">name &lt;&gt; 'hr'</text>
+  <path class="ar" d="M605,216 L660,184"/>
+  <path class="ar" d="M800,216 L740,184"/>
+  <rect x="540" y="300" width="130" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="605" y="322.5" text-anchor="middle">SeqScan(emp)</text>
+  <rect x="730" y="300" width="140" height="36" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="800" y="322.5" text-anchor="middle">SeqScan(dept)</text>
+  <path class="ar" d="M605,300 L605,264"/>
+  <path class="ar" d="M800,300 L800,264"/>
+  <text class="s" x="700" y="372" text-anchor="middle">the join sees only the rows that can match</text>
+  <text class="s" x="700" y="388" text-anchor="middle">a smaller hash table, fewer pairs</text>
+  <path class="ln" stroke-dasharray="4 3" d="M480,50 L480,400"/>
+</svg>

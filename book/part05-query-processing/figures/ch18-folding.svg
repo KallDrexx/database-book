@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="t d">
+  <title id="t">Constant folding and the Empty plan</title>
+  <desc id="d">Four conditions before and after the rewrite. The expression 2 + 3 * 4 is replaced by 14, which makes x = 14 a search condition. A conjunct that is true is dropped. A conjunct that is never true replaces the whole source by Empty, which reads no page. An expression that would fail, 1 / 0, is left as written.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">What the folding rule does to a WHERE clause</text>
+  <rect x="24" y="66" width="270" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="159" y="92.5" text-anchor="middle">x = 2 + 3 * 4</text>
+  <path class="ar" d="M294,88 L360,88"/>
+  <rect x="360" y="66" width="210" height="44" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="465" y="92.5" text-anchor="middle">x = 14</text>
+  <text class="s" x="590" y="93" text-anchor="start">now a search condition: IndexScan on an index of x</text>
+  <rect x="24" y="138" width="270" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="159" y="164.5" text-anchor="middle">x = 5 AND 1 &lt; 2</text>
+  <path class="ar" d="M294,160 L360,160"/>
+  <rect x="360" y="138" width="210" height="44" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="465" y="164.5" text-anchor="middle">x = 5</text>
+  <text class="s" x="590" y="165" text-anchor="start">the true conjunct is dropped; no Filter is left</text>
+  <rect x="24" y="210" width="270" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="159" y="236.5" text-anchor="middle">x = 5 AND 1 &gt; 2</text>
+  <path class="ar" d="M294,232 L360,232"/>
+  <rect x="360" y="210" width="210" height="44" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="m" x="465" y="236.5" text-anchor="middle">Empty</text>
+  <text class="s" x="590" y="237" text-anchor="start">never true: the scan, the filter and the index are all gone</text>
+  <rect x="24" y="282" width="270" height="44" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="159" y="308.5" text-anchor="middle">x = 1 / 0</text>
+  <path class="ar" d="M294,304 L360,304"/>
+  <rect x="360" y="282" width="210" height="44" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="465" y="308.5" text-anchor="middle">x = 1 / 0</text>
+  <text class="s" x="590" y="309" text-anchor="start">not folded: it fails only if a row is read, so it stays</text>
+  <text class="s" x="24" y="372" text-anchor="start">Olive: condition text as written. Blue: the rewritten condition. Dashed: an Empty source that reads nothing. Gray: left unchanged.</text>
+</svg>

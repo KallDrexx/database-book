@@ -383,7 +383,7 @@ The upper bounds leave room for a one-page-per-input design, an encoding of twic
 - **Chapters 15 and 16.** Statements over one table behave and cost exactly as before. The error order of chapter 15 P.8 stands. `ORDER BY`, `DISTINCT`, `GROUP BY`, `HAVING`, aggregates and `LIMIT` run over the rows of the join.
 - **Chapter 16** P.3.3 (ties in scan order) applies to queries over one table; chapter 16 P.8.4 and P.11 refer to this chapter's `.set join` and to joins, which now exist.
 - **Meta-commands.** `.scan`, `.lookup` and the rest see the same tables.
-- **Chapter 18** will add `EXPLAIN`; chapters 18 and 19 will choose the algorithm and the order of a join. Until then the order is the order of the `FROM` list.
+- **Chapter 18** adds `EXPLAIN` and `.set opt on|off`. With the optimizer off the plans are exactly this chapter's. With it on (the default), a condition on one table moves below the join, `auto` follows chapter 18's rule (its P.6.3), and a condition `col = literal` may read a table through an index; a step's rows are the same. The order of the joins is the order of the `FROM` list until chapter 19.
 
 ### P.9 Example session
 

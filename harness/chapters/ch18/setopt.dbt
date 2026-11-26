@@ -1,0 +1,48 @@
+# Ch 18 (P.6.1): the meta-command .set opt on|off. Two forms answer OK; everything else is ERR syntax and changes nothing.
+# The other .set commands (chapters 16 and 17) are unaffected.
+
+> .set opt off
+OK
+> .set opt on
+OK
+> .set opt
+@error syntax
+> .set opt maybe
+@error syntax
+> .set opt ON
+@error syntax
+> .set opt on off
+@error syntax
+> .set opt 1
+@error syntax
+> .set optimizer on
+@error syntax
+> .set join hash
+OK
+> .set agg sort
+OK
+> .set opt off
+OK
+> .set join auto
+OK
+> .set agg auto
+OK
+> .set opt on
+OK
+# a refused .set leaves the process alive and every setting as it was
+> CREATE TABLE t (id INTEGER PRIMARY KEY, x INTEGER)
+OK
+> INSERT INTO t VALUES (1, 10), (2, 20)
+OK 2
+> .set opt sideways
+@error syntax
+> SELECT x FROM t WHERE id = 2
+| 20
+OK 1 rows
+> .set opt off
+OK
+> .set opt nothing
+@error syntax
+> SELECT x FROM t WHERE id = 2
+| 20
+OK 1 rows

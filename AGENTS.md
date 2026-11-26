@@ -265,9 +265,9 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 
 #### Chapter 18 — Logical Planning and Rule-Based Optimization
 - **Concept:** Logical versus physical plans; relational algebra equivalences; predicate pushdown; projection pushdown; constant folding; choosing an access path (SeqScan versus IndexScan by sargable predicates); `EXPLAIN`.
-- **Reader builds:** A logical plan, a rewrite pass, a physical planner, and `EXPLAIN`, which prints the plan tree in the Appendix D format (operator names, two-space indent per level).
+- **Reader builds:** A logical plan, a rewrite pass (constant folding, empty plans, predicate pushdown), a physical planner (access-path choice by fixed rules, a rule for `.set join auto`), and `EXPLAIN`, which prints the plan tree in the Appendix D format (operator names, two-space indent per level). A switch `.set opt on|off` turns the optimizer off so the plans of chapters 15 to 17 can be compared.
 - **Performance focus:** How rewrites change I/O by orders of magnitude; sargability (`WHERE x + 1 = 5` versus `x = 4`); index selectivity thresholds.
-- **Validation:** `--chapter 18`. Checks: `EXPLAIN` output contains `IndexScan(<table>.<index>)` for equality or range predicates on indexed columns and `SeqScan` otherwise; filters on a single table appear below joins (pushdown); `.set join auto` restores automatic choice; results are unchanged with and without optimization; a selective indexed query on 100k rows reads < 1% of table pages.
+- **Validation:** `--chapter 18`. Checks: `EXPLAIN` output contains `IndexScan(<table>.<index>)` for equality or range predicates on indexed columns and `SeqScan` otherwise; filters on a single table appear below joins (pushdown); `.set join auto` restores automatic choice; results are unchanged with and without optimization; a selective indexed query on 100k rows reads < 1% of table pages; a pushed-down filter keeps a hash join from spilling; empty plans read nothing.
 
 #### Chapter 19 — Cost-Based Optimization
 - **Concept:** Table and column statistics (row count, page count, distinct values, min/max, equi-depth histograms); selectivity estimation and the independence assumption; a cost model in page I/Os; join ordering by dynamic programming over left-deep trees (Selinger); when estimates go wrong.
@@ -404,6 +404,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 15 | none: a line that does not start with `.` is one SQL statement (`CREATE`/`DROP`, `INSERT`, `SELECT` over one table with `WHERE`/`LIMIT`, `UPDATE`, `DELETE`); `NOT NULL` is enforced everywhere rows are written |
 | 16 | `.set agg hash\|sort\|auto` (answers `OK`; any other `.set` form is `ERR syntax`); `.stats` gains `temp_pages_written`; `--work-mem` takes effect |
 | 17 | `.set join nested\|block\|index\|hash\|auto` (answers `OK`; any other form is `ERR syntax`; lasts until the process exits, a new process starts in `auto`); `SELECT` runs multi-table `FROM` lists (`JOIN ... ON`, commas) as left-deep joins; no new flag or `.stats` key |
+| 18 | `.set opt on\|off` (answers `OK`; any other form is `ERR syntax`; lasts until the process exits, a new process starts `on`); SQL `EXPLAIN <select>` answers one row line per operator (`<indent><Name>(<detail>)`, two spaces per level), then `OK`; no new flag or `.stats` key |
 | 19 | `.stats table <t>` |
 | 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |
 | 21 | `.checkpoint`, `.recovery stats` |

@@ -169,13 +169,16 @@ class Server:
     def cmd_set(self, rest):
         """Chapters 16 and 17: `.set agg hash|sort|auto`, `.set join nested|block|index|hash|auto`. Lasts until exit."""
         toks = rest.split()
+        if len(toks) == 2 and toks[0] == "opt" and toks[1] in ("on", "off"):
+            self.opt = toks[1] == "on"
+            return self.emit("OK")
         if len(toks) == 2 and toks[0] == "agg" and toks[1] in ("hash", "sort", "auto"):
             self.agg_mode = toks[1]
             return self.emit("OK")
         if len(toks) == 2 and toks[0] == "join" and toks[1] in ("nested", "block", "index", "hash", "auto"):
             self.join_mode = toks[1]
             return self.emit("OK")
-        self.syntax("usage: .set agg hash|sort|auto | .set join nested|block|index|hash|auto")
+        self.syntax("usage: .set agg hash|sort|auto | .set join nested|block|index|hash|auto | .set opt on|off")
 
     def cmd_ast(self, rest):
         text = self.decode_arg(rest)
@@ -777,6 +780,7 @@ def main():
     srv.temp = sortagg.TempSpace(data_dir, disk.page_size)
     srv.agg_mode = "auto"
     srv.join_mode = "auto"
+    srv.opt = True
     try:
         srv.work_mem = max(3, int(args.work_mem)) if args.work_mem is not None else 64
     except ValueError:

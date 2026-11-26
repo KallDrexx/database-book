@@ -52,8 +52,16 @@ def _expect_same(db, sql, model_fn, what):
     return got
 
 
+def _plain_plans(db):
+    """These tests assert exactly which statements fail at run time, so they run the plans of this chapter: from chapter 18 on the
+    optimizer may fold a constant or skip rows through an index, and a statement may then succeed that failed before (chapter 18, P.3.4).
+    A database that has not reached chapter 18 answers ERR syntax, which is fine."""
+    db.send(".set opt off")
+
+
 def _make_expr_table(ctx, rows=40):
     db = ctx.new_db()
+    _plain_plans(db)
     expect(_run(db, "CREATE TABLE e (a INTEGER, b INTEGER, x REAL, s TEXT, f BOOLEAN)").status == "OK", "create e")
     model = M.Model("e", COLS)
     rng = ctx.rng
@@ -137,6 +145,7 @@ DML_COLS = [("id", "INTEGER"), ("i", "INTEGER"), ("u", "INTEGER"), ("r", "REAL")
 
 def _dml_setup(ctx, flags=()):
     db = ctx.new_db(flags)
+    _plain_plans(db)
     expect(_run(db, "CREATE TABLE t (id INTEGER PRIMARY KEY, i INTEGER, u INTEGER, r REAL, s TEXT NOT NULL, f BOOLEAN)").ok, "create")
     expect(_run(db, "CREATE UNIQUE INDEX by_u ON t (u)").ok, "unique index")
     expect(_run(db, "CREATE INDEX by_i ON t (i)").ok, "index")

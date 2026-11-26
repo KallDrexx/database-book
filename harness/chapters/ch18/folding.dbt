@@ -1,0 +1,429 @@
+# Ch 18 (P.3): constant folding and the removal of conditions that are always true or never true. A folded condition has the same
+# value as the original; one that would fail when evaluated is left for run time. Each query runs with the optimizer on and off.
+
+> CREATE TABLE t (id INTEGER PRIMARY KEY, x INTEGER, y REAL)
+OK
+> INSERT INTO t VALUES (1, 1, 1.5), (2, 2, 3.0), (3, 3, NULL), (4, NULL, 0.5), (5, 2, 3.5)
+OK 5
+# --- optimizer on
+@rowsort
+> SELECT id FROM t WHERE 1 = 1
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE true
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE NOT false
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE NOT true
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE 1 = 2
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE NULL = NULL
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE 1 IS NULL
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE NULL IS NULL
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE x = 1 AND true
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE true AND x = 1
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE x = 1 AND false
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE x = 1 OR true
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE x > 1 OR false
+| 2
+| 3
+| 5
+OK 3 rows
+@rowsort
+> SELECT id FROM t WHERE x = 1 OR 1 = 2
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE 1 < 2 AND 2 < 3 OR x = 99
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE (x = 1 AND false) OR x = 2
+| 2
+| 5
+OK 2 rows
+@rowsort
+> SELECT id FROM t WHERE (x = 1 AND 1 = 2) OR x = 3
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE (true AND x = 1) OR false
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE (false AND x = 1) OR (x = 3 AND true)
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE (x = 1 OR false) AND id > 0
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE (x = 1 OR true) AND id > 3
+| 4
+| 5
+OK 2 rows
+@rowsort
+> SELECT id FROM t WHERE NOT (x = 1 AND false)
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE NOT (x = 1 OR true)
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE (x = 2 OR 1 = 2) AND (y > 3 OR false)
+| 5
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE 2 + 3 * 4 = 14 AND x = 2
+| 2
+| 5
+OK 2 rows
+@rowsort
+> SELECT id FROM t WHERE x = 10 / 5
+| 2
+| 5
+OK 2 rows
+@rowsort
+> SELECT id FROM t WHERE y = 7 / 2
+| 2
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE y = 7.0 / 2
+| 5
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE x < -(-3)
+| 1
+| 2
+| 5
+OK 3 rows
+@rowsort
+> SELECT id FROM t WHERE x BETWEEN 1 + 1 AND 4 - 1
+| 2
+| 3
+| 5
+OK 3 rows
+@rowsort
+> SELECT id FROM t WHERE x IN (1, 1 + 1)
+| 1
+| 2
+| 5
+OK 3 rows
+@rowsort
+> SELECT id FROM t WHERE 'a' = 'a' AND x = 3
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE 'a' < 'b' AND 'b' <> 'b'
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE x = 7 % 4
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE 5 = x + 3
+| 2
+| 5
+OK 2 rows
+> SELECT count(*) FROM t WHERE 1 = 2
+| 0
+OK 1 rows
+> SELECT sum(x) FROM t WHERE false
+| \N
+OK 1 rows
+> SELECT x, count(*) FROM t WHERE 1 = 2 GROUP BY x
+OK 0 rows
+> SELECT count(*) FROM t WHERE x = 1 + 1
+| 2
+OK 1 rows
+> SELECT id FROM t WHERE 1 = 2 ORDER BY id LIMIT 3
+OK 0 rows
+# an expression that fails must still fail, whether or not its neighbours fold
+> SELECT id FROM t WHERE x = 1 / 0
+@error type
+> SELECT id FROM t WHERE x = 9223372036854775807 + 1
+@error type
+> SELECT id FROM t WHERE x = 1 AND 1 / 0 = 1
+@error type
+> SELECT id FROM t WHERE 2 + 2 = 4 AND x = 1 / 0
+@error type
+# the statements that change data fold too
+> UPDATE t SET y = 0.0 WHERE 1 = 2
+OK 0
+> DELETE FROM t WHERE 0 = 1
+OK 0
+> UPDATE t SET y = y WHERE 1 = 1 AND id = 1
+OK 1
+> UPDATE t SET y = y WHERE 1 + 1 = 2
+OK 5
+> SELECT count(*) FROM t
+| 5
+OK 1 rows
+# --- optimizer off
+> .set opt off
+OK
+@rowsort
+> SELECT id FROM t WHERE 1 = 1
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE true
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE NOT false
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE NOT true
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE 1 = 2
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE NULL = NULL
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE 1 IS NULL
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE NULL IS NULL
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE x = 1 AND true
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE true AND x = 1
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE x = 1 AND false
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE x = 1 OR true
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE x > 1 OR false
+| 2
+| 3
+| 5
+OK 3 rows
+@rowsort
+> SELECT id FROM t WHERE x = 1 OR 1 = 2
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE 1 < 2 AND 2 < 3 OR x = 99
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE (x = 1 AND false) OR x = 2
+| 2
+| 5
+OK 2 rows
+@rowsort
+> SELECT id FROM t WHERE (x = 1 AND 1 = 2) OR x = 3
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE (true AND x = 1) OR false
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE (false AND x = 1) OR (x = 3 AND true)
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE (x = 1 OR false) AND id > 0
+| 1
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE (x = 1 OR true) AND id > 3
+| 4
+| 5
+OK 2 rows
+@rowsort
+> SELECT id FROM t WHERE NOT (x = 1 AND false)
+| 1
+| 2
+| 3
+| 4
+| 5
+OK 5 rows
+@rowsort
+> SELECT id FROM t WHERE NOT (x = 1 OR true)
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE (x = 2 OR 1 = 2) AND (y > 3 OR false)
+| 5
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE 2 + 3 * 4 = 14 AND x = 2
+| 2
+| 5
+OK 2 rows
+@rowsort
+> SELECT id FROM t WHERE x = 10 / 5
+| 2
+| 5
+OK 2 rows
+@rowsort
+> SELECT id FROM t WHERE y = 7 / 2
+| 2
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE y = 7.0 / 2
+| 5
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE x < -(-3)
+| 1
+| 2
+| 5
+OK 3 rows
+@rowsort
+> SELECT id FROM t WHERE x BETWEEN 1 + 1 AND 4 - 1
+| 2
+| 3
+| 5
+OK 3 rows
+@rowsort
+> SELECT id FROM t WHERE x IN (1, 1 + 1)
+| 1
+| 2
+| 5
+OK 3 rows
+@rowsort
+> SELECT id FROM t WHERE 'a' = 'a' AND x = 3
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE 'a' < 'b' AND 'b' <> 'b'
+OK 0 rows
+@rowsort
+> SELECT id FROM t WHERE x = 7 % 4
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM t WHERE 5 = x + 3
+| 2
+| 5
+OK 2 rows
+> SELECT count(*) FROM t WHERE 1 = 2
+| 0
+OK 1 rows
+> SELECT sum(x) FROM t WHERE false
+| \N
+OK 1 rows
+> SELECT x, count(*) FROM t WHERE 1 = 2 GROUP BY x
+OK 0 rows
+> SELECT count(*) FROM t WHERE x = 1 + 1
+| 2
+OK 1 rows
+> SELECT id FROM t WHERE 1 = 2 ORDER BY id LIMIT 3
+OK 0 rows
+# an expression that fails must still fail, whether or not its neighbours fold
+> SELECT id FROM t WHERE x = 1 / 0
+@error type
+> SELECT id FROM t WHERE x = 9223372036854775807 + 1
+@error type
+> SELECT id FROM t WHERE x = 1 AND 1 / 0 = 1
+@error type
+> SELECT id FROM t WHERE 2 + 2 = 4 AND x = 1 / 0
+@error type
+# the statements that change data fold too
+> UPDATE t SET y = 0.0 WHERE 1 = 2
+OK 0
+> DELETE FROM t WHERE 0 = 1
+OK 0
+> UPDATE t SET y = y WHERE 1 = 1 AND id = 1
+OK 1
+> UPDATE t SET y = y WHERE 1 + 1 = 2
+OK 5
+> SELECT count(*) FROM t
+| 5
+OK 1 rows
+> .set opt on
+OK

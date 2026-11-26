@@ -26,6 +26,19 @@ def key_of(vals, positions, mixed):
     return tuple(out)
 
 
+def inner_rows(op):
+    """The value lists of an inner operator (a scan, maybe under a filter), opened afresh: one pass over the inner side."""
+    op.open()
+    try:
+        while True:
+            r = op.next()
+            if r is None:
+                return
+            yield r[1]
+    finally:
+        op.close()
+
+
 def all_true(conds, row):
     for c in conds:
         if c(row) is not True:
@@ -34,19 +47,19 @@ def all_true(conds, row):
 
 
 class NestedLoop(GenOp):
-    def __init__(self, outer, table, conds):
-        self.outer, self.t, self.conds = outer, table, conds
+    def __init__(self, outer, inner, conds):
+        self.outer, self.inner, self.conds = outer, inner, conds
 
     def run(self):
-        t, conds = self.t, self.conds
+        conds = self.conds
         self.outer.open()
         try:
             while True:
                 o = self.outer.next()
                 if o is None:
                     return
-                for _rid, data in t.heap.scan_iter():
-                    row = o[1] + codec.dec_row(t.types, data)
+                for iv in inner_rows(self.inner):
+                    row = o[1] + iv
                     if all_true(conds, row):
                         yield None, row
         finally:
@@ -54,12 +67,12 @@ class NestedLoop(GenOp):
 
 
 class BlockNestedLoop(GenOp):
-    def __init__(self, outer, table, keys, conds, work_mem, page_size):
-        self.outer, self.t, self.keys, self.conds = outer, table, keys, conds
+    def __init__(self, outer, inner, keys, conds, work_mem, page_size):
+        self.outer, self.inner, self.keys, self.conds = outer, inner, keys, conds
         self.cap = max(1, max(3, work_mem) - 2) * page_size
 
     def run(self):
-        t, conds, keys = self.t, self.conds, self.keys
+        conds, keys = self.conds, self.keys
         opos = [k[0] for k in keys]
         ipos = [k[1] for k in keys]
         mixed = [k[2] for k in keys]
@@ -91,8 +104,7 @@ class BlockNestedLoop(GenOp):
                             table.setdefault(k, []).append(ov)
                     if not table:
                         continue
-                    for _rid, data in t.heap.scan_iter():
-                        iv = codec.dec_row(t.types, data)
+                    for iv in inner_rows(self.inner):
                         k = key_of(iv, ipos, mixed)
                         if k is None:
                             continue
@@ -101,8 +113,7 @@ class BlockNestedLoop(GenOp):
                             if all_true(conds, row):
                                 yield None, row
                 else:
-                    for _rid, data in t.heap.scan_iter():
-                        iv = codec.dec_row(t.types, data)
+                    for iv in inner_rows(self.inner):
                         for ov in block:
                             row = ov + iv
                             if all_true(conds, row):
@@ -114,9 +125,10 @@ class BlockNestedLoop(GenOp):
 class IndexNestedLoop(GenOp):
     """`ix` is an index of the inner table; `prefix_keys` are the (outer position, inner column) pairs for its leading columns."""
 
-    def __init__(self, outer, table, ix, ims, opos, ctypes, conds):
+    def __init__(self, outer, table, ix, ims, opos, ctypes, conds, ipred=None):
         self.outer, self.t, self.ix, self.ims = outer, table, ix, ims
         self.opos, self.ctypes, self.conds = opos, ctypes, conds
+        self.ipred = ipred          # chapter 18: the conditions on the inner table alone, tested on the fetched row
 
     def run(self):
         t, conds, ims, ix = self.t, self.conds, self.ims, self.ix
@@ -132,7 +144,10 @@ class IndexNestedLoop(GenOp):
                     continue
                 prefix = codec.enc_key(self.ctypes, list(k))
                 for _key, rid in ims.matches(ix, prefix):
-                    row = o[1] + codec.dec_row(t.types, t.heap.get(rid))
+                    iv = codec.dec_row(t.types, t.heap.get(rid))
+                    if self.ipred is not None and not all_true(self.ipred, iv):
+                        continue
+                    row = o[1] + iv
                     if all_true(conds, row):
                         yield None, row
         finally:
@@ -143,8 +158,8 @@ MAX_LEVEL = 6
 
 
 class HashJoin(GenOp):
-    def __init__(self, outer, table, keys, resid, space, work_mem, page_size):
-        self.outer, self.t, self.keys, self.resid, self.space = outer, table, keys, resid, space
+    def __init__(self, outer, inner, keys, resid, space, work_mem, page_size):
+        self.outer, self.inner, self.keys, self.resid, self.space = outer, inner, keys, resid, space
         self.B = max(3, work_mem)
         self.M = self.B * page_size
         self.F = max(2, self.B - 2)
@@ -168,11 +183,10 @@ class HashJoin(GenOp):
                 yield None, row
 
     def run(self):
-        t, F = self.t, self.F
+        F = self.F
         try:
             table, mem, parts = {}, 0, None
-            for _rid, data in t.heap.scan_iter():
-                iv = codec.dec_row(t.types, data)
+            for iv in inner_rows(self.inner):
                 k = key_of(iv, self.ipos, self.mixed)
                 if k is None:
                     continue                           # a NULL key never matches: the row is not kept

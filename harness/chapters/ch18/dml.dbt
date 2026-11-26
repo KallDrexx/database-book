@@ -1,0 +1,93 @@
+# Ch 18 (P.4.8): UPDATE and DELETE find their rows by the same access paths as SELECT. Each statement still touches each row exactly
+# once (chapter 15's Halloween rule), keeps every index in step, and changes nothing when it fails. The checks read the table back
+# through indexed and unindexed predicates; the harness's Python tests cross-check the indexes with `.lookup`.
+
+> CREATE TABLE t (id INTEGER PRIMARY KEY, g INTEGER, v TEXT)
+OK
+> CREATE INDEX t_g ON t (g)
+OK
+> CREATE INDEX t_gv ON t (g, v)
+OK
+> INSERT INTO t VALUES (1,1,'v1'),(2,2,'v2'),(3,0,'v3'),(4,1,'v4'),(5,2,'v5'),(6,0,'v6'),(7,1,'v7'),(8,2,'v8'),(9,0,'v9'),(10,1,'v10')
+OK 10
+# an update through an equality search on an indexed column that changes that column
+> UPDATE t SET g = g + 10 WHERE g = 2
+OK 3
+@rowsort
+> SELECT id, g FROM t WHERE g = 12
+| 2|12
+| 5|12
+| 8|12
+OK 3 rows
+> SELECT id FROM t WHERE g = 2
+OK 0 rows
+# a range scan whose own updates move the rows forward: each row is incremented once, not until the range is empty
+> UPDATE t SET g = g + 1 WHERE g >= 10
+OK 3
+@rowsort
+> SELECT id, g FROM t WHERE g >= 10
+| 2|13
+| 5|13
+| 8|13
+OK 3 rows
+> UPDATE t SET g = g + 1 WHERE g > 12 AND id < 6
+OK 2
+@rowsort
+> SELECT id, g, v FROM t WHERE g > 12
+| 2|14|v2
+| 5|14|v5
+| 8|13|v8
+OK 3 rows
+# deletes through an equality and through a range on the primary key
+> DELETE FROM t WHERE g = 1
+OK 4
+> DELETE FROM t WHERE id BETWEEN 3 AND 6
+OK 3
+@rowsort
+> SELECT id, g, v FROM t
+| 2|14|v2
+| 8|13|v8
+| 9|0|v9
+OK 3 rows
+> SELECT id FROM t WHERE g = 1
+OK 0 rows
+> SELECT id FROM t WHERE g = 0 AND v = 'v9'
+| 9
+OK 1 rows
+# changing the primary key through the index that finds the row
+> UPDATE t SET id = 20 WHERE id = 2
+OK 1
+> SELECT id FROM t WHERE id = 2
+OK 0 rows
+> SELECT id, g FROM t WHERE id = 20
+| 20|14
+OK 1 rows
+# a failure changes nothing, whichever way the rows were found
+> UPDATE t SET id = 8 WHERE id = 20
+@error constraint
+> UPDATE t SET id = 9 WHERE g = 14
+@error constraint
+> UPDATE t SET g = 1 / 0 WHERE g = 14
+@error type
+@rowsort
+> SELECT id, g, v FROM t
+| 20|14|v2
+| 8|13|v8
+| 9|0|v9
+OK 3 rows
+> UPDATE t SET g = 0 WHERE g >= 13 AND v = 'v8'
+OK 1
+@rowsort
+> SELECT id FROM t WHERE g = 0
+| 8
+| 9
+OK 2 rows
+> DELETE FROM t WHERE 1 = 2
+OK 0
+> DELETE FROM t WHERE g = 0
+OK 2
+> DELETE FROM t WHERE id = 20
+OK 1
+> SELECT count(*) FROM t
+| 0
+OK 1 rows

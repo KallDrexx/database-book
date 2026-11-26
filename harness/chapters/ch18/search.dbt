@@ -1,0 +1,854 @@
+# Ch 18 (P.3 to P.5 and P.7): the answer of a SELECT does not depend on how the table is read. The same queries run with the optimizer
+# on (index scans, pushed-down filters, folded constants) and off (the plans of chapters 15 to 17); every row set is the same.
+# Expected rows were computed with the optimizer off (and cross-checked against SQLite where the two agree on the rules).
+
+> CREATE TABLE p (id INTEGER PRIMARY KEY, a INTEGER, b INTEGER, r REAL, s TEXT, f BOOLEAN)
+OK
+> CREATE INDEX p_a ON p (a)
+OK
+> CREATE INDEX p_ab ON p (a, b)
+OK
+> CREATE INDEX p_r ON p (r)
+OK
+> CREATE INDEX p_s ON p (s)
+OK
+> CREATE INDEX p_f ON p (f)
+OK
+> CREATE INDEX p_bh ON p (b) USING HASH
+OK
+> INSERT INTO p VALUES (1, 5, 1, 1.0, 'ann', true), (2, 5, 2, 2.5, 'bob', false), (3, 7, 1, 3.0, 'cy', true), (4, NULL, 1, NULL, NULL, NULL), (5, 7, NULL, 7.0, 'ann', false), (6, 9, 2, 0.5, 'dee', true), (7, 5, 1, -1.5, '', false), (8, 1, 3, 9.0, 'ed', NULL), (9, -3, 3, 9007199254740993.0, 'bob', true), (10, 7, 2, 2.0, 'cy', false), (11, 5, 2, NULL, 'q|r', true), (12, 9223372036854775807, 0, 0.0, 'ann', false)
+OK 12
+# --- optimizer on (the default)
+@rowsort
+> SELECT id FROM p WHERE id = 3
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE 3 = id
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id = 99
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE id > 9
+| 10
+| 11
+| 12
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE id >= 9
+| 9
+| 10
+| 11
+| 12
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE id < 3
+| 1
+| 2
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE 3 >= id
+| 1
+| 2
+| 3
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE id BETWEEN 4 AND 6
+| 4
+| 5
+| 6
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE id BETWEEN 6 AND 4
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE id <> 3 AND id < 5
+| 1
+| 2
+| 4
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5
+| 1
+| 2
+| 7
+| 11
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND b = 2
+| 2
+| 11
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND b > 1
+| 2
+| 11
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND b >= 1 AND b < 2
+| 1
+| 7
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE a = 7 AND b IS NULL
+| 5
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE a > 5
+| 3
+| 5
+| 6
+| 10
+| 12
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE a < 5
+| 8
+| 9
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE a >= 5 AND a <= 7
+| 1
+| 2
+| 3
+| 5
+| 7
+| 10
+| 11
+OK 7 rows
+@rowsort
+> SELECT id FROM p WHERE a BETWEEN 1 AND 5 AND id <> 1
+| 2
+| 7
+| 8
+| 11
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE a = NULL
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE a IS NULL
+| 4
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND a = 7
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND a = 5
+| 1
+| 2
+| 7
+| 11
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE a > 3 AND a > 6
+| 3
+| 5
+| 6
+| 10
+| 12
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE a > 9223372036854775806
+| 12
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE a = -3
+| 9
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5.0
+| 1
+| 2
+| 7
+| 11
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE a < 5.5
+| 1
+| 2
+| 7
+| 8
+| 9
+| 11
+OK 6 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 + 2
+| 3
+| 5
+| 10
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE a - 2 = 5
+| 3
+| 5
+| 10
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE r = 2
+| 10
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE r = 2.0
+| 10
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE r > 2
+| 2
+| 3
+| 5
+| 8
+| 9
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE r <= 0.5
+| 6
+| 7
+| 12
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE r BETWEEN -2 AND 2
+| 1
+| 6
+| 7
+| 10
+| 12
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE r = 9007199254740993
+| 9
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE r > 9007199254740992
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE r = 0
+| 12
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE s = 'ann'
+| 1
+| 5
+| 12
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE s = ''
+| 7
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE s > 'bob'
+| 3
+| 6
+| 8
+| 10
+| 11
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE s <= 'bob'
+| 1
+| 2
+| 5
+| 7
+| 9
+| 12
+OK 6 rows
+@rowsort
+> SELECT id FROM p WHERE s BETWEEN 'b' AND 'cz'
+| 2
+| 3
+| 9
+| 10
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE s = 'q|r'
+| 11
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE s = 'ann' OR s = 'cy'
+| 1
+| 3
+| 5
+| 10
+| 12
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE s = 'ann' AND NOT f
+| 5
+| 12
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE f = true
+| 1
+| 3
+| 6
+| 9
+| 11
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE f = false
+| 2
+| 5
+| 7
+| 10
+| 12
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE f
+| 1
+| 3
+| 6
+| 9
+| 11
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE b = 1
+| 1
+| 3
+| 4
+| 7
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE b = 2 AND id > 2
+| 6
+| 10
+| 11
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE b > 1
+| 2
+| 6
+| 8
+| 9
+| 10
+| 11
+OK 6 rows
+@rowsort
+> SELECT id FROM p WHERE b = 0
+| 12
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND id > 1 AND r > 0
+| 2
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id = 3 AND a = 7 AND s = 'cy'
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id = 3 AND a = 5
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE 1 = 1 AND id = 2
+| 2
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE 1 = 2 AND id = 2
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE id = 2 OR id = 3
+| 2
+| 3
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE id IN (2, 3, 99)
+| 2
+| 3
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE s LIKE 'a%'
+| 1
+| 5
+| 12
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE id = 1 + 1
+| 2
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id = 2 * 2 - 1
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id = -(-3)
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id > -1
+| 1
+| 2
+| 3
+| 4
+| 5
+| 6
+| 7
+| 8
+| 9
+| 10
+| 11
+| 12
+OK 12 rows
+@rowsort
+> SELECT count(*) FROM p WHERE a >= 5
+| 9
+OK 1 rows
+@rowsort
+> SELECT a, count(*) FROM p WHERE a > 0 GROUP BY a
+| 5|4
+| 7|3
+| 9|1
+| 1|1
+| 9223372036854775807|1
+OK 5 rows
+@rowsort
+> SELECT DISTINCT a FROM p WHERE a >= 5
+| 5
+| 7
+| 9
+| 9223372036854775807
+OK 4 rows
+> SELECT id FROM p WHERE a >= 5 ORDER BY id DESC LIMIT 3
+| 12
+| 11
+| 10
+OK 3 rows
+> SELECT id FROM p WHERE a >= 5 ORDER BY id LIMIT 3 OFFSET 2
+| 3
+| 5
+| 6
+OK 3 rows
+> SELECT id, a FROM p WHERE id BETWEEN 3 AND 9 AND a <> 7 ORDER BY a, id
+| 9|-3
+| 8|1
+| 7|5
+| 6|9
+OK 4 rows
+@rowsort
+> SELECT x.id FROM p x WHERE x.id = 3
+| 3
+OK 1 rows
+@rowsort
+> SELECT p.id FROM p WHERE p.a = 7 AND id < 10
+| 3
+| 5
+OK 2 rows
+# --- optimizer off: the same queries, the same answers
+> .set opt off
+OK
+@rowsort
+> SELECT id FROM p WHERE id = 3
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE 3 = id
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id = 99
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE id > 9
+| 10
+| 11
+| 12
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE id >= 9
+| 9
+| 10
+| 11
+| 12
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE id < 3
+| 1
+| 2
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE 3 >= id
+| 1
+| 2
+| 3
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE id BETWEEN 4 AND 6
+| 4
+| 5
+| 6
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE id BETWEEN 6 AND 4
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE id <> 3 AND id < 5
+| 1
+| 2
+| 4
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5
+| 1
+| 2
+| 7
+| 11
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND b = 2
+| 2
+| 11
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND b > 1
+| 2
+| 11
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND b >= 1 AND b < 2
+| 1
+| 7
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE a = 7 AND b IS NULL
+| 5
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE a > 5
+| 3
+| 5
+| 6
+| 10
+| 12
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE a < 5
+| 8
+| 9
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE a >= 5 AND a <= 7
+| 1
+| 2
+| 3
+| 5
+| 7
+| 10
+| 11
+OK 7 rows
+@rowsort
+> SELECT id FROM p WHERE a BETWEEN 1 AND 5 AND id <> 1
+| 2
+| 7
+| 8
+| 11
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE a = NULL
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE a IS NULL
+| 4
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND a = 7
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND a = 5
+| 1
+| 2
+| 7
+| 11
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE a > 3 AND a > 6
+| 3
+| 5
+| 6
+| 10
+| 12
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE a > 9223372036854775806
+| 12
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE a = -3
+| 9
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5.0
+| 1
+| 2
+| 7
+| 11
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE a < 5.5
+| 1
+| 2
+| 7
+| 8
+| 9
+| 11
+OK 6 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 + 2
+| 3
+| 5
+| 10
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE a - 2 = 5
+| 3
+| 5
+| 10
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE r = 2
+| 10
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE r = 2.0
+| 10
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE r > 2
+| 2
+| 3
+| 5
+| 8
+| 9
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE r <= 0.5
+| 6
+| 7
+| 12
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE r BETWEEN -2 AND 2
+| 1
+| 6
+| 7
+| 10
+| 12
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE r = 9007199254740993
+| 9
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE r > 9007199254740992
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE r = 0
+| 12
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE s = 'ann'
+| 1
+| 5
+| 12
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE s = ''
+| 7
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE s > 'bob'
+| 3
+| 6
+| 8
+| 10
+| 11
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE s <= 'bob'
+| 1
+| 2
+| 5
+| 7
+| 9
+| 12
+OK 6 rows
+@rowsort
+> SELECT id FROM p WHERE s BETWEEN 'b' AND 'cz'
+| 2
+| 3
+| 9
+| 10
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE s = 'q|r'
+| 11
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE s = 'ann' OR s = 'cy'
+| 1
+| 3
+| 5
+| 10
+| 12
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE s = 'ann' AND NOT f
+| 5
+| 12
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE f = true
+| 1
+| 3
+| 6
+| 9
+| 11
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE f = false
+| 2
+| 5
+| 7
+| 10
+| 12
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE f
+| 1
+| 3
+| 6
+| 9
+| 11
+OK 5 rows
+@rowsort
+> SELECT id FROM p WHERE b = 1
+| 1
+| 3
+| 4
+| 7
+OK 4 rows
+@rowsort
+> SELECT id FROM p WHERE b = 2 AND id > 2
+| 6
+| 10
+| 11
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE b > 1
+| 2
+| 6
+| 8
+| 9
+| 10
+| 11
+OK 6 rows
+@rowsort
+> SELECT id FROM p WHERE b = 0
+| 12
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE a = 5 AND id > 1 AND r > 0
+| 2
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id = 3 AND a = 7 AND s = 'cy'
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id = 3 AND a = 5
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE 1 = 1 AND id = 2
+| 2
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE 1 = 2 AND id = 2
+OK 0 rows
+@rowsort
+> SELECT id FROM p WHERE id = 2 OR id = 3
+| 2
+| 3
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE id IN (2, 3, 99)
+| 2
+| 3
+OK 2 rows
+@rowsort
+> SELECT id FROM p WHERE s LIKE 'a%'
+| 1
+| 5
+| 12
+OK 3 rows
+@rowsort
+> SELECT id FROM p WHERE id = 1 + 1
+| 2
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id = 2 * 2 - 1
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id = -(-3)
+| 3
+OK 1 rows
+@rowsort
+> SELECT id FROM p WHERE id > -1
+| 1
+| 2
+| 3
+| 4
+| 5
+| 6
+| 7
+| 8
+| 9
+| 10
+| 11
+| 12
+OK 12 rows
+@rowsort
+> SELECT count(*) FROM p WHERE a >= 5
+| 9
+OK 1 rows
+@rowsort
+> SELECT a, count(*) FROM p WHERE a > 0 GROUP BY a
+| 5|4
+| 7|3
+| 9|1
+| 1|1
+| 9223372036854775807|1
+OK 5 rows
+@rowsort
+> SELECT DISTINCT a FROM p WHERE a >= 5
+| 5
+| 7
+| 9
+| 9223372036854775807
+OK 4 rows
+> SELECT id FROM p WHERE a >= 5 ORDER BY id DESC LIMIT 3
+| 12
+| 11
+| 10
+OK 3 rows
+> SELECT id FROM p WHERE a >= 5 ORDER BY id LIMIT 3 OFFSET 2
+| 3
+| 5
+| 6
+OK 3 rows
+> SELECT id, a FROM p WHERE id BETWEEN 3 AND 9 AND a <> 7 ORDER BY a, id
+| 9|-3
+| 8|1
+| 7|5
+| 6|9
+OK 4 rows
+@rowsort
+> SELECT x.id FROM p x WHERE x.id = 3
+| 3
+OK 1 rows
+@rowsort
+> SELECT p.id FROM p WHERE p.a = 7 AND id < 10
+| 3
+| 5
+OK 2 rows
+> .set opt on
+OK

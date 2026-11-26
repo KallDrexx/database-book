@@ -45,7 +45,7 @@ def warm(db):
 
 
 def pages(db, table):
-    r, st = cold(db, "SELECT id FROM %s WHERE id < 0" % table)
+    r, st = cold(db, "SELECT id FROM %s WHERE id + 0 < 0" % table)      # not a search condition: a full scan, whatever the indexes
     expect(r.status == "OK 0 rows", "baseline scan of " + table, "OK 0 rows", r.status)
     return st["disk_reads"]
 
@@ -205,7 +205,7 @@ def test_a_where_equality_between_tables_is_a_join_key(ctx):
     (--work-mem 3 makes a block one page, so that would be about 4 scans)."""
     db, M, N = setup(ctx, ["--pool-size", "8", "--work-mem", "3"])
     expect(db.send(".set join hash").ok, "set")
-    r, st = cold(db, "SELECT o.id, i.id FROM o, i WHERE o.k = i.k AND i.id >= 0")
+    r, st = cold(db, "SELECT o.id, i.id FROM o, i WHERE o.k = i.k AND i.pad <> 'x'")
     expect(r.status == "OK 240 rows", "answer", "OK 240 rows", r.status)
     expect(st["disk_reads"] <= M + N, "comma join under hash: the equality in WHERE is the key", "<= %d" % (M + N), st["disk_reads"])
     expect(db.send("CREATE INDEX i_k ON i (k)").ok, "create index")

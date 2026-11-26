@@ -264,6 +264,23 @@ class Tree:
                 return out
             nd = self.load(nd.next)
 
+    def range_iter(self, lo, hi):
+        """Like range(), but lazy: a leaf is read when the previous one is used up (chapter 18: an IndexScan under a LIMIT)."""
+        if lo is not None and hi is not None and lo > hi:
+            return
+        nd = self.load(self.root)
+        while nd.kind == INTERNAL:
+            nd = self.load(nd.kids[0 if lo is None else bisect.bisect_right(nd.keys, lo)])
+        while True:
+            i = 0 if lo is None else bisect.bisect_left(nd.keys, lo)
+            for k, v in list(zip(nd.keys[i:], nd.vals[i:])):
+                if hi is not None and k > hi:
+                    return
+                yield k, v
+            if not nd.next or (hi is not None and nd.keys and nd.keys[-1] >= hi):
+                return
+            nd = self.load(nd.next)
+
     # -- chapter 9: bulk load ---------------------------------------------------------
     FILL = 0.9
 

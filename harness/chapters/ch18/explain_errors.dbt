@@ -1,0 +1,43 @@
+# Ch 18 (P.2): EXPLAIN takes one SELECT. The parser and the binder judge it exactly as they judge the SELECT itself, and nothing runs.
+
+> CREATE TABLE t (id INTEGER PRIMARY KEY, x INTEGER, name TEXT)
+OK
+> CREATE TABLE u (id INTEGER PRIMARY KEY, t_id INTEGER)
+OK
+> INSERT INTO t VALUES (1, 10, 'a')
+OK 1
+> EXPLAIN SELECT * FROM nope
+@error name
+> EXPLAIN SELECT nope FROM t
+@error name
+> EXPLAIN SELECT id FROM t, u
+@error name
+> EXPLAIN SELECT x + 'a' FROM t
+@error type
+> EXPLAIN SELECT * FROM t WHERE 5
+@error type
+> EXPLAIN SELECT name, count(*) FROM t
+@error type
+> EXPLAIN SELECT
+@error syntax
+> EXPLAIN
+@error syntax
+> EXPLAIN SELECT * FROM
+@error syntax
+> EXPLAIN INSERT INTO t VALUES (2, 20, 'b')
+@error syntax
+> EXPLAIN DELETE FROM t
+@error syntax
+> EXPLAIN EXPLAIN SELECT * FROM t
+@error syntax
+> EXPLAIN CREATE TABLE z (a INTEGER)
+@error syntax
+# nothing ran: the table is as it was, and no table z exists
+> SELECT * FROM t
+| 1|10|a
+OK 1 rows
+> SELECT * FROM z
+@error name
+# the binder accepts what EXPLAIN accepts
+> .bind EXPLAIN SELECT * FROM t
+OK
