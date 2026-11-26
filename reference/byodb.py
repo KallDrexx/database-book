@@ -23,6 +23,7 @@ Chapter 21: crash recovery (recovery.py): page prefix with page-LSN and checksum
             (.checkpoint, --checkpoint-bytes), analysis/redo/undo with CLRs, .recovery stats, fault injection flags.
 Chapter 22: log shipping (replication.py): --listen, --replicate-from, .replication status|stats, base snapshots.
 Chapter 23: ERR readonly on secondaries, --sync-commit, .promote, timelines (timeline.py), ERR replication: diverged.
+Chapter 24: BEGIN/COMMIT/ROLLBACK (txn.py), run-time undo of failed commands and of rollbacks, .txn status, .fail.
 """
 import argparse
 import os
@@ -53,6 +54,7 @@ import wal as walmod  # noqa: E402
 import recovery as recmod  # noqa: E402
 import replication as replmod  # noqa: E402
 import timeline as tlmod  # noqa: E402
+import txn as txnmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -88,8 +90,13 @@ class Server:
         self.repl = None   # chapter 22
         self.net = None
         self.timelines = None   # chapter 23
+        self.txn = None         # chapter 24
+        self.flush_wanted = False   # a COMMIT or ABORT was logged by a command and must reach the disk before the reply
+        self.cmd_failed = False
 
     def emit(self, *lines):
+        if lines and lines[-1].startswith("ERR"):
+            self.cmd_failed = True
         self.held.append("".join(l + "\n" for l in lines))
 
     def sync_wait(self):
@@ -97,7 +104,9 @@ class Server:
         r = self.repl
         if r is None or not r.sync_requested or r.source:
             return
-        lsn = self.wal.lsn
+        w = self.wal
+        # chapter 24: the records of a transaction that is still open cannot be applied by a secondary yet; the wait for them is the COMMIT's
+        lsn = w.last_end if (self.txn.active and w.uncommitted) else w.lsn
         if lsn > r.sync_mark:
             r.wait_applied(lsn)
             r.sync_mark = lsn
@@ -110,16 +119,22 @@ class Server:
             self.held.clear()
 
     def finish_command(self):
-        """Autocommit (chapter 20): a command that logged changes ends with a COMMIT record, flushed before the reply."""
+        """Autocommit (chapter 20): a command that logged changes ends with a COMMIT record, flushed before the reply. Chapter 24:
+        inside a transaction nothing is committed between commands; COMMIT and ROLLBACK (and a failed autocommit command) end theirs."""
         w = self.wal
-        if w.uncommitted:
+        want, self.flush_wanted = self.flush_wanted, False
+        if not self.txn.active and w.uncommitted:
             w.log_commit()
+            want = True
+        if want:
             us = self.group_us
             if us > 0:
                 if self.group_deadline is None:
                     self.group_deadline = time.monotonic() + us / 1e6
                 return
             w.flush()
+            if self.repl is not None and self.repl.hellos:
+                self.repl.release_hellos()
         if self.group_deadline is None:
             self.release()
 
@@ -133,8 +148,12 @@ class Server:
         self.emit("ERR syntax: " + msg)
 
     def handle(self, line):
+        self.txn.command_started()
+        self.cmd_failed = False
         try:
             self.dispatch(line)
+            if self.cmd_failed:
+                self.txn.command_failed()     # chapter 24: a command that failed after changing pages is reverted
         finally:
             self.finish_command()
         self.maybe_checkpoint()
@@ -211,9 +230,24 @@ class Server:
             except (pager.PagerError, codec.CodecError) as e:
                 return self.emit("ERR %s: %s" % (e.category, e.message))
             return self.emit(*rows, status)
+        if name == ".txn":
+            if rest.strip() != "status":
+                return self.syntax("usage: .txn status")
+            return self.emit(*["| %s=%s" % kv for kv in self.txn.status_rows()], "OK")
+        if name == ".fail":
+            toks = rest.split()
+            if toks == ["off"]:
+                self.wal.fail_after = 0
+            elif len(toks) == 2 and toks[0] == "after" and toks[1].isdigit() and int(toks[1]) >= 1:
+                self.wal.fail_after = int(toks[1])
+            else:
+                return self.syntax("usage: .fail after <n> | .fail off")
+            return self.emit("OK")
         if name == ".checkpoint":
             if sep:
                 return self.syntax(".checkpoint takes no arguments")
+            if self.txn.active and self.wal.uncommitted:
+                return self.emit("ERR txn: a transaction with changes is open")
             recmod.checkpoint(self.pool, self.disk, self.wal)
             return self.emit("OK")
         if name == ".promote":
@@ -292,7 +326,7 @@ class Server:
             return self.emit("ERR %s: %s" % (e.category, e.message.replace("\n", " ")))
         except RecursionError:
             return self.emit("ERR capacity: statement nests too deeply")
-        except (executor.ExecError, pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
+        except (executor.ExecError, txnmod.TxnError, pager.PagerError, slotted.SlotError, heap.HeapError, codec.CodecError) as e:
             return self.emit("ERR %s: %s" % (e.category, e.message.replace("\n", " ")))
         self.emit(*rows, status)
 
@@ -1090,6 +1124,7 @@ def main():
     srv.disk = disk
     srv.timelines = timelines
     srv.wal, srv.group_us = wal, group_us
+    srv.txn = txnmod.Txn(srv)
     srv.recovery_stats, srv.ckpt_bytes = recovery_stats, ckpt_bytes
     srv.pool = pool = poolmod.BufferPool(disk, pool_size, eviction)
     pool.wal = wal
@@ -1115,6 +1150,7 @@ def main():
         srv.run(sys.stdin.fileno())
     finally:
         try:
+            srv.txn.abort_on_exit()          # chapter 24: work that was never committed is not committed by leaving
             srv.close_group()
             if srv.repl is not None:
                 srv.repl.shutdown()

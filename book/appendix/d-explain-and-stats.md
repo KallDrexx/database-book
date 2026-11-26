@@ -336,7 +336,7 @@ child is its outer input, its second child the inner table's scan; a statement p
 | `bytes` | total size of those records, equal to the sizes of the files in `wal/` added up |
 | `flushes` | log flushes since the process started or `.stats reset` (the `flushes` key of `.stats`) |
 
-`.wal dump [n]` prints `| <lsn>|<TYPE>|<page>|<size>` per record, oldest first (the last `n` if given), then `OK <count> rows`. `<TYPE>` is `PAGE`, `ALLOC`, `FREE` or `COMMIT` (chapter 21 adds `FPI`, `CLR`, `ABORT`, `CKPT_BEGIN`, `CKPT_END`; chapter 23 adds `TIMELINE`); `<page>` is the page the record names, `-` for `COMMIT`, `ABORT`, `CKPT_BEGIN`, `CKPT_END` and `TIMELINE`; `<size>` is the record's size in bytes.
+`.wal dump [n]` prints `| <lsn>|<TYPE>|<page>|<size>` per record, oldest first (the last `n` if given), then `OK <count> rows`. `<TYPE>` is `PAGE`, `ALLOC`, `FREE` or `COMMIT` (chapter 21 adds `FPI`, `CLR`, `ABORT`, `CKPT_BEGIN`, `CKPT_END`; chapter 23 adds `TIMELINE`; chapter 24 adds `BEGIN`); `<page>` is the page the record names, `-` for `BEGIN`, `COMMIT`, `ABORT`, `CKPT_BEGIN`, `CKPT_END` and `TIMELINE`; `<size>` is the record's size in bytes.
 `.page lsn <id>` answers `OK <lsn>` (the page-LSN, kept in the page since chapter 21; `ERR io` past the end of the file).
 
 ### Counting rules for the log (ch 20)
@@ -412,3 +412,25 @@ Measured with `.replication stats` and `.wal dump` (chapter 22, Performance): a 
 `.promote` answers `OK` on a secondary that is not diverged, `ERR replication` on anything else, `ERR syntax` with any argument. After it, `role=primary`, `timeline` is one more than the greatest timeline known, and `primary_lsn = received_lsn = applied_lsn` is the LSN of the `TIMELINE` record, the old `applied_lsn + 1`. The record is listed by `.wal dump` as `<lsn>|TIMELINE|-|<size>`.
 
 A diverged process answers `.ping`, `.echo`, `.exit`, `.replication`, `.wal` and `.recovery` normally and every other command with `ERR replication: diverged`.
+
+
+## `.txn status` and `.fail` (ch 24)
+
+`.txn status` prints eight rows in this order, then a plain `OK`; it reads and writes no page, and any other argument is `ERR syntax`.
+
+| Key | Meaning |
+|---|---|
+| `active` | `true` between a successful `BEGIN` and the `COMMIT` or `ROLLBACK` that ends it |
+| `txid` | the open transaction's id (positive, larger than every earlier one, also across restarts); 0 if none is open |
+| `first_lsn` | LSN of the open transaction's `BEGIN` record; 0 if none is open or it has logged nothing |
+| `records` | log records the open transaction has appended (`BEGIN` and `CLR`s included); 0 if none is open or it has logged nothing |
+| `commits` | successful `COMMIT`s since the process started |
+| `rollbacks` | successful `ROLLBACK`s since the process started |
+| `statement_undos` | commands reverted at run time (in a transaction or in autocommit); a command that logged nothing does not count |
+| `undo_records` | page-changing records (`PAGE`, `ALLOC`, `FREE`) reverted at run time, by statement undo and by `ROLLBACK` (recovery's are in `.recovery stats`) |
+
+The counters are not reset by `.stats reset` and are 0 after a restart. No `.stats` key changes in chapter 24.
+
+Log shape (read with `.wal dump`): a committed transaction is `BEGIN`, its records, `COMMIT`; a rolled-back one is `BEGIN`, its records, one `CLR` per page-changing record not already reverted, `ABORT`; a command that failed after logging, in autocommit, is its records, its `CLR`s, `ABORT`. A transaction that logged nothing has no record. Measured with `.stats` and `.wal dump`: a transaction's log flushes (from the `OK` of `BEGIN` through the `OK` of `COMMIT`) number at most `1 + A + W`, where `A` is the number of `ALLOC` and `FREE` records it appended and `W` the increase of `dirty_writes` (the harness adds a margin of 2).
+
+`.fail after <n>`, `n` a positive decimal integer: the n-th `PAGE`, `ALLOC` or `FREE` record that would be appended from now on is not appended and the command that needed it answers `ERR io`; the failure happens once. `.fail off` disarms. Both answer a bare `OK`; any other form is `ERR syntax`. Compensation records are not counted. After a failure at position `n`, `undo_records` has grown by exactly `n - 1`.

@@ -1,0 +1,93 @@
+# Chapter 24, P.3.1 and P.5.1: DDL is part of the transaction and is rolled back with it.
+> CREATE TABLE keep (id INTEGER PRIMARY KEY, v TEXT)
+OK
+> INSERT INTO keep VALUES (1, 'one'), (2, 'two'), (3, 'three')
+OK 3
+> BEGIN
+OK
+> CREATE TABLE temp (a INTEGER, b TEXT)
+OK
+> INSERT INTO temp VALUES (1, 'x'), (2, 'y')
+OK 2
+> CREATE INDEX keep_v ON keep (v)
+OK
+> .table list
+| keep
+| temp
+OK 2 rows
+> ROLLBACK
+OK
+> .table list
+| keep
+OK 1 rows
+> SELECT a FROM temp
+@error name
+> DROP INDEX keep_v
+@error name
+# the names are free again
+> CREATE TABLE temp (a INTEGER)
+OK
+> INSERT INTO temp VALUES (7)
+OK 1
+> CREATE INDEX keep_v ON keep (v)
+OK
+> DROP INDEX keep_v
+OK
+> DROP TABLE temp
+OK
+# a table dropped in a transaction comes back with its rows and its index
+> CREATE INDEX keep_v ON keep (v)
+OK
+> BEGIN
+OK
+> DROP TABLE keep
+OK
+> SELECT id FROM keep
+@error name
+> CREATE TABLE keep (z INTEGER)
+OK
+> ROLLBACK
+OK
+> .table list
+| keep
+OK 1 rows
+> .table describe keep
+| id|INTEGER
+| v|TEXT
+OK 2 rows
+> SELECT id, v FROM keep WHERE v = 'two'
+| 2|two
+OK 1 rows
+> INSERT INTO keep VALUES (4, 'four')
+OK 1
+> INSERT INTO keep VALUES (4, 'dup')
+@error constraint
+# a committed DDL transaction stays
+> BEGIN
+OK
+> CREATE TABLE made (k INTEGER PRIMARY KEY)
+OK
+> INSERT INTO made VALUES (1), (2)
+OK 2
+> COMMIT
+OK
+@restart
+> .table list
+| keep
+| made
+OK 2 rows
+> SELECT k FROM made ORDER BY k
+| 1
+| 2
+OK 2 rows
+# ... and one with a drop commits the drop
+> BEGIN
+OK
+> DROP TABLE made
+OK
+> COMMIT
+OK
+@crash
+> .table list
+| keep
+OK 1 rows

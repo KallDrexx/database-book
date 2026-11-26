@@ -434,16 +434,16 @@ class Executor:
 
     def execute(self, tree):
         h = tree[0]
-        fn = {"select": self.select, "explain": self.explain, "insert": self.insert, "update": self.update, "delete": self.delete,
+        t = self.srv.txn
+        fn = {"begin": lambda _n: (t.begin(), ([], "OK"))[1], "commit": lambda _n: (t.commit(), ([], "OK"))[1],
+              "rollback": lambda _n: (t.rollback(), ([], "OK"))[1], "select": self.select, "explain": self.explain, "insert": self.insert, "update": self.update, "delete": self.delete,
               "create-table": self.create_table, "create-index": self.create_index,
               "create-unique-index": self.create_index, "drop-table": self.drop_table,
               "drop-index": self.drop_index, "analyze": self.analyze}.get(h)
         self.cbo, self.choice = False, None
         if fn is None:
-            raise later({"vacuum": "VACUUM", "begin": "transactions",
-                         "commit": "transactions", "rollback": "transactions", "declare": "cursors",
-                         "fetch": "cursors", "close": "cursors"}[h], {"vacuum": 26,
-                                                                       "declare": 27, "fetch": 27, "close": 27}.get(h, 24))
+            raise later({"vacuum": "VACUUM", "declare": "cursors", "fetch": "cursors", "close": "cursors"}[h],
+                        {"vacuum": 26, "declare": 27, "fetch": 27, "close": 27}[h])
         return fn(tree)
 
     # ---- queries ------------------------------------------------------------------------

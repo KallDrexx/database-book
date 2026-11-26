@@ -1,0 +1,52 @@
+# Chapter 24, P.8 and P.9: .txn status and .fail. (The values: test_log.py.)
+> .txn status extra
+@error syntax
+> .txn
+@error syntax
+> .txn nope
+@error syntax
+> .fail
+@error syntax
+> .fail after
+@error syntax
+> .fail after 0
+@error syntax
+> .fail after -1
+@error syntax
+> .fail after x
+@error syntax
+> .fail after 1 2
+@error syntax
+> .fail maybe
+@error syntax
+> .fail off
+OK
+> .fail off now
+@error syntax
+> .fail after 3
+OK
+> .fail off
+OK
+# an armed failure does not touch a command that changes nothing, and stays armed
+> CREATE TABLE t (id INTEGER PRIMARY KEY)
+OK
+> .fail after 1
+OK
+> SELECT id FROM t
+OK 0 rows
+> .ping
+OK pong
+> INSERT INTO t VALUES (1)
+@error io
+> INSERT INTO t VALUES (1)
+OK 1
+> SELECT id FROM t
+| 1
+OK 1 rows
+# disarmed by .fail off
+> .fail after 1
+OK
+> .fail off
+OK
+> INSERT INTO t VALUES (2)
+OK 1

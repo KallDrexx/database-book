@@ -76,6 +76,7 @@ class Conn:
         self.streaming = False
         self.received = self.applied = 0
         self.dead = False
+        self.hello = None                # chapter 24: a HELLO that waits for the open transaction to end
 
 
 class Replication:
@@ -102,6 +103,7 @@ class Replication:
         self.state = "down"            # down | connecting | handshaking | up
         self.inb, self.out = bytearray(), bytearray()
         self.next_try = 0.0
+        self.hellos = False
         self.pending = []              # records of the statement in progress: received, in the log, not applied
         self.applied = 0
         self.primary_lsn = 0
@@ -210,12 +212,31 @@ class Replication:
 
     def _primary_message(self, c, typ, payload):
         if typ == HELLO and not c.streaming:
+            if self.srv.txn.active and self.srv.wal.uncommitted:
+                c.hello = payload            # chapter 24: no snapshot of a data file that holds an open transaction's pages
+                self.hellos = True
+                return
             have, page_size, tl = struct.unpack("<QII", payload)
             self._handshake(c, have, page_size, tl)
         elif typ == ACK:
             c.received, c.applied = struct.unpack("<QQ", payload)
         else:
             raise ProtocolError("unexpected message %d" % typ)
+
+    def release_hellos(self):
+        """The transaction ended: serve the secondaries that connected meanwhile."""
+        self.hellos = False
+        for c in list(self.conns):
+            if c.hello is not None and not c.dead:
+                payload, c.hello = c.hello, None
+                try:
+                    have, page_size, tl = struct.unpack("<QII", payload)
+                    self._handshake(c, have, page_size, tl)
+                    self._flush_out(c)
+                except (ProtocolError, OSError, struct.error):
+                    c.dead = True
+            if c.dead:
+                self._drop(c)
 
     def _handshake(self, c, have, page_size, tl):
         srv = self.srv

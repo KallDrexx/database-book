@@ -287,6 +287,48 @@ class DiskManager:
         self.free_head = pid
         self._write_header()
 
+    # -- chapter 24: run-time undo (the same inverses recovery makes, through the disk manager) ---------------
+    def undo_page0(self, runs, undo_next):
+        """Revert a change of page 0 (a root pointer): `runs` = [(physical offset, before bytes)]."""
+        img = self.peek(0)
+        self._log_fpi(0, img)
+        lsn = self.wal.log_clr_page(0, undo_next, runs)
+        self.wal.flush()
+        for off, before in runs:
+            img[off:off + len(before)] = before
+        self.write_image(0, img, lsn)
+
+    def undo_alloc(self, pid, count_after, head_after, reused, undo_next):
+        """Take an allocation back: a page popped from the free list goes back to its head; a page that grew the file leaves it."""
+        if reused:
+            count, head, ptr = self.count, pid, struct.pack("<I", head_after)
+        else:
+            count, head, ptr = count_after - 1, head_after, b""
+        self._log_fpi(0, self.peek(0))
+        lsn = self.wal.log_clr_hdr(pid, undo_next, count, head, ptr)
+        self.wal.flush()
+        if reused:
+            img = bytearray(self.page_size)
+            img[PREFIX:PREFIX + 4] = ptr
+            self.write_image(pid, img, lsn)
+            self.free_head = head
+            self._write_header()
+        else:
+            self.count, self.free_head = count, head
+            self._write_header()
+            os.ftruncate(self.fd, count * self.page_size)
+
+    def undo_free(self, pid, prev_head, old_payload, undo_next):
+        """Take a free back: the page gets its old payload and leaves the free list."""
+        self._log_fpi(0, self.peek(0))
+        lsn = self.wal.log_clr_hdr(pid, undo_next, self.count, prev_head, old_payload)
+        self.wal.flush()
+        img = self.peek(pid)
+        img[PREFIX:] = old_payload + bytes(self.usable - len(old_payload))
+        self.write_image(pid, img, lsn)
+        self.free_head = prev_head
+        self._write_header()
+
     def lsn_floor(self):
         return struct.unpack_from("<Q", self.peek(0), FLOOR_OFF)[0]
 

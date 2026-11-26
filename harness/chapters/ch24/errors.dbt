@@ -1,0 +1,60 @@
+# Chapter 24, P.2, P.3.5: the error cases of BEGIN, COMMIT and ROLLBACK, and what an error leaves behind.
+> COMMIT
+@error txn
+> ROLLBACK
+@error txn
+> commit;
+@error txn
+> .ping
+OK pong
+> CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)
+OK
+> BEGIN
+OK
+> INSERT INTO t VALUES (1, 10)
+OK 1
+# a nested BEGIN is an error and changes nothing: the transaction is still open, with its row
+> BEGIN
+@error txn
+> INSERT INTO t VALUES (2, 20)
+OK 1
+> SELECT id FROM t ORDER BY id
+| 1
+| 2
+OK 2 rows
+> ROLLBACK
+OK
+> SELECT id FROM t
+OK 0 rows
+# after the end, ending again is an error; autocommit works
+> ROLLBACK
+@error txn
+> COMMIT
+@error txn
+> INSERT INTO t VALUES (3, 30)
+OK 1
+@restart
+> SELECT id FROM t
+| 3
+OK 1 rows
+# .checkpoint refuses while a transaction with changes is open
+> BEGIN
+OK
+> .checkpoint
+OK
+> INSERT INTO t VALUES (4, 40)
+OK 1
+> .checkpoint
+@error txn
+> SELECT id FROM t ORDER BY id
+| 3
+| 4
+OK 2 rows
+> COMMIT
+OK
+> .checkpoint
+OK
+> SELECT id FROM t ORDER BY id
+| 3
+| 4
+OK 2 rows

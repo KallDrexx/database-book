@@ -1,0 +1,49 @@
+# Chapter 24, P.5: ROLLBACK restores rows, updates, deletes and index entries. (Catalog changes: ddl.dbt; page counts and .lookup: test_log.py.)
+> CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT, v INTEGER)
+OK
+> CREATE INDEX t_v ON t (v)
+OK
+> INSERT INTO t VALUES (1, 'a', 10), (2, 'b', 20), (3, 'c', 30), (4, 'd', 20)
+OK 4
+> BEGIN
+OK
+> INSERT INTO t VALUES (5, 'e', 20), (6, 'f', 60)
+OK 2
+> UPDATE t SET v = v + 1 WHERE id <= 3
+OK 3
+> DELETE FROM t WHERE id = 4
+OK 1
+> SELECT id, v FROM t ORDER BY id
+| 1|11
+| 2|21
+| 3|31
+| 5|20
+| 6|60
+OK 5 rows
+> SELECT id FROM t WHERE v = 20
+| 5
+OK 1 rows
+> ROLLBACK
+OK
+> SELECT id, name, v FROM t ORDER BY id
+| 1|a|10
+| 2|b|20
+| 3|c|30
+| 4|d|20
+OK 4 rows
+@rowsort
+> SELECT id FROM t WHERE v = 20
+| 2
+| 4
+OK 2 rows
+> SELECT id FROM t WHERE id = 5
+OK 0 rows
+# the cached state describes the restored table: new inserts work, keys freed by the rollback are free again
+> INSERT INTO t VALUES (5, 'again', 20)
+OK 1
+> INSERT INTO t VALUES (4, 'dup', 1)
+@error constraint
+> SELECT id, name FROM t WHERE id >= 4 ORDER BY id
+| 4|d
+| 5|again
+OK 2 rows

@@ -127,7 +127,7 @@ The sequence for a command that changes data:
 
 A command that **changes nothing** appends nothing, not even a `COMMIT`, and flushes nothing. `SELECT` is free. So is a command that fails before it touches a page (a constraint violation found by chapter 15's check phase).
 
-What about a command that changed pages and then failed? Chapter 15 arranged for failures to happen before the first page change, so it is rare; when it happens, the changes are in the buffer pool and will reach the file whether or not the log mentions them, so the log must mention them: commit them. Chapter 21 replaces this with a rollback.
+What about a command that changed pages and then failed? Chapter 15 arranged for failures to happen before the first page change, so it is rare; when it happens, the changes are in the buffer pool and will reach the file whether or not the log mentions them, so the log must mention them: commit them. Chapter 24 replaces this with a rollback of the failed command.
 
 Opening the database logs nothing. A new file's header is written before the first request, and the catalog's first pages are created lazily by the first `CREATE` (chapter 7), so they are logged and committed with that command.
 
@@ -299,7 +299,7 @@ A change that does not alter any byte (a write of the bytes already there) need 
 ### P.3 Autocommit
 
 1. **What is logged.** Every change to the data file `db.byo` made while a command runs, except the **file header's** own fields, which `ALLOC` and `FREE` carry. This covers SQL statements, `.table`, `.insert`, `.delete`, `.update`, `.index`, `.heap`, `.slot`, `.btree`, `.hash`, `.page alloc`, `.page free`, `.page write` and the catalog's first creation. Temporary files in `tmp/` are not logged. Neither are `.pool pin` and `.pool unpin ... dirty`, which change no byte.
-2. **The unit of commit is one request line.** A command that logged at least one change ends with one `COMMIT` record; a command that logged nothing writes no record, flushes nothing, and its reply is not delayed by anything in this chapter. This holds whether the reply is `OK` or `ERR`.
+2. **The unit of commit is one request line.** A command that logged at least one change ends with one `COMMIT` record; a command that logged nothing writes no record, flushes nothing, and its reply is not delayed by anything in this chapter. This holds whether the reply is `OK` or `ERR`. (Chapter 24 changes the `ERR` case: a command that fails after logging is reverted and ends with `ABORT`, not `COMMIT`.)
 3. **The commit rule.** Flush the log through the `COMMIT` before printing the command's reply (with group commit, before printing any held reply: P.10). `flushed_lsn >= ` the `COMMIT`'s LSN when a client reads the reply.
 4. **Write ahead for the disk manager.** Before the disk manager changes `db.byo` directly (allocation, free, a write to page 0, a raw `.page write`), the record describing the change is appended and the log flushed through it. A raw `.page write` therefore logs `PAGE` then `COMMIT`; its flush may serve both. Its `PAGE` record may leave out the before-bytes, since reading them would cost a `disk_read` (P.11).
 5. **Start-up and refused commands log nothing.** Opening a database writes no record (on a new database `.wal stats` is all zeros); the catalog is created inside the first command that needs it (chapter 7) and logged with it. A command refused by the checks of chapters 14 and 15 (`ERR syntax`, `name`, `type`, `constraint`, including a division by zero) changes no page (chapter 15, P.2), so it writes no record.

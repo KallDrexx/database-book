@@ -1,0 +1,67 @@
+# Chapter 24, P.2, P.3: BEGIN, statements, COMMIT. The transaction sees its own changes; committed work survives a restart.
+> CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER)
+OK
+> INSERT INTO accounts VALUES (1, 'ann', 100), (2, 'bob', 50)
+OK 2
+> BEGIN
+OK
+> UPDATE accounts SET balance = balance - 30 WHERE id = 1
+OK 1
+> UPDATE accounts SET balance = balance + 30 WHERE id = 2
+OK 1
+> INSERT INTO accounts VALUES (3, 'cy', 5)
+OK 1
+> SELECT id, owner, balance FROM accounts ORDER BY id
+| 1|ann|70
+| 2|bob|80
+| 3|cy|5
+OK 3 rows
+> COMMIT
+OK
+> SELECT id, owner, balance FROM accounts ORDER BY id
+| 1|ann|70
+| 2|bob|80
+| 3|cy|5
+OK 3 rows
+# any letter case, an optional semicolon, several transactions in a row
+> begin;
+OK
+> DELETE FROM accounts WHERE id = 3
+OK 1
+> commit ;
+OK
+> Begin
+OK
+> INSERT INTO accounts VALUES (4, 'di', 1)
+OK 1
+> Commit
+OK
+@restart
+> SELECT id, owner, balance FROM accounts ORDER BY id
+| 1|ann|70
+| 2|bob|80
+| 4|di|1
+OK 3 rows
+# a transaction that only reads, and an empty one
+> BEGIN
+OK
+> SELECT id FROM accounts WHERE id = 2
+| 2
+OK 1 rows
+> COMMIT
+OK
+> BEGIN
+OK
+> COMMIT
+OK
+# BEGIN is a whole statement
+> BEGIN TRANSACTION
+@error syntax
+> COMMIT WORK
+@error syntax
+> ROLLBACK TO x
+@error syntax
+> BEGIN BEGIN
+@error syntax
+> .ping
+OK pong

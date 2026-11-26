@@ -1,0 +1,80 @@
+# Chapter 24, P.3.1 and P.4: a refused command changes nothing and leaves the transaction open and usable; meta-commands join the transaction.
+> CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT NOT NULL, v INTEGER)
+OK
+> CREATE UNIQUE INDEX t_name ON t (name)
+OK
+> INSERT INTO t VALUES (1, 'a', 10), (2, 'b', 20)
+OK 2
+> BEGIN
+OK
+> INSERT INTO t VALUES (3, 'c', 30)
+OK 1
+# a duplicate key, a duplicate of a unique index, a NULL, a type error, an unknown name, a division by zero
+> INSERT INTO t VALUES (4, 'd', 40), (3, 'x', 1)
+@error constraint
+> INSERT INTO t VALUES (5, 'a', 50)
+@error constraint
+> INSERT INTO t VALUES (6, NULL, 60)
+@error constraint
+> INSERT INTO t VALUES (7, 'g', 'text')
+@error type
+> INSERT INTO nope VALUES (1)
+@error name
+> UPDATE t SET v = v / 0
+@error type
+> UPDATE t SET id = 1 WHERE id = 3
+@error constraint
+> SELECT id, name, v FROM t ORDER BY id
+| 1|a|10
+| 2|b|20
+| 3|c|30
+OK 3 rows
+> UPDATE t SET v = v + 1 WHERE id = 3
+OK 1
+> COMMIT
+OK
+@restart
+> SELECT id, name, v FROM t ORDER BY id
+| 1|a|10
+| 2|b|20
+| 3|c|31
+OK 3 rows
+# P.3.1: the meta-commands of chapters 7 and 10 belong to the open transaction too
+> .table create m id:INTEGER:pk g:INTEGER
+OK
+> .insert m 1 10
+OK <rid>
+> BEGIN
+OK
+> .table create m2 a:INTEGER
+OK
+> .insert m 2 20
+OK <rid>
+> .index create m_g m g
+OK
+> .lookup m m_g 20
+| <rid>|2|20
+OK 1 rows
+> ROLLBACK
+OK
+> .table list
+| m
+| t
+OK 2 rows
+> .scan m
+| 1|10
+OK 1 rows
+> .lookup m m_g 20
+@error name
+> .lookup m m_pk 2
+OK 0 rows
+> BEGIN
+OK
+> .insert m 3 30
+OK <rid>
+> COMMIT
+OK
+@crash
+> .lookup m m_pk 3
+| <rid>|3|30
+OK 1 rows

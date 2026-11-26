@@ -95,4 +95,4 @@ For authors: the [figure style guide](figures-style.md) fixes the palette and SV
 Chapters build on earlier ones, and `--through N` runs every earlier chapter's tests. A few
 groups depend on little: the tokenizer and parser (ch 12-13) need only the ch 1 REPL, and the
 binder (ch 14) adds only the catalog from ch 7. Replication (ch 22-23) needs the WAL from ch 20-21
-but nothing from Part VIII.
+but nothing from Part VIII. Transactions (ch 24) need the log and recovery of ch 20-21 and SQL statements from Part V; replicas (ch 22-23) apply a transaction only when it ends, so they need nothing added for it.

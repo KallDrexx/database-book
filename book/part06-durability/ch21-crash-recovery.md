@@ -117,7 +117,7 @@ Recovery as described is ARIES with things removed, because ByoDB runs one state
 | ARIES | ByoDB in this chapter | Comes back |
 |---|---|---|
 | Many concurrent transactions; analysis rebuilds the table of those active at the crash | One statement at a time: the unfinished one is the records after the last `COMMIT` or `ABORT` | Chapters 24, 25 |
-| A `prevLSN` in every record links a transaction's records | The unfinished statement is a contiguous run of LSNs | Chapter 24 |
+| A `prevLSN` in every record links a transaction's records | The unfinished statement (chapter 24: transaction) is a contiguous run of LSNs, because only one runs at a time | Chapter 25, when transactions interleave |
 | Analysis rebuilds the **dirty page table** so redo can skip pages unread; the checkpoint saves it and the active transactions | A checkpoint writes every dirty page; redo starts there and reads each page for its own page-LSN; `CKPT_END` holds only its `CKPT_BEGIN`'s LSN | Going further |
 | Runtime rollback uses the same undo code | A statement that fails after changing a page is still committed, as in chapter 20 (chapter 15 arranged for errors to come before the first change) | Chapter 24 |
 
@@ -345,7 +345,7 @@ Consequences the harness relies on, none of which depends on your counts: a stat
 
 1. **Chapter 3.** `.page read` and `.page write` still address whole pages by physical offset, but bytes 0 to 11 belong to the prefix: writing them is `ERR io`, reading them returns the prefix. A newly allocated page is zeros except its prefix. The harness's chapter 3 and 4 tests write at offset 12 or above and read from there.
 2. **Chapter 20.** `.page lsn` survives a restart (P.2.7). Recovery no longer *drops* the records after the last `COMMIT`; it undoes them, so the log can end in `ABORT`. The numbering floor (P.4.6) keeps `lsn` going even without `wal/`. `.wal dump` shows new type names, and records are larger by the before-bytes, `FREE` payloads and images; chapter 20's bounds (at most 1,024 bytes of log and 1.25 flushes per insert, on average) still hold for the harness's workload.
-3. **Failed statements** that changed pages are committed, as in chapter 20 (P.3.2); chapter 24 changes that.
+3. **Failed statements** that changed pages are committed, as in chapter 20 (P.3.2); chapter 24 changes that: such a statement is reverted at run time and ends with `ABORT`.
 
 ### P.9 Example session
 

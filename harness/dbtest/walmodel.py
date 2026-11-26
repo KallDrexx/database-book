@@ -10,8 +10,8 @@ from . import gen
 from .assertions import TestFailure
 from .heapmodel import expect, trunc
 
-TYPES = {"PAGE", "ALLOC", "FREE", "COMMIT", "FPI", "CLR", "ABORT", "CKPT_BEGIN", "CKPT_END", "TIMELINE"}   # TIMELINE: chapter 23
-NO_PAGE = {"COMMIT", "ABORT", "CKPT_BEGIN", "CKPT_END", "TIMELINE"}      # records that name no page: `-` in the dump
+TYPES = {"PAGE", "ALLOC", "FREE", "COMMIT", "FPI", "CLR", "ABORT", "CKPT_BEGIN", "CKPT_END", "TIMELINE", "BEGIN"}   # TIMELINE: chapter 23, BEGIN: chapter 24
+NO_PAGE = {"COMMIT", "ABORT", "CKPT_BEGIN", "CKPT_END", "TIMELINE", "BEGIN"}      # records that name no page: `-` in the dump
 STATS_KEYS = ["lsn", "flushed_lsn", "records", "bytes", "flushes"]
 
 
@@ -42,7 +42,7 @@ class Log:
                    "| 12|PAGE|5|88", trunc(row))
             lsn, typ, page, size = int(m.group(1)), m.group(2), m.group(3), int(m.group(4))
             expect(typ in TYPES, "record type must be one of %s" % sorted(TYPES), sorted(TYPES), typ)
-            expect((typ in NO_PAGE) == (page == "-"), "COMMIT, ABORT and checkpoint records show `-` as the page, the others a page id",
+            expect((typ in NO_PAGE) == (page == "-"), "BEGIN, COMMIT, ABORT, TIMELINE and checkpoint records show `-` as the page, the others a page id",
                    "COMMIT|-", row)
             recs.append((lsn, typ, None if page == "-" else int(page), size))
         expect(r.status == "OK %d rows" % len(recs), ".wal dump counts its rows", "OK %d rows" % len(recs), r.status)

@@ -370,7 +370,7 @@ A client that wants to know whether a reply is being held reads the socket with 
 1. **Chapter 22.** The five status rows are followed by five more; the six counters by a seventh; the HELLO carries a timeline; P.4.2's decision has the new outcome *diverged*. `.checkpoint` on a secondary is `ERR readonly` (chapter 22 left it untested). The batch-ending record types now include `TIMELINE`, in the secondary's cut at start and in its apply.
 2. **Chapters 20 and 21.** The log has one more record type, `TIMELINE`. Recovery treats it as a record that ends a statement and changes no page. `.wal dump` accepts it as a type.
 3. **Chapter 1.** `--sync-commit` has an effect (P.3.1); the chapter 1 test that passes it together with `--listen 0` still passes.
-4. **Chapter 24 onwards.** `BEGIN`/`COMMIT` will decide what "a command" means for the wait of P.3.2: the wait moves to the `COMMIT`.
+4. **Chapter 24 onwards.** `BEGIN`/`COMMIT` decide what "a command" means for the wait of P.3.2: inside a transaction nothing can be applied before the end, so the statements do not wait and the wait is the `COMMIT`'s (or the `ROLLBACK`'s), as chapter 24 (P.10.2) says.
 
 ### P.8 Example session
 

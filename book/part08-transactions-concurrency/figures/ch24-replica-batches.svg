@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="t d">
+<title id="t">A secondary applies a transaction only when it ends</title>
+<desc id="d">Three rows. The primary's log: BEGIN, several PAGE records, a flush forced by the buffer pool in the middle of the transaction, more PAGE records, then COMMIT and its flush. The secondary receives and stores records as they are flushed, so its received LSN rises in two steps, but its applied LSN stays at the value before BEGIN until COMMIT arrives, then jumps to the COMMIT. The bottom shows a rolled-back transaction: its PAGE records, the compensation records and ABORT are applied together, with the same result as an unchanged database.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="918.5" height="418.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Replicas never apply half a transaction</text>
+<text x="24" y="54" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Primary's log</text>
+<rect x="24" y="64" width="88" height="36" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="68.0" y="86.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">BEGIN</text>
+<rect x="120" y="64" width="88" height="36" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="164.0" y="86.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<rect x="216" y="64" width="88" height="36" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="260.0" y="86.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<rect x="312" y="64" width="88" height="36" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="356.0" y="86.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<rect x="408" y="64" width="88" height="36" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="452.0" y="86.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<rect x="504" y="64" width="88" height="36" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="548.0" y="86.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">COMMIT</text>
+<path d="M308 56 L308 112" fill="none" stroke="#C2185B" stroke-width="2.5"/>
+<text x="308" y="128" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C2185B">flush forced by an eviction</text>
+<path d="M596 56 L596 112" fill="none" stroke="#C2185B" stroke-width="2.5"/>
+<text x="596" y="128" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C2185B">flush of COMMIT</text>
+<text x="24" y="168" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Secondary</text>
+<rect x="24" y="178" width="280" height="34" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="164.0" y="199.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">stores records 1 to 3 (received_lsn)</text>
+<rect x="308" y="178" width="276" height="34" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="446.0" y="199.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">stores 4 to 6 (received_lsn)</text>
+<rect x="24" y="218" width="560" height="34" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="304.0" y="239.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">applied_lsn: unchanged, nothing of the transaction is visible</text>
+<rect x="588" y="218" width="200" height="34" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="2.5"/>
+<text x="688.0" y="239.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">applies 1 to 6 at COMMIT</text>
+<text x="24" y="290" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">Rolled back instead</text>
+<rect x="24" y="300" width="88" height="36" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="68.0" y="322.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">BEGIN</text>
+<rect x="120" y="300" width="88" height="36" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="164.0" y="322.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<rect x="216" y="300" width="88" height="36" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="260.0" y="322.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">PAGE</text>
+<rect x="312" y="300" width="88" height="36" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="356.0" y="322.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">CLR</text>
+<rect x="408" y="300" width="88" height="36" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="452.0" y="322.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">CLR</text>
+<rect x="504" y="300" width="88" height="36" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="548.0" y="322.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">ABORT</text>
+<rect x="600" y="300" width="290" height="36" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
+<text x="745.0" y="322.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">applied at ABORT: no net change</text>
+<text x="24" y="376" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">The rule is chapter 22's, unchanged: a secondary applies the records it holds up to the last record that ends a batch (COMMIT or ABORT).</text>
+<text x="24" y="396" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">Chapter 24 adds nothing to the protocol; it only makes a batch longer than one statement.</text>
+</svg>

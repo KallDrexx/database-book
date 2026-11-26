@@ -19,9 +19,11 @@ Chapter 21:
   CKPT_END   (9)  u64 LSN of the matching CKPT_BEGIN
 Chapter 23:
   TIMELINE  (11)  u32 id of the timeline that starts with this record (the first record of a promoted primary)
+Chapter 24:
+  BEGIN     (12)  u64 transaction id; written lazily, just before the first record an explicit transaction appends
 
 Recovery (chapter 21, recovery.py): analysis, redo from the last complete checkpoint, undo of the unfinished
-statement with CLRs. A graceful shutdown flushes every page and retires the log (an empty segment named after
+transaction (one statement in autocommit, chapter 24: all the statements since BEGIN) with CLRs. A graceful shutdown flushes every page and retires the log (an empty segment named after
 the next LSN keeps the numbering going).
 """
 import os
@@ -29,14 +31,18 @@ import struct
 import time
 import zlib
 
+import pager
+
 SEGMENT_MAX = 1 << 20
 T_PAGE, T_ALLOC, T_FREE, T_COMMIT = 1, 2, 3, 4
 T_FPI, T_CLR, T_ABORT, T_CKPT_BEGIN, T_CKPT_END = 5, 6, 7, 8, 9
 T_SETHDR = 10          # inner operation of a CLR
 T_TIMELINE = 11
+T_BEGIN = 12
 NAMES = {T_PAGE: "PAGE", T_ALLOC: "ALLOC", T_FREE: "FREE", T_COMMIT: "COMMIT", T_FPI: "FPI", T_CLR: "CLR",
-         T_ABORT: "ABORT", T_CKPT_BEGIN: "CKPT_BEGIN", T_CKPT_END: "CKPT_END", T_TIMELINE: "TIMELINE"}
-NO_PAGE = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE)
+         T_ABORT: "ABORT", T_CKPT_BEGIN: "CKPT_BEGIN", T_CKPT_END: "CKPT_END", T_TIMELINE: "TIMELINE", T_BEGIN: "BEGIN"}
+NO_PAGE = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE, T_BEGIN)
+UNTRACKED = (T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE)
 ENDS_STATEMENT = (T_COMMIT, T_ABORT, T_TIMELINE)
 BATCH_END = (T_COMMIT, T_ABORT, T_CKPT_BEGIN, T_CKPT_END, T_TIMELINE)
 FRAME = struct.Struct("<II")
@@ -73,6 +79,10 @@ def diff_runs(old, new, base):
     return [(base + s, bytes(new[s:e]), bytes(old[s:e])) for s, e in runs]
 
 
+class InjectedFailure(pager.PagerError):
+    """Chapter 24: the failure `.fail after n` asks for."""
+
+
 class Wal:
     def __init__(self, data_dir, fsync=True):
         self.dir = os.path.join(data_dir, "wal")
@@ -91,6 +101,10 @@ class Wal:
         self.fault = None
         self.since_ckpt = 0       # bytes appended since the last checkpoint began
         self.on_flush = None      # chapter 22: called with the bytes of the records each flush made durable
+        self.track = []           # chapter 24: (lsn, type, payload) of the records since the last COMMIT or ABORT (an FPI keeps no payload)
+        self.begin_txid = None    # chapter 24: an explicit transaction whose BEGIN record is not written yet
+        self.last_end = 0         # chapter 24: LSN of the last COMMIT or ABORT
+        self.fail_after = 0       # chapter 24: `.fail after n`: the n-th page-changing record fails (0: not armed)
 
     # -- files ------------------------------------------------------------
     def _segments(self):
@@ -198,9 +212,30 @@ class Wal:
         self.nrecords += 1
         self.nbytes += len(frame)
         self.since_ckpt += len(frame)
+        if typ in (T_COMMIT, T_ABORT):
+            self.track = []
+            self.last_end = self.lsn
+        elif typ not in UNTRACKED:
+            self.track.append((self.lsn, typ, b"" if typ == T_FPI else payload))
         return self.lsn
 
+    # -- chapter 24 -----------------------------------------------------------
+    def _before_change(self):
+        """Called before the first record of any change: writes the BEGIN of a transaction that has not logged yet."""
+        if self.begin_txid is not None:
+            txid, self.begin_txid = self.begin_txid, None
+            self._append(T_BEGIN, struct.pack("<Q", txid))
+            self.uncommitted = True
+
+    def _check_fail(self):
+        if self.fail_after:
+            self.fail_after -= 1
+            if self.fail_after == 0:
+                raise InjectedFailure("io", "injected failure")
+
     def log_page(self, pid, runs):
+        self._check_fail()
+        self._before_change()
         parts = [PAGE_HEAD.pack(pid, len(runs))]
         for off, after, before in runs:
             parts.append(RUN_HEAD.pack(off, len(after), len(before)))
@@ -210,11 +245,15 @@ class Wal:
         return self._append(T_PAGE, b"".join(parts))
 
     def log_alloc(self, pid, count_after, head_after, reused):
+        self._check_fail()
+        self._before_change()
         self.uncommitted = True
         self.fpi_done.add(pid)
         return self._append(T_ALLOC, struct.pack("<IIIB", pid, count_after, head_after, reused))
 
     def log_free(self, pid, prev_head, old_payload):
+        self._check_fail()
+        self._before_change()
         self.uncommitted = True
         self.fpi_done.add(pid)
         return self._append(T_FREE, struct.pack("<II", pid, prev_head) + old_payload)
@@ -228,6 +267,7 @@ class Wal:
         """The first change to a page since the last checkpoint is preceded by a record holding the page as it was."""
         if pid in self.fpi_done:
             return
+        self._before_change()
         self.fpi_done.add(pid)
         self.uncommitted = True
         self._append(T_FPI, struct.pack("<I", pid) + bytes(img))
@@ -367,6 +407,7 @@ class Wal:
                     fh.truncate(pos)
                 broken = True
         self.lsn = self.flushed = keep
+        self.track = []
         self._reopen_tail()
 
     def cut_unfinished(self, recs):
@@ -395,6 +436,8 @@ class Wal:
         self.seg_size = 0
         self.fpi_done.clear()
         self.uncommitted = False
+        self.track = []
+        self.begin_txid = None
 
     def start_segment_after(self, lsn):
         fd = os.open(self._path("wal-%016d.log" % (lsn + 1)), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)

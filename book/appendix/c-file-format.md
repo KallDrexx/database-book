@@ -176,5 +176,6 @@ Segments and LSNs are as above. New record types (all little endian; offsets of 
 | 8 | `CKPT_BEGIN` | empty |
 | 9 | `CKPT_END` | `u64` LSN of the matching `CKPT_BEGIN` |
 | 11 | `TIMELINE` | (chapter 23) `u32` number of the timeline that starts with this record |
+| 12 | `BEGIN` | (chapter 24) `u64` transaction id; written just before the first other record of an explicit transaction, and never for one that logs nothing |
 
 The harness reads only the `.wal dump` view of these (type name, page, size) and, for `FPI`, that the size is at least `P`. Page 0 may also hold, at byte 64, a `u64` remembering how far the log had numbered when it was retired at a graceful shutdown, so that LSNs continue even if `wal/` is deleted (chapter 21, P.4.6); it is suggested, not checked.

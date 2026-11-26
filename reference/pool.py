@@ -193,6 +193,29 @@ class BufferPool:
         finally:
             self.unpin(pid, True)
 
+    # -- chapter 24: run-time undo through the pool ------------------------------------------------------------
+    def undo_runs(self, pid, undo_next, runs):
+        """Revert a change of a page: log a CLR, then write the before-bytes (`runs` = [(physical offset, bytes)]) into the frame."""
+        f = self.pin(pid)
+        try:
+            self.wal.fpi_before(pid, f.data)
+            lsn = self.wal.log_clr_page(pid, undo_next, runs)
+            for off, before in runs:
+                f.data[off:off + len(before)] = before
+            struct.pack_into("<Q", f.data, 0, lsn)
+        finally:
+            self.unpin(pid, True)
+
+    def forget(self, pid):
+        """Drop the frame of a page without writing it (the page is about to mean something else)."""
+        f = self.table.get(pid)
+        if f is not None:
+            if f.pins:
+                raise pager.io_err("page %d is pinned" % pid)
+            i = self.where.pop(pid)
+            self.slots[i] = None
+            del self.table[pid]
+
     def alloc(self):
         return self.disk.alloc()
 

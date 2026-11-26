@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" role="img" aria-labelledby="t d">
+<title id="t">States of a transaction</title>
+<desc id="d">A state diagram. No transaction is open. BEGIN opens an active transaction. In the active state a statement that succeeds keeps the transaction active, and a statement that fails is undone back to its own start and also leaves it active. COMMIT appends the COMMIT record, flushes it and ends the transaction as committed. ROLLBACK moves it to aborting, where every record is reverted with compensation records, then ABORT is appended and the transaction ends as aborted. A crash while active or aborting sends it to recovery, which finishes the abort.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
+<rect x="0.75" y="0.75" width="918.5" height="388.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">A transaction from BEGIN to its end</text>
+<rect x="30" y="150" width="130" height="64" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="95.0" y="178.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">no transaction</text>
+<text x="95.0" y="194.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">autocommit</text>
+<rect x="240" y="150" width="150" height="64" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="315.0" y="178.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">active</text>
+<text x="315.0" y="194.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">statements run</text>
+<rect x="480" y="60" width="170" height="64" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
+<text x="565.0" y="88.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">committing</text>
+<text x="565.0" y="104.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">COMMIT logged, flush</text>
+<rect x="480" y="240" width="170" height="64" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="565.0" y="268.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">aborting</text>
+<text x="565.0" y="284.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">CLRs, one per record</text>
+<rect x="740" y="60" width="150" height="64" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="2.5"/>
+<text x="815.0" y="88.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">committed</text>
+<text x="815.0" y="104.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">COMMIT durable</text>
+<rect x="740" y="240" width="150" height="64" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="2.5"/>
+<text x="815.0" y="268.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">aborted</text>
+<text x="815.0" y="284.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">ABORT logged</text>
+<path d="M160 182 L238 182" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="172" y="172" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">BEGIN</text>
+<path d="M390 168 L478 108" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="404" y="128" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">COMMIT</text>
+<path d="M390 198 L478 256" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="404" y="252" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">ROLLBACK</text>
+<path d="M650 92 L738 92" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M650 272 L738 272" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M290 150 C285 104 345 104 340 148" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="222" y="88" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">a statement succeeds, or fails and is</text>
+<text x="222" y="103" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">undone back to its own start: still active</text>
+<path d="M815 60 C800 10 100 10 95 148" fill="none" stroke="#7A8794" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<path d="M815 304 C800 340 150 340 110 216" fill="none" stroke="#7A8794" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<text x="24" y="358" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">A crash in 'active', in 'committing' before the flush, or in 'aborting' leaves recovery to finish the abort;</text>
+<text x="24" y="374" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">a crash after the flush of COMMIT leaves a committed transaction. Dashed arcs: the transaction is over, autocommit resumes.</text>
+</svg>

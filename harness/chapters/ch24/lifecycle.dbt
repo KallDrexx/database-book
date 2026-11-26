@@ -1,0 +1,95 @@
+# Chapter 24, P.7: what a restart, a crash and a commit leave behind.
+> CREATE TABLE t (id INTEGER PRIMARY KEY, s TEXT)
+OK
+> CREATE INDEX t_s ON t (s)
+OK
+> INSERT INTO t VALUES (1, 'base')
+OK 1
+# an open transaction at a graceful restart is rolled back
+> BEGIN
+OK
+> INSERT INTO t VALUES (2, 'open'), (3, 'open')
+OK 2
+> UPDATE t SET s = 'changed' WHERE id = 1
+OK 1
+@restart
+> SELECT id, s FROM t ORDER BY id
+| 1|base
+OK 1 rows
+# ... and the next statement is autocommit, not part of anything
+> INSERT INTO t VALUES (2, 'auto')
+OK 1
+> ROLLBACK
+@error txn
+@crash
+> SELECT id, s FROM t ORDER BY id
+| 1|base
+| 2|auto
+OK 2 rows
+# a crash with an open transaction loses all of it, a crash after COMMIT loses none of it
+> BEGIN
+OK
+> INSERT INTO t VALUES (3, 'lost'), (4, 'lost')
+OK 2
+> DELETE FROM t WHERE id = 1
+OK 1
+@crash
+> SELECT id, s FROM t ORDER BY id
+| 1|base
+| 2|auto
+OK 2 rows
+> SELECT id FROM t WHERE s = 'lost'
+OK 0 rows
+> BEGIN
+OK
+> INSERT INTO t VALUES (3, 'kept'), (4, 'kept')
+OK 2
+> DELETE FROM t WHERE id = 1
+OK 1
+> COMMIT
+OK
+@crash
+> SELECT id, s FROM t ORDER BY id
+| 2|auto
+| 3|kept
+| 4|kept
+OK 3 rows
+@rowsort
+> SELECT id FROM t WHERE s = 'kept'
+| 3
+| 4
+OK 2 rows
+# a transaction that was partly rolled back and then crashed
+> BEGIN
+OK
+> INSERT INTO t VALUES (5, 'x')
+OK 1
+> .fail after 2
+OK
+> INSERT INTO t VALUES (6, 'y'), (7, 'y'), (8, 'y')
+@error io
+> INSERT INTO t VALUES (9, 'z')
+OK 1
+@crash
+> SELECT id FROM t ORDER BY id
+| 2
+| 3
+| 4
+OK 3 rows
+# autocommit resumes after COMMIT, and after ROLLBACK
+> BEGIN
+OK
+> INSERT INTO t VALUES (10, 'in')
+OK 1
+> COMMIT
+OK
+> INSERT INTO t VALUES (11, 'auto')
+OK 1
+@crash
+> SELECT id FROM t ORDER BY id
+| 2
+| 3
+| 4
+| 10
+| 11
+OK 5 rows
