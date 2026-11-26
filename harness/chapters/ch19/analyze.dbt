@@ -1,0 +1,67 @@
+# Ch 19 (P.1): the statement ANALYZE and the command `.stats table <t>`: their forms and their errors. The numbers ANALYZE stores are
+# checked by test_stats.py; here only the replies.
+
+# nothing to analyze is not an error
+> ANALYZE
+OK
+> ANALYZE;
+OK
+> .stats table nosuch
+@error name
+> .stats table
+@error syntax
+> .stats table a b
+@error syntax
+> .stats nosuch
+@error syntax
+
+> CREATE TABLE t (id INTEGER PRIMARY KEY, x INTEGER, name TEXT)
+OK
+> CREATE TABLE u (k INTEGER, flag BOOLEAN, r REAL)
+OK
+> ANALYZE nosuch
+@error name
+> ANALYZE t u
+@error syntax
+> ANALYZE t, u
+@error syntax
+> ANALYZE 5
+@error syntax
+> ANALYZE t extra
+@error syntax
+
+# a table with no rows, a table with rows, both tables at once, a table twice
+> ANALYZE t
+OK
+> INSERT INTO t VALUES (1, 10, 'a'), (2, NULL, 'b'), (3, 10, NULL)
+OK 3
+> ANALYZE t
+OK
+> ANALYZE
+OK
+> ANALYZE u
+OK
+> ANALYZE t;
+OK
+
+# ANALYZE reads; it never changes a row, and it never changes what a query returns
+@rowsort
+> SELECT * FROM t
+| 1|10|a
+| 2|\N|b
+| 3|10|\N
+OK 3 rows
+> SELECT count(*) FROM u
+| 0
+OK 1 rows
+
+# statistics are not data: a dropped table takes its statistics with it, and a new table of the same name starts without any
+> DROP TABLE t
+OK
+> .stats table t
+@error name
+> CREATE TABLE t (id INTEGER PRIMARY KEY)
+OK
+> SELECT count(*) FROM t
+| 0
+OK 1 rows

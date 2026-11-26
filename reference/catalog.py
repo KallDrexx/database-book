@@ -39,6 +39,7 @@ class Catalog:
         self.sys_tables = heapmod.Heap(pool, root_off=TABLES_OFF)
         self.sys_columns = heapmod.Heap(pool, root_off=COLUMNS_OFF)
         self.tables = None
+        self.stats = None      # chapter 19: the statistics store, set by the server
 
     def load(self):
         if self.tables is not None:
@@ -64,6 +65,8 @@ class Catalog:
                 t.cols.append((name, typ))
                 t.col_rids.append(rid)
         self.tables = {t.name: t for t in by_id.values()}
+        if self.stats is not None:
+            self.stats.load()
 
     @staticmethod
     def check_ident(name, what):
@@ -112,6 +115,8 @@ class Catalog:
 
     def drop(self, name):
         t = self.get(name)
+        if self.stats is not None:
+            self.stats.drop(t.id)
         self.sys_tables.delete(t.row_rid)
         for rid in t.col_rids:
             self.sys_columns.delete(rid)

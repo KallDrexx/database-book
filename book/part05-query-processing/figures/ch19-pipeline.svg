@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-labelledby="t d">
+  <title id="t">From statistics to a plan</title>
+  <desc id="d">Pipeline of cost-based planning. ANALYZE scans a table once and stores statistics in the catalog. At planning time the conjuncts of the statement are turned into selectivities using the statistics, then into row counts for each table and join, then into page-read costs for each access path and join step, and a search picks the cheapest plan, which EXPLAIN prints with rows= estimates.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="330" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">From statistics to a plan</text>
+  <rect x="40" y="52" width="230" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="155.0" y="76.0" text-anchor="middle">ANALYZE t</text>
+  <text class="ms" x="155.0" y="92.0" text-anchor="middle">scans the table once</text>
+  <rect x="330" y="44" width="590" height="72" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="625.0" y="68.0" text-anchor="middle">statistics in the catalog (pages of the database)</text>
+  <text class="ms" x="625.0" y="84.0" text-anchor="middle">table: rows, pages</text>
+  <text class="ms" x="625.0" y="100.0" text-anchor="middle">column: distinct, nulls, min, max, common values, histogram</text>
+  <path class="ar" d="M270,80 L328,80"/>
+  <rect x="40" y="150" width="160" height="76" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+  <text class="m" x="120.0" y="176.0" text-anchor="middle">the statement</text>
+  <text class="ms" x="120.0" y="192.0" text-anchor="middle">conjuncts of WHERE</text>
+  <text class="ms" x="120.0" y="208.0" text-anchor="middle">and ON</text>
+  <rect x="240" y="150" width="160" height="76" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="320.0" y="176.0" text-anchor="middle">selectivity</text>
+  <text class="ms" x="320.0" y="192.0" text-anchor="middle">of each conjunct</text>
+  <text class="ms" x="320.0" y="208.0" text-anchor="middle">(a fraction)</text>
+  <rect x="440" y="150" width="160" height="76" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="520.0" y="176.0" text-anchor="middle">cardinality</text>
+  <text class="ms" x="520.0" y="192.0" text-anchor="middle">rows of each table</text>
+  <text class="ms" x="520.0" y="208.0" text-anchor="middle">and of each join</text>
+  <rect x="640" y="150" width="160" height="76" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="720.0" y="176.0" text-anchor="middle">cost</text>
+  <text class="ms" x="720.0" y="192.0" text-anchor="middle">page reads of each</text>
+  <text class="ms" x="720.0" y="208.0" text-anchor="middle">access path, join step</text>
+  <rect x="840" y="150" width="90" height="76" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="885.0" y="176.0" text-anchor="middle">search</text>
+  <text class="ms" x="885.0" y="192.0" text-anchor="middle">cheapest</text>
+  <text class="ms" x="885.0" y="208.0" text-anchor="middle">plan</text>
+  <path class="ar" d="M200,188 L238,188"/>
+  <path class="ar" d="M400,188 L438,188"/>
+  <path class="ar" d="M600,188 L638,188"/>
+  <path class="ar" d="M800,188 L838,188"/>
+  <path class="ar" d="M560,116 L330,148"/>
+  <text class="s" x="500" y="136" text-anchor="middle">read</text>
+  <rect x="640" y="262" width="290" height="44" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="785.0" y="288.0" text-anchor="middle">EXPLAIN: plan with rows=&lt;n&gt;</text>
+  <path class="ar" d="M885,226 L885,260"/>
+  <text class="s" x="40" y="262" text-anchor="start">Everything in the middle row is arithmetic on stored numbers: no page of the table is read.</text>
+  <text class="s" x="40" y="280" text-anchor="start">The numbers are as old as the last ANALYZE.</text>
+</svg>

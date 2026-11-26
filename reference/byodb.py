@@ -40,6 +40,7 @@ import sqlparser  # noqa: E402
 import binder  # noqa: E402
 import executor  # noqa: E402
 import sortagg  # noqa: E402
+import stats as statsmod  # noqa: E402
 
 VALUE_FLAGS = ["--data-dir", "--page-size", "--pool-size", "--eviction", "--work-mem",
                "--fsync", "--group-commit-us", "--listen", "--replicate-from",
@@ -288,14 +289,32 @@ class Server:
             self.indexes.heap_reads = 0
             self.temp.reset()
             return [], "OK"
+        if toks and toks[0] == "table":
+            return self.stats_table(toks[1:])
         if toks:
-            raise codec.syntax("usage: .stats [reset]")
+            raise codec.syntax("usage: .stats [reset] | .stats table <t>")
         p = self.pool
         return (["| disk_reads=%d" % self.disk.reads, "| disk_writes=%d" % self.disk.writes,
                  "| pool_hits=%d" % p.hits, "| pool_misses=%d" % p.misses,
                  "| evictions=%d" % p.evictions, "| dirty_writes=%d" % p.dirty_writes,
                  "| heap_reads=%d" % self.indexes.heap_reads,
                  "| temp_pages_written=%d" % self.temp.pages_written], "OK")
+
+    def stats_table(self, args):
+        """Chapter 19: the statistics ANALYZE stored for a table, one key=value per row line."""
+        if len(args) != 1:
+            raise codec.syntax("usage: .stats table <t>")
+        t = self.catalog.get(args[0])
+        st = self.stats.get(t)
+        if st is None:
+            return ["| analyzed=false"], "OK"
+        rows = ["| analyzed=true", "| rows=%d" % st.rows, "| pages=%d" % st.pages]
+        for name, typ in t.cols:
+            c = st.cols[name]
+            cell = lambda v, typ=typ: codec.fmt_cell(typ, v)
+            rows += ["| %s.distinct=%d" % (name, c.distinct), "| %s.nulls=%d" % (name, c.nulls),
+                     "| %s.min=%s" % (name, cell(c.min)), "| %s.max=%s" % (name, cell(c.max))]
+        return rows, "OK"
 
     def cmd_page(self, rest):
         toks = re.split(r"[ \t]+", rest.strip(" \t")) if rest.strip(" \t") else []
@@ -774,6 +793,8 @@ def main():
     srv.pool = pool = poolmod.BufferPool(disk, pool_size, eviction)
     srv.heap = heap.Heap(pool)
     srv.catalog = catmod.Catalog(pool)
+    srv.stats = statsmod.StatsStore(pool)
+    srv.catalog.stats = srv.stats
     srv.btrees = btmod.Registry(pool)
     srv.hashes = hashmod.HashStore(pool)
     srv.indexes = ixmod.IndexManager(pool, srv.catalog, srv.hashes)

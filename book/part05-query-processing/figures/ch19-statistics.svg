@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="t d">
+  <title id="t">What ANALYZE stores for one column</title>
+  <desc id="d">The statistics of a table: its row count and page count, and for each column the number of distinct values, NULLs, minimum and maximum, a list of the most common values with exact counts, and an equi-depth histogram of the other values, shown as buckets with the same number of rows and bounds between them.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="400" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">Statistics of table big (20,000 rows), column sk</text>
+  <rect x="24" y="56" width="210" height="70" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="129.0" y="79.0" text-anchor="middle">table big</text>
+  <text class="ms" x="129.0" y="95.0" text-anchor="middle">rows = 20000</text>
+  <text class="ms" x="129.0" y="111.0" text-anchor="middle">pages = 200</text>
+  <rect x="24" y="146" width="210" height="118" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="m" x="129.0" y="185.0" text-anchor="middle">column sk</text>
+  <text class="ms" x="129.0" y="201.0" text-anchor="middle">distinct = 506</text>
+  <text class="ms" x="129.0" y="217.0" text-anchor="middle">nulls = 0</text>
+  <text class="ms" x="129.0" y="233.0" text-anchor="middle">min = 7   max = 1499</text>
+  <rect x="260" y="56" width="250" height="270" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="385" y="78" text-anchor="middle">most common values</text>
+  <rect x="276" y="92" width="90" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="321.0" y="110.0" text-anchor="middle">7</text>
+  <rect x="366" y="92" width="128" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="430.0" y="110.0" text-anchor="middle">3200 rows</text>
+  <rect x="276" y="126" width="90" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="321.0" y="144.0" text-anchor="middle">13</text>
+  <rect x="366" y="126" width="128" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="430.0" y="144.0" text-anchor="middle">2000 rows</text>
+  <rect x="276" y="160" width="90" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="321.0" y="178.0" text-anchor="middle">21</text>
+  <rect x="366" y="160" width="128" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="430.0" y="178.0" text-anchor="middle">1400 rows</text>
+  <rect x="276" y="194" width="90" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="321.0" y="212.0" text-anchor="middle">55</text>
+  <rect x="366" y="194" width="128" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="430.0" y="212.0" text-anchor="middle">1000 rows</text>
+  <rect x="276" y="228" width="90" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="321.0" y="246.0" text-anchor="middle">89</text>
+  <rect x="366" y="228" width="128" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="430.0" y="246.0" text-anchor="middle">800 rows</text>
+  <rect x="276" y="262" width="90" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="321.0" y="280.0" text-anchor="middle">144</text>
+  <rect x="366" y="262" width="128" height="28" rx="4" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="430.0" y="280.0" text-anchor="middle">600 rows</text>
+  <text class="s" x="385" y="316" text-anchor="middle">exact counts, 9,000 rows in all</text>
+  <rect x="536" y="56" width="400" height="270" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="736" y="78" text-anchor="middle">equi-depth histogram of the other 11,000 rows</text>
+  <rect x="556" y="120" width="44" height="100" rx="3" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="578.0" y="166.0" text-anchor="middle">1375</text>
+  <text class="ms" x="578.0" y="182.0" text-anchor="middle">rows</text>
+  <rect x="602" y="120" width="44" height="100" rx="3" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="624.0" y="166.0" text-anchor="middle">1375</text>
+  <text class="ms" x="624.0" y="182.0" text-anchor="middle">rows</text>
+  <rect x="648" y="120" width="44" height="100" rx="3" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="670.0" y="166.0" text-anchor="middle">1375</text>
+  <text class="ms" x="670.0" y="182.0" text-anchor="middle">rows</text>
+  <rect x="694" y="120" width="44" height="100" rx="3" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="716.0" y="166.0" text-anchor="middle">1375</text>
+  <text class="ms" x="716.0" y="182.0" text-anchor="middle">rows</text>
+  <rect x="740" y="120" width="44" height="100" rx="3" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="762.0" y="166.0" text-anchor="middle">1375</text>
+  <text class="ms" x="762.0" y="182.0" text-anchor="middle">rows</text>
+  <rect x="786" y="120" width="44" height="100" rx="3" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="808.0" y="166.0" text-anchor="middle">1375</text>
+  <text class="ms" x="808.0" y="182.0" text-anchor="middle">rows</text>
+  <rect x="832" y="120" width="44" height="100" rx="3" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="854.0" y="166.0" text-anchor="middle">1375</text>
+  <text class="ms" x="854.0" y="182.0" text-anchor="middle">rows</text>
+  <rect x="878" y="120" width="44" height="100" rx="3" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="900.0" y="166.0" text-anchor="middle">1375</text>
+  <text class="ms" x="900.0" y="182.0" text-anchor="middle">rows</text>
+  <text class="ms" x="556" y="242" text-anchor="middle">1000</text>
+  <text class="ms" x="601" y="242" text-anchor="middle">1062</text>
+  <text class="ms" x="647" y="242" text-anchor="middle">1125</text>
+  <text class="ms" x="693" y="242" text-anchor="middle">1190</text>
+  <text class="ms" x="739" y="242" text-anchor="middle">1252</text>
+  <text class="ms" x="785" y="242" text-anchor="middle">1310</text>
+  <text class="ms" x="831" y="242" text-anchor="middle">1375</text>
+  <text class="ms" x="877" y="242" text-anchor="middle">1440</text>
+  <text class="ms" x="923" y="242" text-anchor="middle">1499</text>
+  <text class="s" x="736" y="270" text-anchor="middle">8 buckets drawn (a real histogram has dozens):</text>
+  <text class="s" x="736" y="288" text-anchor="middle">each holds the same number of rows; their widths differ</text>
+  <text class="s" x="24" y="356" text-anchor="start">Both lists together answer sk = v (exactly for a common value, from the bucket otherwise) and sk &lt; v</text>
+  <text class="s" x="24" y="374" text-anchor="start">(common values below v plus the histogram's share). The table-level numbers drive scan costs.</text>
+</svg>

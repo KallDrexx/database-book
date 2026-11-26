@@ -20,9 +20,10 @@ LEAF = ("col", "call", "slot")
 
 
 class Plan:
-    def __init__(self, name, detail, kids, make, note="", hidden=False, single=False):
+    def __init__(self, name, detail, kids, make, note="", hidden=False, single=False, est=None):
         self.name, self.detail, self.kids, self.make = name, detail, list(kids), make
         self.note, self.hidden, self.single = note, hidden, single
+        self.est = est            # chapter 19: estimated number of rows this operator returns (None: no statistics)
 
     def build(self):
         return self.make([k.build() for k in self.kids])
@@ -30,11 +31,19 @@ class Plan:
     def lines(self, depth=0, out=None):
         out = [] if out is None else out
         if not self.hidden:
-            out.append("  " * depth + "%s(%s)%s" % (self.name, self.detail, (" " + self.note) if self.note else ""))
+            tail = (" " + self.note) if self.note else ""
+            if self.est is not None:
+                tail += " rows=%d" % shown(self.est)
+            out.append("  " * depth + "%s(%s)%s" % (self.name, self.detail, tail))
             depth += 1
         for k in self.kids:
             k.lines(depth, out)
         return out
+
+
+def shown(est):
+    """The estimate as printed: a whole number, at least 1 unless the operator is known to return nothing (0)."""
+    return 0 if est <= 0 else max(1, int(est + 0.5))
 
 
 # ------------------------------------------------------------------------------------ literals and folding
@@ -219,16 +228,15 @@ class Access:
         self.used, self.single, self.ncols, self.ranged = used, single, ncols, ranged
 
 
-def choose_access(t, indexes, conds, terms_of, unname):
-    """Pick an index for table `t` given its conjuncts. `terms_of(c)` is search_terms for one conjunct. Returns an Access or None.
-
-    An index is usable if its leading columns carry equality conjuncts (a hash index: every column), optionally followed by
-    range conjuncts on the next column. Best first: a unique index with every column equated; more equated columns; a range
-    after them; a hash index over a B+tree; the smaller name."""
+def candidates(t, indexes, conds, terms_of, unname):
+    """Every usable index of table `t` for its conjuncts, best first by chapter 18's order. `terms_of(c)` is search_terms for one
+    conjunct. An index is usable if its leading columns carry equality conjuncts (a hash index: every column), optionally followed
+    by range conjuncts on the next column. Order: a unique index with every column equated; more equated columns; a range after
+    them; a hash index over a B+tree; the smaller name."""
     names = [n for n, _ty in t.cols]
     types = [ty for _n, ty in t.cols]
     parsed = [(c, terms_of(c)) for c in conds]
-    best = None
+    found = []
     for ix in indexes:
         cols = [names.index(c) for c in ix.cols]
         used, eq, j = [], [], 0
@@ -264,11 +272,18 @@ def choose_access(t, indexes, conds, terms_of, unname):
             continue
         uniq = (ix.unique or ix.primary) and j == len(cols)
         score = (not uniq, -j, not ranged, not ix.hash, ix.name)
-        if best is None or score < best[0]:
-            best = (score, ix, cols, j, eq, lower, upper, used, uniq, ranged)
-    if best is None:
-        return None
-    _s, ix, cols, j, eq, lower, upper, used, uniq, ranged = best
+        found.append((score, ix, cols, j, eq, lower, upper, used, uniq, ranged))
+    found.sort(key=lambda f: f[0])
+    return [_access(types, *f[1:]) for f in found]
+
+
+def choose_access(t, indexes, conds, terms_of, unname):
+    """The best usable index of the table (chapter 18's rule), or None."""
+    found = candidates(t, indexes, conds, terms_of, unname)
+    return found[0] if found else None
+
+
+def _access(types, ix, cols, j, eq, lower, upper, used, uniq, ranged):
     prefix = codec.enc_key([types[p] for p in cols[:j]], eq)
     if ix.hash:
         return Access(ix, None, None, prefix, True, used, bool(uniq), j, False)

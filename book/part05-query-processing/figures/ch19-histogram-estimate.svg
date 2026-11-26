@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" role="img" aria-labelledby="t d">
+  <title id="t">Reading a range estimate from an equi-depth histogram</title>
+  <desc id="d">A histogram of 1000 rows in 8 buckets of 125 rows. The condition x less than 50 covers three whole buckets and part of the fourth, which spans 44 to 60. The covered part of that bucket is 6 of 16 value units, so the estimate is (3 + 6/16) / 8 of the rows, about 422.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">x &lt; 50 over a histogram of 1,000 rows in 8 buckets of 125</text>
+  <rect x="60.0" y="192.9" width="117.6" height="107.1" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="s" x="118.80000000000001" y="250.42857142857144" text-anchor="middle">125</text>
+  <rect x="177.6" y="211.8" width="142.8" height="88.2" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="s" x="249.00000000000003" y="259.88235294117646" text-anchor="middle">125</text>
+  <rect x="320.4" y="184.6" width="109.2" height="115.4" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="s" x="375.00000000000006" y="246.30769230769232" text-anchor="middle">125</text>
+  <rect x="429.6" y="206.2" width="134.4" height="93.8" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="s" x="496.8" y="257.125" text-anchor="middle">125</text>
+  <rect x="564.0" y="163.6" width="92.4" height="136.4" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="s" x="610.2" y="235.8181818181818" text-anchor="middle">125</text>
+  <rect x="656.4" y="192.9" width="117.6" height="107.1" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="s" x="715.1999999999999" y="250.42857142857144" text-anchor="middle">125</text>
+  <rect x="774.0" y="112.5" width="67.2" height="187.5" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="s" x="807.6" y="210.25" text-anchor="middle">125</text>
+  <rect x="841.2" y="85.7" width="58.8" height="214.3" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="s" x="870.6" y="196.85714285714286" text-anchor="middle">125</text>
+  <rect x="429.6" y="206.2" width="134.4" height="93.8" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="429.6" y="206.2" width="50.4" height="93.8" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="s" x="522.0" y="257.125" text-anchor="middle">125</text>
+  <path d="M60,300 L920.0,300" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <path d="M60.0,300 L60.0,305" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <text class="ms" x="60.0" y="320" text-anchor="middle">0</text>
+  <path d="M177.60000000000002,300 L177.60000000000002,305" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <text class="ms" x="177.60000000000002" y="320" text-anchor="middle">14</text>
+  <path d="M320.40000000000003,300 L320.40000000000003,305" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <text class="ms" x="320.40000000000003" y="320" text-anchor="middle">31</text>
+  <path d="M429.6,300 L429.6,305" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <text class="ms" x="429.6" y="320" text-anchor="middle">44</text>
+  <path d="M564.0,300 L564.0,305" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <text class="ms" x="564.0" y="320" text-anchor="middle">60</text>
+  <path d="M656.4,300 L656.4,305" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <text class="ms" x="656.4" y="320" text-anchor="middle">71</text>
+  <path d="M774.0,300 L774.0,305" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <text class="ms" x="774.0" y="320" text-anchor="middle">85</text>
+  <path d="M841.2,300 L841.2,305" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <text class="ms" x="841.2" y="320" text-anchor="middle">93</text>
+  <path d="M900.0,300 L900.0,305" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <text class="ms" x="900.0" y="320" text-anchor="middle">100</text>
+  <path d="M480.0,70 L480.0,300" stroke="#C0392B" stroke-width="2" fill="none" stroke-dasharray="4 3"/>
+  <text class="n" x="480.0" y="62" text-anchor="middle">x &lt; 50</text>
+  <text class="m" x="24" y="340" text-anchor="start">rows below 50  =  125 x (3 whole buckets + (50 - 44) / (60 - 44) of the fourth)  =  125 x 3.375  =  422 of 1,000</text>
+  <text class="s" x="24" y="362" text-anchor="start">height = rows per unit of x, so a narrow bucket is a dense region. The interpolation inside a bucket assumes its rows are spread evenly.</text>
+</svg>

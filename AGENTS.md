@@ -270,10 +270,10 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 - **Validation:** `--chapter 18`. Checks: `EXPLAIN` output contains `IndexScan(<table>.<index>)` for equality or range predicates on indexed columns and `SeqScan` otherwise; filters on a single table appear below joins (pushdown); `.set join auto` restores automatic choice; results are unchanged with and without optimization; a selective indexed query on 100k rows reads < 1% of table pages; a pushed-down filter keeps a hash join from spilling; empty plans read nothing.
 
 #### Chapter 19 — Cost-Based Optimization
-- **Concept:** Table and column statistics (row count, page count, distinct values, min/max, equi-depth histograms); selectivity estimation and the independence assumption; a cost model in page I/Os; join ordering by dynamic programming over left-deep trees (Selinger); when estimates go wrong.
-- **Reader builds:** `ANALYZE`, a statistics store in the catalog, a cardinality estimator, a cost model, and a join-order search. `EXPLAIN` annotates each operator with `rows=<estimate>`. Meta-command `.stats table <t>` prints the stored statistics.
+- **Concept:** Table and column statistics (row count, page count, distinct values, NULLs, min/max, most common values, equi-depth histograms); selectivity estimation and the independence assumption; a cost model in page I/Os; join ordering by dynamic programming over left-deep trees (Selinger); when estimates go wrong.
+- **Reader builds:** `ANALYZE [t]`, a statistics store in the catalog, a cardinality estimator, a cost model, and a join-order search (exhaustive up to 8 tables, greedy above). A statement whose tables all have statistics (and `.set opt on`) is planned by cost: access path (scan versus each usable index), join order, join algorithm and build side. `EXPLAIN` annotates each operator of such a plan with `rows=<estimate>`. Meta-command `.stats table <t>` prints the stored statistics.
 - **Performance focus:** Optimization time versus plan quality (DP is exponential, so cap it and fall back to greedy); the cost of stale statistics.
-- **Validation:** `--chapter 19`. Checks: after `ANALYZE`, `rows=` estimates on generated uniform and skewed data fall within 2× of actual for equality and range predicates; in a 4-table star join the planner never produces a cross product and puts the most selective table first; the hash-join build side is the smaller input; total `disk_reads` for benchmark queries stay below thresholds that a naive join order exceeds by more than 10×.
+- **Validation:** `--chapter 19`. Checks: after `ANALYZE`, `rows=` estimates on generated uniform and skewed data fall within 2× of actual for equality and range predicates; in a 4-table star join the planner never produces a cross product and puts the most selective table first; the hash-join build side is the smaller input; an unselective range or a heavy value is scanned, not read through an index; stale statistics are stale until the next `ANALYZE`; total `disk_reads` for benchmark queries stay below thresholds that a naive join order exceeds by more than 10×; answers never depend on the plan.
 
 ---
 
@@ -405,7 +405,7 @@ Once a meta-command is introduced it must stay supported, because `--through N` 
 | 16 | `.set agg hash\|sort\|auto` (answers `OK`; any other `.set` form is `ERR syntax`); `.stats` gains `temp_pages_written`; `--work-mem` takes effect |
 | 17 | `.set join nested\|block\|index\|hash\|auto` (answers `OK`; any other form is `ERR syntax`; lasts until the process exits, a new process starts in `auto`); `SELECT` runs multi-table `FROM` lists (`JOIN ... ON`, commas) as left-deep joins; no new flag or `.stats` key |
 | 18 | `.set opt on\|off` (answers `OK`; any other form is `ERR syntax`; lasts until the process exits, a new process starts `on`); SQL `EXPLAIN <select>` answers one row line per operator (`<indent><Name>(<detail>)`, two spaces per level), then `OK`; no new flag or `.stats` key |
-| 19 | `.stats table <t>` |
+| 19 | SQL `ANALYZE [<t>]` (answers `OK`); `.stats table <t>` (one `key=value` row line each: `analyzed`, then `rows`, `pages` and `<column>.distinct\|nulls\|min\|max`); `EXPLAIN` lines gain a trailing `rows=<n>` when the statement is planned by cost; no new flag or `.stats` key |
 | 20 | `.wal stats\|dump [n]`, `.page lsn <id>` |
 | 21 | `.checkpoint`, `.recovery stats` |
 | 22–23 | `.replication status`, `.promote` |

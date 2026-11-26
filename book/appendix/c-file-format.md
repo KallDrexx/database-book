@@ -124,3 +124,9 @@ An entry's key is the chapter 2 key encoding of the indexed columns followed by 
 a 2-byte big-endian slot. The numbers the harness relies on are the budget of chapter 10, Performance 1: with `k_c` the
 encoded bytes of the indexed columns, `k = k_c + 8`, a leaf holds at least `floor((P - 32) / (k + 16))` entries and an
 internal node at least `floor((P - 32) / (k + 12))` separators.
+
+## C.10 Statistics (chapter 19)
+
+Nothing about the statistics store is byte-exact; the harness reads statistics only through `.stats table`. Chapter 19 recommends one more catalog heap whose directory page is a 4-byte
+little-endian page ID at offset 56 of page 0 (0 until the first `ANALYZE`), with one row per analyzed table: the table ID and the statistics (counts, extremes, most common values,
+histogram bounds) encoded however you like. The store is read once and cached; a table's row is removed when the table is dropped.

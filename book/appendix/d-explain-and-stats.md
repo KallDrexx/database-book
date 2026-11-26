@@ -21,7 +21,7 @@ Output is one `key=value` per row line. Keys a chapter has not reached yet may b
 
 (Later chapters complete this table; the above are the keys named in AGENTS.md.)
 
-Chapter 12 adds no key: `.tokens` reads and writes no page and leaves every counter unchanged. Neither does chapter 13: `.ast` touches no counter. Nor chapter 14: with the catalog loaded, `.bind` reads and writes no page and leaves every counter at 0, and the first `.bind` after a start reads only the catalog's pages (at most 12 in the harness's two-table database). Nor does chapter 18: `EXPLAIN` reads no page, and the planner's index scans use the counters of chapters 3 to 10.
+Chapter 12 adds no key: `.tokens` reads and writes no page and leaves every counter unchanged. Neither does chapter 13: `.ast` touches no counter. Nor chapter 14: with the catalog loaded, `.bind` reads and writes no page and leaves every counter at 0, and the first `.bind` after a start reads only the catalog's pages (at most 12 in the harness's two-table database). Nor does chapter 18: `EXPLAIN` reads no page, and the planner's index scans use the counters of chapters 3 to 10. Nor chapter 19: `ANALYZE` and the cost-based planner use the counters of chapters 3 to 6, and `.stats table <t>` (below) is a new argument of `.stats`, not a key.
 
 ### Counting rules for `disk_reads` and `disk_writes` (ch 3)
 
@@ -254,7 +254,40 @@ warm and each index opened by one earlier search:
 
 An unselective range through an index may cost a heap read per entry; no bound below `m` is promised.
 
+### Counting rules for statistics and cost-based planning (ch 19)
+
+No new `.stats` key. `P`, `h`, `m`, `c`, `M`, `N`, `B` are as in chapters 17 and 18; `pages` is the `pages=` of `.stats table`. Measured after `.pool clear` and `.stats reset`, with the catalog, the
+statistics and every index warm:
+
+| Statement | `disk_reads` | `temp_pages_written` |
+|---|---|---|
+| `ANALYZE t` | at least `pages - 1`, at most `pages + 8` | 0 |
+| `.stats table <t>`, `EXPLAIN`, `.set` | 0 (and 0 writes) | 0 |
+| a `SELECT` over one analyzed table whose condition keeps at least `P` rows | at most `P + 10` | 0 |
+| a `SELECT` through an index chosen by cost | at most `h + 1 + ceil(m / floor(c/2)) + m` | 0 |
+| a chain `items JOIN orders JOIN cust` with one customer chosen, with an index on each join column | at most `(h_c + 2) + (h_o + 2) + m_o + m_o (h_i + 2) + m_i`; at least 10 times fewer than before `ANALYZE` | 0 |
+| a star join whose first dimension keeps one row, indexes on the fact table's foreign keys | at least 10 times fewer than before `ANALYZE` | 0 |
+| hash join of a large and a small table (`.set join auto`) | at most `M + N + 8` | 0 |
+| `.set join auto` of two equal tables, `--work-mem 3` or the default | at most the block nested loop's `M + ceil(M / (B - 2)) N` (the larger of the two orders) plus 8 | |
+
+No bound is promised for a statement planned from statistics that are out of date.
+
 ## `.stats table <t>` keys (ch 19, ch 26)
+
+`.stats table <t>` (chapter 19) prints one `key=value` row line per key, then a plain `OK`; an unknown table is `ERR name`, a missing or extra argument `ERR syntax`. It reads and writes no page.
+
+| Key | Meaning |
+|---|---|
+| `analyzed` | `true` or `false`. If `false` it is the only line. |
+| `rows` | rows of the table when it was last analyzed |
+| `pages` | pages a cold sequential scan read then (within 4 of the harness's measurement) |
+| `<column>.distinct` | number of different non-`NULL` values |
+| `<column>.nulls` | number of `NULL`s |
+| `<column>.min`, `<column>.max` | smallest and largest non-`NULL` value, formatted as in a result row; `\N` if the column has none |
+
+The four per-column keys come together, in that order, for each column in the table's column order, after `analyzed`, `rows` and `pages`. The numbers are those of the last `ANALYZE` and do not change
+until the next. Chapter 26 adds `live_versions` and `dead_versions` after them.
+
 ## EXPLAIN format (ch 18)
 ### Operator names
 
@@ -281,12 +314,12 @@ Chapters 15 to 18 introduce these operator names; `EXPLAIN` (chapter 18) prints 
 
 `EXPLAIN SELECT ...` (chapter 18) answers one row line per operator in tree order from the root, then a plain `OK`. A row line is `<indent><Name>(<detail>)`, optionally followed by a
 space and annotations; the indent is two spaces per level of depth, none for the root; one column, escaped as every row is. `<Name>` is an operator of the table above, letters only. The detail
-is free text on one line except for `SeqScan(<table>)`, `IndexScan(<table>.<index>)` and `IndexNestedLoopJoin(<table>.<index>)`. Chapter 19 appends `rows=<estimate>` annotations; the
-harness ignores every annotation and the free text.
+is free text on one line except for `SeqScan(<table>)`, `IndexScan(<table>.<index>)` and `IndexNestedLoopJoin(<table>.<index>)`. Chapter 19 appends `rows=<n>` to every line of a statement planned by cost (`.set opt on` and statistics for every table; otherwise no annotation): the number of rows the operator is expected to
+return, a whole number, at least 1 except under an `Empty` source (0); the annotation comes after any other annotation, separated by a space. The harness compares it with the real count (within a factor of 2) and ignores the free text.
 
 Operators above the source, from the root, each exactly when the statement has the feature: `Limit`, `Sort` or `TopN`, `HashDistinct`, `Project`, a `Filter` for `HAVING`, `HashAggregate` or
 `SortAggregate`. The source below them has one scan line per range variable (none for the inner table of an `IndexNestedLoopJoin`) and one join line per join, left-deep: a join's first
-child is its outer input, its second child the inner table's scan. A `Filter` of the source has one child, the scan it filters; with the optimizer on no `Filter` is an ancestor of a join.
+child is its outer input, its second child the inner table's scan; a statement planned by cost (chapter 19) may join the tables in an order other than the `FROM` order. A `Filter` of the source has one child, the scan it filters; with the optimizer on no `Filter` is an ancestor of a join.
 `Empty()` replaces the whole source when a condition is never true. Chapter 18 gives the exact rules.
 
 ## `.wal stats`, `.recovery stats`, `.replication status` keys

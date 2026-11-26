@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" role="img" aria-labelledby="t d">
+  <title id="t">Searching join orders by dynamic programming</title>
+  <desc id="d">A lattice of sets of tables for the query over items, orders and cust, which are linked in a chain: items to orders, orders to cust. Each set is labelled with the cheapest cost found for joining its tables and the estimated rows. The set of items and cust is skipped because no condition links them. The full set is reached from the set of cust and orders by an index probe into items, with cost 68, far below the alternative that starts from items and orders.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
+    .t { font-size: 16px; font-weight: 700; }
+    .n { font-weight: 600; }
+    .s { font-size: 12px; fill: #52606D; }
+    .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; }
+    .ms { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; fill: #52606D; }
+    .ar { stroke: #52606D; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .ln { stroke: #52606D; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
+  </defs>
+  <rect width="960" height="470" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="30" text-anchor="start">Cheapest way to join each set of tables (cost in page reads, estimated rows)</text>
+  <text class="s" x="24" y="106" text-anchor="start">1 table</text>
+  <text class="s" x="24" y="236" text-anchor="start">2 tables</text>
+  <text class="s" x="24" y="366" text-anchor="start">3 tables</text>
+  <rect x="110" y="56" width="210" height="64" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="215.0" y="76.0" text-anchor="middle">{items}</text>
+  <text class="ms" x="215.0" y="92.0" text-anchor="middle">cost 1,500</text>
+  <text class="ms" x="215.0" y="108.0" text-anchor="middle">rows 6,000</text>
+  <rect x="370" y="56" width="210" height="64" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="475.0" y="76.0" text-anchor="middle">{orders}</text>
+  <text class="ms" x="475.0" y="92.0" text-anchor="middle">cost 750</text>
+  <text class="ms" x="475.0" y="108.0" text-anchor="middle">rows 3,000</text>
+  <rect x="630" y="56" width="210" height="64" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="735.0" y="76.0" text-anchor="middle">{cust}  c.name = 'cust0042'</text>
+  <text class="ms" x="735.0" y="92.0" text-anchor="middle">cost 3</text>
+  <text class="ms" x="735.0" y="108.0" text-anchor="middle">rows 1</text>
+  <rect x="110" y="190" width="210" height="64" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
+  <text class="m" x="215.0" y="210.0" text-anchor="middle">{items, orders}</text>
+  <text class="ms" x="215.0" y="226.0" text-anchor="middle">hash, spills: cost 6,750</text>
+  <text class="ms" x="215.0" y="242.0" text-anchor="middle">rows 6,000</text>
+  <rect x="370" y="190" width="210" height="64" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="2.5"/>
+  <text class="m" x="475.0" y="210.0" text-anchor="middle">{cust, orders}</text>
+  <text class="ms" x="475.0" y="226.0" text-anchor="middle">index probe: cost 15</text>
+  <text class="ms" x="475.0" y="242.0" text-anchor="middle">rows 10</text>
+  <rect x="630" y="190" width="210" height="64" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text class="m" x="735.0" y="210.0" text-anchor="middle">{cust, items}</text>
+  <text class="ms" x="735.0" y="226.0" text-anchor="middle">no condition links them</text>
+  <text class="ms" x="735.0" y="242.0" text-anchor="middle">not considered</text>
+  <rect x="370" y="320" width="210" height="76" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="2.5"/>
+  <text class="m" x="475.0" y="346.0" text-anchor="middle">{cust, orders, items}</text>
+  <text class="ms" x="475.0" y="362.0" text-anchor="middle">cost 68, rows 20</text>
+  <text class="ms" x="475.0" y="378.0" text-anchor="middle">(cust, orders) then items</text>
+  <path d="M215.0,120 L215.0,190" stroke="#52606D" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M475.0,120 L215.0,190" stroke="#52606D" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M475.0,120 L475.0,190" stroke="#0277BD" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M735.0,120 L475.0,190" stroke="#0277BD" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M475.0,254 L475.0,320" stroke="#0277BD" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M215.0,254 L475.0,320" stroke="#52606D" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <text class="s" x="560" y="318" text-anchor="start">+ items: 10 probes x 5.3</text>
+  <text class="s" x="120" y="318" text-anchor="start">+ cust: dearer</text>
+  <text class="s" x="24" y="438" text-anchor="start">Each set keeps one plan: the cheapest. The step into a set tries every table of the set as the last one added, and the join algorithm</text>
+  <text class="s" x="24" y="456" text-anchor="start">for it. Thick arrows are the winning path. Linked sets only: a cross product is considered only when nothing else remains.</text>
+</svg>

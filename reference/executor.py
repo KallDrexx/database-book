@@ -23,13 +23,18 @@ an UPDATE or DELETE, becomes a tree of Plan nodes (constant folding, Empty, conj
 index a `col op literal` condition fits, a rule for `.set join auto`) that EXPLAIN prints and that is then built into the operators above.
 `.set opt off` skips the rewrites and the index choice, which gives the plans of chapters 15 to 17.
 
-Features of later chapters (ANALYZE, VACUUM, transactions, cursors) are refused with ERR syntax.
+Chapter 19 adds statistics (ANALYZE, stats.py) and a cost-based choice (costing.py) of access path, join order and join algorithm
+when every table of a statement has statistics; EXPLAIN then prints `rows=` estimates.
+
+Features of later chapters (VACUUM, transactions, cursors) are refused with ERR syntax.
 """
 import codec
+import costing
 import index as ixmod
 import joins
 import planner
 import sortagg
+import stats
 from planner import Plan
 import sqlparser
 from binder import unname
@@ -432,11 +437,12 @@ class Executor:
         fn = {"select": self.select, "explain": self.explain, "insert": self.insert, "update": self.update, "delete": self.delete,
               "create-table": self.create_table, "create-index": self.create_index,
               "create-unique-index": self.create_index, "drop-table": self.drop_table,
-              "drop-index": self.drop_index}.get(h)
+              "drop-index": self.drop_index, "analyze": self.analyze}.get(h)
+        self.cbo, self.choice = False, None
         if fn is None:
-            raise later({"analyze": "ANALYZE", "vacuum": "VACUUM", "begin": "transactions",
+            raise later({"vacuum": "VACUUM", "begin": "transactions",
                          "commit": "transactions", "rollback": "transactions", "declare": "cursors",
-                         "fetch": "cursors", "close": "cursors"}[h], {"analyze": 19, "vacuum": 26,
+                         "fetch": "cursors", "close": "cursors"}[h], {"vacuum": 26,
                                                                        "declare": 27, "fetch": 27, "close": 27}.get(h, 24))
         return fn(tree)
 
@@ -480,29 +486,70 @@ class Executor:
             return t[1:-1]
         return t
 
+    # ---- statistics and costs (chapter 19) ----------------------------------------------------
+    def stats_ok(self, tables):
+        """True if the optimizer is on and every table has statistics: only then is a statement planned by cost."""
+        return self.srv.opt and all(self.srv.stats.get(t) is not None for t in tables)
+
+    def cond_ctx(self, name, t, st):
+        sc = Scope(rvs=[(name, t)])
+
+        def fit(pos, node):
+            if not planner.is_lit(node):
+                return None
+            v = planner.literal_for(t.cols[pos][1], node, unname)
+            return None if v is None else v[0]
+        return costing.CondCtx(lambda c: planner.search_terms(c, sc.resolve, lambda p: t.cols[p][1], unname),
+                               lambda pos: st.cols[t.cols[pos][0]], sc.resolve, fit)
+
+    def cbo_access(self, name, t, st, conds):
+        """Cost-based access path of one table: (Access or None, rows of the scan, rows after all conjuncts, cost).
+        The sequential scan costs the pages ANALYZE saw; each usable index costs what its range costs, and the cheapest wins; a tie
+        goes to the sequential scan, then to chapter 18's order among indexes."""
+        cx = self.cond_ctx(name, t, st)
+        R = float(st.rows)
+        rows_f = R * costing.table_sel(conds, cx)
+        best, best_cost, best_rows = None, float(st.pages), R
+        if conds:
+            ps = self.pool.page_size
+            for acc in planner.candidates(t, self.ims.of_table(t), conds, cx.terms_of, unname):
+                m = R * costing.table_sel(acc.used, cx)
+                if acc.hashed:
+                    cost = costing.hash_cost(m)
+                else:
+                    cost = costing.btree_cost(R, costing.half_leaf(ps, [t.cols[[n for n, _y in t.cols].index(c)][1] for c in acc.ix.cols]), m)
+                if cost < best_cost:
+                    best, best_cost, best_rows = acc, cost, m
+        return best, best_rows, rows_f, best_cost
+
     def scan_of(self, name, t, conds):
         """A Plan that reads table `t` (range variable `name`) and keeps the rows for which every conjunct in `conds`
-        (each over this table alone) is true: an IndexScan when a search condition fits an index, else a SeqScan."""
+        (each over this table alone) is true: an IndexScan when a search condition fits an index, else a SeqScan.
+        With statistics (chapter 19) the access path is the cheapest by the cost model instead of chapter 18's rule."""
         sc = Scope(rvs=[(name, t)])
-        access = None
-        if conds and self.srv.opt:
+        access, scan_rows, rows_f = None, None, None
+        if self.cbo:
+            access, scan_rows, rows_f, _cost = self.cbo_access(name, t, self.srv.stats.get(t), conds)
+        elif conds and self.srv.opt:
             access = planner.choose_access(
                 t, self.ims.of_table(t), conds,
                 lambda c: planner.search_terms(c, sc.resolve, lambda p: t.cols[p][1], unname), unname)
         if access is not None:
             ims = self.ims
             scan = Plan("IndexScan", "%s.%s" % (t.name, access.ix.name), [], lambda k: IndexScan(t, access, ims),
-                        note="[%s]" % " AND ".join(self.text(c) for c in access.used), single=access.single)
+                        note="[%s]" % " AND ".join(self.text(c) for c in access.used), single=access.single, est=scan_rows)
             conds = [c for c in conds if c not in access.used]
         else:
-            scan = Plan("SeqScan", t.name, [], lambda k: SeqScan(t))
+            scan = Plan("SeqScan", t.name, [], lambda k: SeqScan(t), est=scan_rows)
         if conds:
             f = compile_expr(self.chain(conds), sc)
-            scan = Plan("Filter", self.text(self.chain(conds)), [scan], lambda k: Filter(k[0], f), single=scan.single)
+            scan = Plan("Filter", self.text(self.chain(conds)), [scan], lambda k: Filter(k[0], f), single=scan.single, est=rows_f)
         return scan
 
-    def from_plan(self, rvs, sc, where):
-        """The plan of a FROM list with its conditions: scans (maybe through indexes), filters, and a left-deep chain of joins."""
+    def classify(self, rvs, sc, where):
+        """Chapter 18: the pool of conjuncts of a FROM list and its WHERE, placed. Returns (per_table, steps, rest, empty):
+        the conjuncts of each range variable, those of each join step, the conjuncts left above the joins (optimizer off),
+        and whether a conjunct is never true."""
         opt = self.srv.opt
         n = len(rvs)
         per_table, steps, rest = [[] for _ in rvs], [[] for _ in rvs], []
@@ -534,8 +581,71 @@ class Executor:
                     steps[max(sc.rv_of(p[0]), sc.rv_of(p[1]))].append(c)
                 else:
                     rest.append(c)
+        return per_table, steps, rest, empty
+
+    def choose_order(self, rvs, sc, where):
+        """Chapter 19: with statistics for every table, the order of the join chain and the algorithm of each step, by cost.
+        Returns the new order of `rvs` (a list of indexes) and remembers the choice for from_plan; None if the statement is not
+        planned by cost, has no join, or is empty."""
+        self.cbo, self.choice = False, None
+        if not self.stats_ok([t for _n, t, _on in rvs]):
+            return None
+        self.cbo = True
+        if len(rvs) < 2:
+            return None
+        per_table, steps, _rest, empty = self.classify(rvs, sc, where)
         if empty:
-            return Plan("Empty", "", [], lambda k: Empty(), single=True)
+            return None
+        srv, ps = self.srv, self.pool.page_size
+        rels, edges = [], []
+        for k, (name, t, _on) in enumerate(rvs):
+            st = srv.stats.get(t)
+            _acc, _sr, rows_f, cost = self.cbo_access(name, t, st, per_table[k])
+            ndv = {i: st.cols[cn].distinct for i, (cn, _ty) in enumerate(t.cols)}
+            nulls = {i: (st.cols[cn].nulls / st.rows if st.rows else 0.0) for i, (cn, _ty) in enumerate(t.cols)}
+            width = max(8.0, st.pages * ps / max(1, st.rows))
+            rels.append(costing.Rel(k, name, st.rows, st.pages, width, rows_f, cost, ndv, nulls, self.make_probe(t, st)))
+        for k in range(len(rvs)):
+            for c in steps[k]:
+                rv_set = {sc.rv_of(sc.resolve(x)) for x in planner.cols_in(c)}
+                key, p = None, self.column_pair(c, sc)
+                if p is not None:
+                    a, b = p
+                    key = (sc.rv_of(a), a - sc.rvs[sc.rv_of(a)][2], sc.rv_of(b), b - sc.rvs[sc.rv_of(b)][2],
+                           sc.type_at(a) != sc.type_at(b))
+                edges.append(costing.Edge(rv_set, key))
+        self.choice = costing.order_joins(rels, edges, srv.join_mode, ps, srv.work_mem)
+        return self.choice.order
+
+    def make_probe(self, t, st):
+        """probe(keycols): the page reads of one index nested loop probe of table t by the join key columns, or None if no index
+        qualifies (chapter 17, P.5.3)."""
+        ps = self.pool.page_size
+
+        def probe(keycols):
+            pick = self.pick_index(t, [(0, ic, mixed) for ic, mixed in keycols])
+            if pick is None:
+                return None
+            ix, used = pick
+            names = [n for n, _ty in t.cols]
+            if (ix.unique or ix.primary) and len(used) == len(ix.cols):
+                m = 1.0
+            else:
+                nd = 1.0
+                for _o, ic, _m in used:
+                    nd *= max(1, st.cols[names[ic]].distinct)
+                m = st.rows / max(1.0, min(float(st.rows), nd)) if st.rows else 0.0
+            if ix.hash:
+                return costing.hash_cost(m)
+            return costing.btree_cost(st.rows, costing.half_leaf(ps, [t.cols[names.index(c)][1] for c in ix.cols]), m)
+        return probe
+
+    def from_plan(self, rvs, sc, where):
+        """The plan of a FROM list with its conditions: scans (maybe through indexes), filters, and a left-deep chain of joins."""
+        n = len(rvs)
+        per_table, steps, rest, empty = self.classify(rvs, sc, where)
+        if empty:
+            return Plan("Empty", "", [], lambda k: Empty(), single=True, est=0.0 if self.cbo else None)
         plan = self.scan_of(rvs[0][0], rvs[0][1], per_table[0])
         for k in range(1, n):
             plan = self.join_plan(plan, sc, k, steps[k], per_table[k])
@@ -563,8 +673,11 @@ class Executor:
         srv = self.srv
         mode = srv.join_mode
         pick = self.pick_index(t, keys) if keys else None
+        est = self.choice.rows_after[k] if self.choice is not None else None
         if mode == "auto":
-            if srv.opt and outer.single and pick is not None:
+            if self.choice is not None:
+                algo = self.choice.algos[k]     # chapter 19: the cheapest algorithm by the cost model
+            elif srv.opt and outer.single and pick is not None:
                 algo = "index"                  # rule: at most one outer row, so one probe beats scanning or hashing the inner table
             else:
                 algo = "hash" if keys else "block"
@@ -584,18 +697,20 @@ class Executor:
             single = outer.single and (ix.unique or ix.primary) and len(used) == len(ix.cols)
             note = "[%s]" % " AND ".join(self.text(c) for c in conds + inner_conds)
             return Plan("IndexNestedLoopJoin", "%s.%s" % (t.name, ix.name), [outer],
-                        lambda kids: joins.IndexNestedLoop(kids[0], t, ix, self.ims, opos, ctypes, fns, ipred), note=note, single=single)
+                        lambda kids: joins.IndexNestedLoop(kids[0], t, ix, self.ims, opos, ctypes, fns, ipred), note=note, single=single,
+                        est=est)
         inner = self.scan_of(name, t, inner_conds)
         B, ps = srv.work_mem, self.pool.page_size
         if algo == "nested":
             return Plan("NestedLoopJoin", text, [outer, inner], lambda kids: joins.NestedLoop(kids[0], kids[1], fns),
-                        single=outer.single and inner.single)
+                        single=outer.single and inner.single, est=est)
         if algo == "block":
             return Plan("BlockNestedLoopJoin", text, [outer, inner],
                         lambda kids: joins.BlockNestedLoop(kids[0], kids[1], keys, resid_fns if keys else fns, B, ps),
-                        single=outer.single and inner.single)
+                        single=outer.single and inner.single, est=est)
         return Plan("HashJoin", text, [outer, inner],
-                    lambda kids: joins.HashJoin(kids[0], kids[1], keys, resid_fns, srv.temp, B, ps), single=outer.single and inner.single)
+                    lambda kids: joins.HashJoin(kids[0], kids[1], keys, resid_fns, srv.temp, B, ps), single=outer.single and inner.single,
+                    est=est)
 
     # ---- joins (chapter 17) ---------------------------------------------------------------
     def flatten(self, srcs):
@@ -677,6 +792,11 @@ class Executor:
         srcs = part["from"][1:]
         rvs = self.flatten(srcs)
         sc = Scope(rvs=[(n, t) for n, t, _on in rvs])
+        from_order = [(n, t) for n, t, _on in rvs]
+        order = self.choose_order(rvs, sc, self.where_of(node))      # chapter 19: join order by cost (None: the FROM order)
+        if order is not None and order != list(range(len(rvs))):
+            rvs = [rvs[i] for i in order]
+            sc = Scope(rvs=[(n, t) for n, t, _on in rvs])
         self.nsc = sc
         srv = self.srv
         space, B = srv.temp, srv.work_mem
@@ -684,7 +804,7 @@ class Executor:
         items, aliases = [], {}
         for it in part["items"][1:]:
             if it[0] == "star":
-                for name, t, _off in sc.rvs:
+                for name, t in from_order:                 # `*` lists the columns in FROM order, whatever the join order
                     if len(it) == 1 or unname(it[1]) == name:
                         for cname, _ty in t.cols:
                             items.append(("col", name, cname))
@@ -707,6 +827,7 @@ class Executor:
         items_txt = ", ".join(self.text(e) for e in items)
         orders_txt = ", ".join(self.text(e) + (" DESC" if d else "") for e, d in orders)
         plan = self.from_plan(rvs, sc, self.where_of(node))
+        est = plan.est                                  # chapter 19: rows the operators above return (None without statistics)
         if aggregating:
             keymap = {}
             for g in group:
@@ -734,18 +855,22 @@ class Executor:
                     seen.add(n)
                     infns.append(compile_expr(g, sc))
             feed = infns + argfns
-            plan = Plan("Project", "", [plan], lambda k: Project(k[0], feed), hidden=True)
+            plan = Plan("Project", "", [plan], lambda k: Project(k[0], feed), hidden=True, est=est)
+            if est is not None:
+                est = self.group_rows(group, est)
             agg_txt = "; ".join(x for x in (", ".join(self.text(g) for g in group), ", ".join(self.text(c) for c in calls)) if x)
             if srv.agg_mode == "sort":
-                plan = Plan("SortAggregate", agg_txt, [plan], lambda k: sortagg.SortAggregate(k[0], nk, aggs, space, B))
+                plan = Plan("SortAggregate", agg_txt, [plan], lambda k: sortagg.SortAggregate(k[0], nk, aggs, space, B), est=est)
             else:
-                plan = Plan("HashAggregate", agg_txt, [plan], lambda k: sortagg.HashAggregate(k[0], nk, aggs, space, B))
+                plan = Plan("HashAggregate", agg_txt, [plan], lambda k: sortagg.HashAggregate(k[0], nk, aggs, space, B), est=est)
             # after aggregation every expression is over the group row: [keys..., aggregate results...]
             sub = lambda e: self.subst(e, keymap, aggmap)
             empty = Scope()
             if having is not None:
                 hf = compile_expr(sub(having), empty)
-                plan = Plan("Filter", self.text(having), [plan], lambda k: Filter(k[0], hf))
+                if est is not None:
+                    est = est * costing.DEFAULT
+                plan = Plan("Filter", self.text(having), [plan], lambda k: Filter(k[0], hf), est=est)
             items_c = [sub(e) for e in items]
             orders = [(sub(e), d) for e, d in orders]
             scope = empty
@@ -766,23 +891,46 @@ class Executor:
                 item_norm[n] = ncols + len(hidden) - 1
                 spec.append((item_norm[n], d))
         pfns = [compile_expr(e, scope) for e in items_c + hidden]
-        plan = Plan("Project", items_txt, [plan], lambda k: Project(k[0], pfns))
+        plan = Plan("Project", items_txt, [plan], lambda k: Project(k[0], pfns), est=est)
         if distinct:
-            plan = Plan("HashDistinct", "", [plan], lambda k: sortagg.HashDistinct(k[0], space, B))
+            if est is not None and not aggregating:
+                est = self.group_rows(items, est)
+            plan = Plan("HashDistinct", "", [plan], lambda k: sortagg.HashDistinct(k[0], space, B), est=est)
         limit = int(part["limit"][1]) if "limit" in part else None
         offset = int(part["offset"][1]) if "offset" in part else 0
         if spec:
             if limit is not None:
+                if est is not None:
+                    est = min(est, float(limit + offset))
                 plan = Plan("TopN", "%s; %d" % (orders_txt, limit + offset), [plan],
-                            lambda k: sortagg.TopN(k[0], spec, limit + offset, space, B))
+                            lambda k: sortagg.TopN(k[0], spec, limit + offset, space, B), est=est)
             else:
-                plan = Plan("Sort", orders_txt, [plan], lambda k: sortagg.Sort(k[0], spec, space, B))
+                plan = Plan("Sort", orders_txt, [plan], lambda k: sortagg.Sort(k[0], spec, space, B), est=est)
             if hidden:
-                plan = Plan("Strip", "", [plan], lambda k: sortagg.Strip(k[0], ncols), hidden=True)
+                plan = Plan("Strip", "", [plan], lambda k: sortagg.Strip(k[0], ncols), hidden=True, est=est)
         if limit is not None:
+            if est is not None:
+                est = 0.0 if est <= 0 else max(1.0, min(float(limit), est - offset))
             plan = Plan("Limit", "%d" % limit + (" offset %d" % offset if offset else ""), [plan],
-                        lambda k: Limit(k[0], limit, offset))
+                        lambda k: Limit(k[0], limit, offset), est=est)
         return plan
+
+    def group_rows(self, exprs, rows):
+        """Estimated groups (or distinct rows) for these expressions over `rows` input rows: the product of the distinct counts
+        of the plain columns, at most the input; any other expression counts as the input."""
+        if not exprs:
+            return 1.0
+        if rows <= 0:
+            return 0.0
+        prod = 1.0
+        for x in exprs:
+            if x[0] != "col":
+                return rows
+            pos = self.nsc.resolve(x)
+            k = self.nsc.rv_of(pos)
+            _n, t, off = self.nsc.rvs[k]
+            prod *= max(1, self.srv.stats.get(t).cols[t.cols[pos - off][0]].distinct)
+        return min(rows, prod)
 
     def select(self, node):
         plan = self.plan_select(node)
@@ -866,6 +1014,7 @@ class Executor:
         t = self.table(node[1])
         sc = Scope(t.name, t)
         sets = [(sc.names[0][unname(c)], compile_expr(e, sc)) for c, e in node[2][1:]]
+        self.cbo = self.stats_ok([t])
         found = drain(self.from_plan([(t.name, t, None)], sc, self.where_of(node)).build())    # Halloween: read everything first
         changes = []
         for rid, old in found:
@@ -882,11 +1031,20 @@ class Executor:
 
     def delete(self, node):
         t = self.table(node[1])
+        self.cbo = self.stats_ok([t])
         found = drain(self.from_plan([(t.name, t, None)], Scope(t.name, t), self.where_of(node)).build())
         for rid, old in found:
             t.heap.delete(rid)
             self.ims.remove_row(t, old, rid)
         return [], "OK %d" % len(found)
+
+    def analyze(self, node):
+        """Chapter 19: read each named table (all tables if none is named) once and store its statistics."""
+        tables = [self.table(node[1])] if len(node) > 1 else [self.cat.get(n) for n in self.cat.names()]
+        for t in tables:
+            rows = [codec.dec_row(t.types, d) for _rid, d in t.heap.scan()]
+            self.srv.stats.put(t, stats.collect(t, rows, len(t.heap.fsm)))
+        return [], "OK"
 
     # ---- definitions --------------------------------------------------------------------
     def create_table(self, node):
