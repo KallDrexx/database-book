@@ -81,7 +81,7 @@ What the lookup returns is not the name but a **column reference**: the index of
 
 ### 4. Types
 
-Every expression gets one of five types, which are the types of AGENTS.md section 2.2: INTEGER, REAL, TEXT, BOOLEAN, and the type of the literal `NULL`, which this chapter calls **NULL**. The type is computed bottom-up from the operands, and the operator rules say which operand types are allowed.
+Every expression gets one of five types, which are the four column types of chapter 2 plus the type of the literal `NULL`: INTEGER, REAL, TEXT, BOOLEAN, and NULL, which this chapter calls **NULL**. The type is computed bottom-up from the operands, and the operator rules say which operand types are allowed.
 
 ![INTEGER widens to REAL; NULL fits every type; TEXT and BOOLEAN do not convert](figures/ch14-type-rules.svg)
 
@@ -119,7 +119,7 @@ Aggregation changes what a query is. `SELECT name, score FROM users` returns one
 
 > In a query with aggregation, every column reference outside an aggregate call must be part of a **grouped expression**.
 
-A query **has aggregation** if it has a `GROUP BY`, or if an aggregate call appears anywhere in its select list, `HAVING` or `ORDER BY`. (A query with `count(*)` and no `GROUP BY` has exactly one group, the whole table, which is why `SELECT name, count(*) FROM users` is an error: which `name`, of the thousand rows in the single group?)
+A query **has aggregation** if it has a `GROUP BY`, or if an aggregate call appears in its select list or `ORDER BY` (`HAVING` cannot occur without `GROUP BY`, chapter 13). (A query with `count(*)` and no `GROUP BY` has exactly one group, the whole table, which is why `SELECT name, count(*) FROM users` is an error: which `name`, of the thousand rows in the single group?)
 
 **Aggregate calls.** The functions are `count`, `sum`, `min`, `max` and `avg`. Their typing is a small table.
 
@@ -164,9 +164,9 @@ A statement can contain both a name error and a type error. The harness matches 
 
 *Figure 14.6. Binding order of a `SELECT`, and what each part can see.*
 
-`FROM` goes first, because it creates the scope; each `ON` is bound as its join is added. `WHERE` follows (it filters the rows the others see), then `GROUP BY` and `HAVING`, then the select list (which needs to know about groups to type its aggregates), then `ORDER BY` (which may refer to the select list's aliases), then `LIMIT` and `OFFSET`. The grouping check comes **last**, over the finished items, `HAVING` and `ORDER BY`. This has a consequence worth saying aloud: a statement that has both an unknown column in `ORDER BY` and a non-grouped column in its select list reports the *unknown column*, because the grouping rule is only meaningful for a statement whose names all resolve.
+`FROM` goes first, because it creates the scope; each `ON` is bound as its join is added. `WHERE` follows (it filters the rows the others see), then `GROUP BY` and `HAVING`, then the select list, then `ORDER BY` (which may refer to the select list's aliases), then `LIMIT` and `OFFSET`. (The order is fixed so that every implementation reports the same first error.) The grouping check comes **last**, over the finished items, `HAVING` and `ORDER BY`, followed only by the `DISTINCT` check. This has a consequence worth saying aloud: a statement that has both an unknown column in `ORDER BY` and a non-grouped column in its select list reports the *unknown column*, because the grouping rule is only meaningful for a statement whose names all resolve.
 
-Inside an expression, operands are bound left to right, and *both* operands before the operator's own check. In `'a' + nosuch` the right operand is bound first, finds no such column, and the error is a name error, not the type error of adding text. In `('a' + 1) + nosuch`, the left subtree is complete (and wrong) before the right is looked at, and the error is the type error.
+Inside an expression, operands are bound left to right, and *both* operands before the operator's own check. In `'a' + nosuch` both operands are bound before `+` is checked; the right one finds no such column, so the error is a name error, not the type error of adding text. In `('a' + 1) + nosuch`, the left subtree is complete (and wrong) before the right is looked at, and the error is the type error.
 
 Statements other than `SELECT` have their own, shorter orders, given in the Project section: the table, then the column list, then each value or assignment in order.
 
@@ -180,7 +180,7 @@ Syntax errors come before all of it, of course: nothing is bound until the whole
 
 **DDL.** `CREATE TABLE` must name a table that does not yet exist, with a table name and column names that are valid for the catalog (chapter 7: letters, digits and underscores, up to 64 characters, not starting with a digit; a table name may not begin with `sys_`) and column names that do not repeat. If any column is `PRIMARY KEY`, the index name `<table>_pk` must be free (chapter 10). `CREATE INDEX` needs an existing table, existing columns without repeats, and an unused index name. `DROP TABLE` and `DROP INDEX` need the thing to exist; `ANALYZE t` and `VACUUM t` need the table. `EXPLAIN` and `DECLARE ... FOR` bind their `SELECT`, with the statement around it adding nothing. `BEGIN`, `COMMIT`, `ROLLBACK`, `FETCH` and `CLOSE` bind trivially: whether a cursor is open or a transaction is active is state of a *session*, not of the catalog, and only the session knows.
 
-That last remark generalizes into a rule of thumb for what to check where. The binder checks what the **catalog and the statement alone** determine: existence of tables, columns and indexes; types; arity; legal placement of aggregates. It does **not** check what depends on the *data* or on *runtime state*, which belongs to the executor: a `NOT NULL` or `PRIMARY KEY` violation, a duplicate key in a unique index, `DROP INDEX users_pk` (the primary key's index cannot be dropped, chapter 10, but that is a constraint at run time), a cursor that was never declared. The line is the usual one: the binder gives answers that stay true until the catalog changes.
+That last remark generalizes into a rule of thumb for what to check where. The binder checks what the **catalog and the statement alone** determine: existence of tables, columns and indexes; types; arity; legal placement of aggregates. It does **not** check what depends on the *data* or on *runtime state*, which belongs to the executor: a `NOT NULL` or `PRIMARY KEY` violation, a duplicate key in a unique index, a cursor that was never declared. The line is the usual one: the binder gives answers that stay true until the catalog changes. One catalog-only check is deliberately left to the executor as well, so that it keeps chapter 10's category: `DROP INDEX users_pk` (the primary key's index) is `ERR constraint` at run time, and `.bind` answers `OK`.
 
 ### 8. The output schema
 
@@ -218,7 +218,7 @@ How to lose it:
 - **Scanning a column list** per reference instead of a map per range variable: quadratic for wide tables and long lists.
 - **Rebuilding the alias set** per `ORDER BY` key, or scanning the select list for each key. Build the map once.
 - **Comparing expressions by printing them** for the grouping check. Printing is O(size) and makes the check quadratic on a long select list; compare nodes, or intern each resolved expression and compare identities.
-- **Recursion on a left-leaning chain.** `a + b + c + ... ` of 10,000 terms is a tree 10,000 levels deep on its left spine. A recursive binder uses a stack frame per level. Either run with enough stack, iterate along the spine, or answer `ERR capacity` beyond a depth you choose. Nesting 1,000 deep must still bind (Project P.9).
+- **Recursion on a left-leaning chain.** `a + b + c + ... ` of 10,000 terms is a tree 10,000 levels deep on its left spine. A recursive binder uses a stack frame per level. Either run with enough stack or iterate along the spine. `ERR capacity` is allowed only for true nesting (parentheses, prefix operators) beyond a limit of at least 1,000, never for a chain of up to 10,000 operators (Project P.9).
 
 ### 3. Constant folding
 
@@ -229,7 +229,7 @@ Two cautions explain why this chapter folds so little. First, **folding changes 
 ### 4. What real systems do
 
 - **PostgreSQL** calls this stage *parse analysis*. `transformStmt` walks the raw parse tree with a `ParseState` that holds the **range table** (the range variables) and **namespace** (what names are visible; a `JOIN ... ON` pushes a restricted one). Names resolve against the system catalogs through the `syscache` and `relcache`, with invalidation messages for DDL. Types go through a large table of implicit and explicit **casts** and a function-resolution step that chooses an overload by argument types; ByoDB has no overloads and one cast, so its rules fit in a table.
-- **SQLite** does name resolution in `sqlite3ResolveExprNames`, after parsing and before code generation, and resolves by walking a `NameContext` chain. Like ByoDB it is lenient with types at run time (it has "type affinity", not strict types), so its type checking is much lighter.
+- **SQLite** does name resolution in `sqlite3ResolveExprNames`, after parsing and before code generation, and resolves by walking a `NameContext` chain. Unlike ByoDB it is lenient with types (it has "type affinity", not strict types, and converts at run time), so its type checking is much lighter.
 - **MySQL** has the check of section 5 as `ONLY_FULL_GROUP_BY`, optional for years because users depended on the lenient behavior, which returned an arbitrary row of each group.
 - **Prepared statements** are bound once, and the bound statement depends on the catalog it was bound against. When DDL changes a table that a prepared statement mentions, the statement must be **re-bound** (PostgreSQL invalidates cached plans and re-analyzes; the cost shows up as a one-time delay). This is why a plan cache needs the invalidation machinery of section 1.
 
@@ -463,9 +463,9 @@ The `.dbt` scripts begin by making their tables with `.table create` and `.index
 - **`GROUP BY u.name` does not match `name`.** Compare after resolution (range variable index, column), not by spelling.
 - **`SELECT name, count(*) FROM t` is accepted.** An aggregate call anywhere makes the query an aggregating one, even without `GROUP BY`.
 - **`-9223372036854775808` is refused.** The literal under the minus may be one larger than `INT64_MAX`.
-- **The wrong category when a statement has two errors.** Check P.8: `FROM` first, the grouping check last, operands before operators.
+- **The wrong category when a statement has two errors.** Check P.8: `FROM` first, the grouping check and then the `DISTINCT` check last, operands before operators.
 - **Binding is slow on 50,000 items.** Look for a scan of the column list or the select list per reference, or a printed expression compared as a string.
-- **A deep statement crashes the process.** Count depth and refuse at a limit, or run the binder where the stack is big enough. A left-leaning chain of 10,000 operators is 10,000 levels deep.
+- **A deep statement crashes the process.** Run the binder where the stack is big enough, or iterate along the left spine. A depth limit (at least 1,000) may count true nesting only: a left-leaning chain of 10,000 operators is 10,000 levels deep as a tree, but P.9 requires it to bind.
 - **A stale answer after `.table drop`.** The cache was not updated with the pages.
 - **Use `--seed N`** to replay a random run, `--verbose` for the whole transcript.
 

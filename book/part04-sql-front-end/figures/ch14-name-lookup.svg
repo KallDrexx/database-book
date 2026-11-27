@@ -40,8 +40,9 @@
   <path class="ar" d="M430,130 L290,110"/>
   <path class="ar" d="M430,140 L290,232"/>
   <path class="ar" d="M430,207 L290,232"/>
-  <path class="ar" d="M430,271 L290,271"/>
-  <text class="s" x="318" y="292" text-anchor="start">0 hits</text>
+  <path class="ar" stroke-dasharray="5 4" d="M430,271 L290,271"/>
+  <path class="ar" stroke-dasharray="5 4" d="M430,262 L290,158"/>
+  <text class="s" x="318" y="292" text-anchor="start">0 hits in either</text>
   <text class="m" x="590" y="78" text-anchor="start">u.name : TEXT, resolved</text>
   <text class="m" x="590" y="142" text-anchor="start">2 hits: ERR name (ambiguous)</text>
   <text class="m" x="590" y="212" text-anchor="start">o.id : INTEGER, resolved</text>

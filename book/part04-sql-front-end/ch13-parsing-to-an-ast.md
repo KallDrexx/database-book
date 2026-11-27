@@ -6,7 +6,7 @@
 
 *Figure 13.1. The ByoDB architecture. The SQL front end is still the layer under construction; this chapter builds its middle stage.*
 
-Chapter 12 cut a line of SQL into tokens: `KEYWORD SELECT`, `IDENT name`, `OP >=`, `INTEGER 10`. A list of tokens is flat, and SQL is not. In `a + b * c` the multiplication happens first, in `WHERE x = 1 OR y = 2 AND z = 3` the `AND` groups before the `OR`, and a `SELECT` is made of clauses that contain expressions that contain more expressions. The **parser** recovers that structure. It reads the tokens once, checks that they follow the grammar of the SQL subset in AGENTS.md section 2.3, and builds a tree, the **abstract syntax tree** (AST), whose shape is the structure of the statement.
+Chapter 12 cut a line of SQL into tokens: `KEYWORD SELECT`, `IDENT name`, `OP >=`, `INTEGER 10`. A list of tokens is flat, and SQL is not. In `a + b * c` the multiplication happens first, in `WHERE x = 1 OR y = 2 AND z = 3` the `AND` groups before the `OR`, and a `SELECT` is made of clauses that contain expressions that contain more expressions. The **parser** recovers that structure. It reads the tokens once, checks that they follow the grammar of the SQL subset in section 2 below, and builds a tree, the **abstract syntax tree** (AST), whose shape is the structure of the statement.
 
 Nothing executes yet. The parser does not know which tables exist (chapter 14's binder will check that) and it touches no page. Its project is `.ast`, a meta-command that prints the tree as a single-line S-expression, so the harness (and you) can see exactly what your parser decided. By the end of this chapter every statement of the SQL subset becomes a tree, every malformed one becomes an error with a line and a column, and `a - b - c` means `(a - b) - c`.
 
@@ -98,12 +98,12 @@ The machinery is tiny. The parser holds the token list and a cursor. Three opera
 
 ![The select tree: select has five clause children; expressions are subtrees](figures/ch13-select-tree.svg)
 
-*Figure 13.3. One query and its tree. A clause is a child of `select`; an operator is an inner node whose children are its operands; names, numbers and tables are leaves. The parentheses and keywords of the source are gone.*
+*Figure 13.3. One query and its tree. A clause is a child of `select`; an operator is an inner node whose children are its operands; names, numbers and tables are leaves. The keywords of the source are gone.*
 
-The function for `select` is a straight transcription of its rule. In prose: expect `SELECT`; accept `DISTINCT`; parse one item, and while a comma follows, parse another; expect `FROM`; parse a source, and while a comma follows, parse another; then, for each optional clause in order, *if the next token is its keyword*, consume it and parse its body. The decision "is a `WHERE` clause present?" needs one token of lookahead and nothing else. A grammar for which one token always decides is called **LL(1)**, and ByoDB's SQL is LL(1) with two small exceptions:
+The function for `select` is a straight transcription of its rule, and Figure 13.3 shows the tree it builds. In prose: expect `SELECT`; accept `DISTINCT`; parse one item, and while a comma follows, parse another; expect `FROM`; parse a source, and while a comma follows, parse another; then, for each optional clause in order, *if the next token is its keyword*, consume it and parse its body. The decision "is a `WHERE` clause present?" needs one token of lookahead and nothing else. A grammar for which one token always decides is called **LL(1)**, and ByoDB's SQL is LL(1) with one small exception, plus one rule that only looks like one:
 
-- At the start of a select item, `t.*` and `t.col` both start with an `IDENT` followed by `.`. Looking at the third token (`*` or an identifier) settles it. So the parser peeks three tokens ahead there, which is still a constant.
-- An item `a b` has an alias, and `a FROM` does not. This is decided by the kind of the second token, `IDENT` or `KEYWORD`, with no further look.
+- **The exception.** At the start of a select item, `t.*` and `t.col` both start with an `IDENT` followed by `.`. The parser looks at the first three tokens of the item: the third (`*` or an identifier) settles it. That is a bounded extra lookahead, still a constant.
+- **Not an exception.** An item `a b` has an alias, and `a FROM` does not. This is decided by the kind of the next token, `IDENT` or `KEYWORD`, which is ordinary one-token lookahead.
 
 A parser that needs more than a fixed look must **backtrack**: try one alternative and, on failure, rewind and try the next. Nested alternatives multiply, so backtracking can make a linear parser exponential (Performance 2). Nothing in this grammar needs it.
 
@@ -154,7 +154,7 @@ additive():
 
 The three lines inside the loop are the entire definition of left associativity: the new node takes everything parsed so far as its left child. Run it on `10 - 4 - 3`: the first operand is 10; the loop sees `-`, reads 4, and builds `(- 10 4)`; it sees `-` again, reads 3, and builds `(- (- 10 4) 3)`. Precedence falls out of the call order: `a + b * c` enters `additive`, which calls `multiplicative` for its first operand, which swallows `a`; back in the loop the `+`'s right operand is another call to `multiplicative`, which swallows `b * c` whole. The `*` never reaches `additive`'s loop, because `multiplicative` consumed it first.
 
-`OR` and `AND` work the same way. `*`, `/`, `%` work the same way, with `unary` below them.
+`OR` and `AND` work the same way. `*`, `/`, `%` work the same way, calling `unary` for their operands.
 
 Each prefix operator is a short function of its own, and it recurses into itself, which is what makes it nest to the right:
 
@@ -166,7 +166,7 @@ unary():
     return primary()
 ```
 
-So `- - a` is `(neg (neg a))`. `-x * y` is `(* (neg x) y)`, because `unary` sits *below* `multiplicative`: the minus takes only `x`. The same shape is used for `NOT`, one level higher: `NOT a = b AND c` is `(and (not (= a b)) c)`, since `NOT` is below `AND` but above the comparison.
+So `- - a` is `(neg (neg a))`. `-x * y` is `(* (neg x) y)`, because unary minus binds tighter than `*`: the minus takes only `x`. The same shape is used for `NOT`: `NOT a = b AND c` is `(and (not (= a b)) c)`, since `NOT` binds tighter than `AND` and looser than a comparison.
 
 #### The comparison level
 
@@ -253,7 +253,7 @@ When the tokens do not fit the grammar, the parser must say so, and say where. B
 
 > The error is at the **first token that cannot continue any valid statement**, or at the end of the text if the text ends too early.
 
-A prefix of the input that can still be completed into a valid statement is called **viable**. Valid input is all viable prefixes; the first token that makes the prefix non-viable is where the statement went wrong. A recursive-descent parser has this property automatically: at each point it knows what tokens could come next (the set of tokens its `if`s and `expect`s accept), and it fails at the first token outside that set, before consuming it.
+A prefix of the input that can still be completed into a valid statement is called **viable**. Every prefix of a valid statement is viable; the first token that makes the prefix non-viable is where the statement went wrong. A recursive-descent parser has this property automatically: at each point it knows what tokens could come next (the set of tokens its `if`s and `expect`s accept), and it fails at the first token outside that set, before consuming it.
 
 ![Two syntax errors and their positions](figures/ch13-error-position.svg)
 
@@ -294,7 +294,7 @@ Together with the tokenizer, `.ast` is O(*n*) in the length of the text. The har
 
 ### 2. How to lose it
 
-- **Backtracking.** If a rule tries alternative A, and on failure rewinds and tries B, and A and B contain the same nested rule, the nested rule is parsed twice per level. Three levels of that is 8 times the work; thirty is a billion. A grammar that needs it is usually fixable by **left factoring**: parse the common prefix once, then decide. The select-item rule above does it: `t.col` and `t.*` share the `t .` prefix.
+- **Backtracking.** If a rule tries alternative A, and on failure rewinds and tries B, and A and B contain the same nested rule, the nested rule is parsed twice per level. Three levels of that is 8 times the work; thirty is a billion. A grammar that needs it is usually fixable by **left factoring**: parse the common prefix once, then decide (`primary` does this: it reads an `IDENT`, then looks at the next token to decide between a qualified name, a function call and a plain column), or by a bounded extra lookahead, as the select-item rule does for `t.col` versus `t.*`.
 - **Copying the rest of the token list.** `rest = tokens[1:]` at every step is O(*n*) per token. Use an index.
 - **Left recursion written as recursion.** `additive = additive "+" multiplicative` is infinite recursion in a recursive-descent parser. It must become the loop of section 4.
 - **Repeated string concatenation** while printing, and recomputing the line and column of each token from the start of the text (O(*n*) each). Compute a position once, when an error is printed.
@@ -348,7 +348,7 @@ No new flags and no new `.stats` keys. The parser reads and writes no page. Ever
 
 **Processing.** Tokenize the whole decoded text first. If that fails, the response is the lexical error of chapter 12, unchanged. Otherwise parse. The parser reads the token list; it needs no catalog, so unknown tables and columns are not errors here.
 
-**Response on success.** Exactly one row line holding the S-expression of P.4, then the status line `OK` (no count). The row is `| ` followed by the S-expression with the row escapes applied to the whole line: `\` to `\\`, `|` to `\|`, line feed to `\n`. (A name containing a vertical bar therefore appears as `\|` in the row; the string `a|b` appears as `(str "a\|b")`.)
+**Response on success.** Exactly one row line holding the S-expression of P.4, then the status line `OK` (no count). The row is `| ` followed by the S-expression with the row escapes applied to the cell, that is, everything after the leading `| `: `\` to `\\`, `|` to `\|`, line feed to `\n`. (A name containing a vertical bar therefore appears as `\|` in the row; the string `a|b` appears as `(str "a\|b")`.)
 
 **Response on error.** A single status line `ERR syntax: <message> at <line>:<col>` and no row lines. The message is free text on one line and must end with ` at ` and the position of P.5. The process keeps running.
 
@@ -482,7 +482,7 @@ OK
 | (select (items (- (- (col a) (col b)) (col c)) (+ (col a) (* (col b) (col c))) (<> (col a) (col b))) (from (table t)))
 OK
 
-# NOT sits below comparison and above AND; unary minus below *
+# NOT binds tighter than AND and looser than comparison; unary minus binds tighter than *
 > .ast select not a = b and c, -x * y from t
 | (select (items (and (not (= (col a) (col b))) (col c)) (* (neg (col x)) (col y))) (from (table t)))
 OK
@@ -555,10 +555,10 @@ The `.dbt` scripts use two directives: `@sexp`, new in this chapter, makes the n
 
 - **Start with `.ast` and small input.** A failing golden test prints the request and the expected and actual rows. Run the same request by hand and compare the trees.
 - **`a - b - c` gives `(- a (- b c))`.** Your loop is a recursion on the right. The new node's *left* child must be the tree so far.
-- **`NOT a = b` gives `(= (not a) b)`.** `NOT` is parsed at too high a level. Its operand is a whole predicate.
+- **`NOT a = b` gives `(= (not a) b)`.** `NOT` binds too tightly. Its operand must be a whole predicate (a comparison), so call the comparison level from `not`.
 - **`a = b = c` is accepted.** The predicate level must take at most one tail. Write it as an `if`, not a `while`.
 - **`BETWEEN 1 AND 5 AND b` fails or groups wrongly.** Parse the two bounds at the additive level, so that the first `AND` is consumed by `BETWEEN` and the second is left for the `AND` level.
-- **`-x * y` gives `(neg (* x y))`.** The prefix minus is at too low a level; it should be below `*`.
+- **`-x * y` gives `(neg (* x y))`.** The prefix minus binds too loosely. Parse it in `unary`, called from `multiplicative`, so that it takes only `x`.
 - **The error is one token late.** You consumed the token before checking it. Check, then consume.
 - **The error at the end of the text is on the wrong column.** The end position is *after* the last character, comments and white space included, not after the last token. Give the `EOF` token the offset equal to the length of the text.
 - **A deep statement crashes the process.** Count depth and refuse at your limit, or run the parser where the stack is big enough. Prefix operators and call arguments recurse too, and so does a printer on a left-deep chain: print with an explicit stack.

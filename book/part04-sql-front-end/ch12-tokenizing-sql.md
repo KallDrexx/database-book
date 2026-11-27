@@ -12,7 +12,7 @@ For eleven chapters you have talked to your database in meta-commands: `.heap in
 SELECT name FROM users WHERE id >= 10 ORDER BY name
 ```
 
-This chapter does the first third of that job. A **tokenizer** (also called a lexer or scanner) reads the characters of one SQL statement and cuts them into **tokens**: the smallest pieces that carry meaning, such as a keyword, a name, a number, a string or an operator. Chapter 13 will arrange the tokens into a tree and chapter 14 will check the tree against the catalog. Nothing in this chapter touches a page: the tokenizer is a pure function from text to a list, and it is the first piece of the book you can write without a disk. Its project is `.tokens`, a meta-command that prints the token list so the harness (and you) can see exactly what your lexer decided.
+This chapter does the first third of that job. A **tokenizer** (also called a lexer or scanner) reads the characters of one SQL statement and cuts them into **tokens**: the smallest pieces that carry meaning, such as a keyword, a name, a number, a string or an operator. Chapter 13 will arrange the tokens into a tree and chapter 14 will check the tree against the catalog. Nothing in this chapter touches a page: the tokenizer is a pure function from text to a list, and it is the first piece since chapter 2 that you can write and test without a disk. Its project is `.tokens`, a meta-command that prints the token list so the harness (and you) can see exactly what your lexer decided.
 
 ## Goals
 
@@ -75,11 +75,11 @@ Three design decisions in this table deserve a sentence each, because other syst
 
 A **word** is a letter or underscore followed by any number of letters, digits and underscores. ASCII only: `[A-Za-z_][A-Za-z0-9_]*`. The tokenizer reads the whole word, then asks one question: is it a keyword?
 
-**Keywords** are the words the grammar uses as punctuation: `SELECT`, `FROM`, `WHERE`, `ORDER`, `BY`. SQL is case-insensitive for them, so `select`, `SELECT` and `SeLeCt` are the same keyword, and the token prints it in capitals. ByoDB reserves 57 words (the full list is in P.3.3 and in Appendix A). They are exactly the words the statements of section 2.3 need, including the four type names, `NULL`, `TRUE` and `FALSE`. A reserved word cannot be used as a table or column name without quoting; that is the price of keeping the grammar simple, and it is the standard trade (real databases reserve more words, not fewer, and each also keeps a longer list of "non-reserved" words that work in some positions).
+**Keywords** are the words the grammar uses as punctuation: `SELECT`, `FROM`, `WHERE`, `ORDER`, `BY`. SQL is case-insensitive for them, so `select`, `SELECT` and `SeLeCt` are the same keyword, and the token prints it in capitals. ByoDB reserves 57 words (the full list is in P.3.3 and in Appendix A). They are exactly the words the statements of the SQL subset need (the grammar is in chapter 13 and Appendix B), including the four type names, `NULL`, `TRUE` and `FALSE`. A reserved word cannot be used as a table or column name without quoting; that is the price of keeping the grammar simple, and it is the standard trade (real databases reserve more words, not fewer, and each also keeps a longer list of "non-reserved" words that work in some positions).
 
 The function names `COUNT`, `SUM`, `MIN`, `MAX` and `AVG` are deliberately **not** keywords. To the grammar a function call is `IDENT (`, and chapter 14 will look up the name. If they were keywords, a column called `count` would need quotes for no benefit.
 
-**Identifiers** are all other words. SQL treats an unquoted identifier as case-insensitive, which requires picking one canonical form. The standard folds to upper case; PostgreSQL and most open-source systems fold to lower case, and so does ByoDB. `Users`, `USERS` and `users` all become `IDENT users`, and from this point on the rest of the database compares names with plain byte equality. (Chapter 7's catalog is case-sensitive and never folds, because it did not have a tokenizer yet; the folding happens here, before names reach it.)
+**Identifiers** are all other words. SQL treats an unquoted identifier as case-insensitive, which requires picking one canonical form. The standard folds to upper case; PostgreSQL folds to lower case, and so does ByoDB. `Users`, `USERS` and `users` all become `IDENT users`, and from this point on the rest of the database compares names with plain byte equality. (Chapter 7's catalog is case-sensitive and never folds, because it did not have a tokenizer yet; the folding happens here, before names reach it.)
 
 **Quoted identifiers** are the escape hatch. Inside double quotes any characters are allowed (spaces, punctuation, non-ASCII, even a keyword), the case is kept, and a doubled `""` stands for one `"`. `"Order"` is `IDENT Order`, `"say ""hi"""` is `IDENT say "hi"`. A quoted identifier is never a keyword, and an empty one, `""`, is an error: a name must have at least one character.
 
@@ -108,7 +108,7 @@ Three consequences follow from the picture, and each is a place where first impl
 
 - **A dot alone is punctuation, not the start of a number.** The scanner enters state `L` only when the dot is followed by a digit. `t.c` is `IDENT t`, `PUNCT .`, `IDENT c`, and `1 . 5` is `INTEGER 1`, `PUNCT .`, `INTEGER 5`.
 - **The scanner stops at the first character that cannot extend the number.** `1..2` is `REAL 1.` then `REAL .2`; `1.2.3` is `REAL 1.2` then `REAL .3`. Longest match applies (section 6): the first token takes as much as the automaton allows.
-- **A number glued to a word is malformed.** Once the automaton stops in an accepting state, the next character must not be a letter, a digit or an underscore. `12abc`, `0x1F`, `3_000`, `1e` (the automaton accepts `1`, then sees `e` that does not lead to a number) and `1e5e5` are all errors. Real systems differ here: older PostgreSQL versions lex `12abc` as `12` then `abc` and leave the parser to complain (version 15 made it a lexical error), and SQLite reports an unrecognized token. ByoDB reports the problem in the lexer instead, because it is the one place that can say "this looks like a number but is not one" at the right column.
+- **A number glued to a word is malformed.** Once the automaton stops in an accepting state, the next character must not be a letter, a digit or an underscore. `12abc`, `0x1F`, `3_000`, `1e` (the automaton accepts `1`, then sees `e` that does not lead to a number) and `1e5e5` are all errors. Real systems differ here: older PostgreSQL versions lexed `12abc` as `12` then `abc`, so `SELECT 12abc` silently meant `SELECT 12 AS abc` (version 15 made it an error), and SQLite reports an unrecognized token. ByoDB reports the problem in the lexer instead, because it is the one place that can say "this looks like a number but is not one" at the right column.
 
 The error position is the **first character of the literal**, not the offending letter (P.4).
 
@@ -126,7 +126,7 @@ A string literal starts with a single quote and ends at the next single quote th
 
 There are **no backslash escapes**. In standard SQL, `'a\nb'` is a string of four characters. MySQL (by default) and C-like languages read `\n` as a newline, which is a frequent source of both bugs and injection holes, so ByoDB follows the standard and gives backslash no meaning at all. (The protocol layers add their own escapes, which section 9 sorts out.)
 
-A string may contain a newline, but a request is one line (chapter 1), so a newline reaches the tokenizer in this chapter only through the argument escape of `.tokens` (P.2).
+A string may contain a newline; how one reaches the tokenizer is explained in Concepts 7.
 
 A string that reaches the end of the input without a closing quote is an error located at its **opening** quote. That is where a human would look: the closing quote is missing, so any position after the opening one is a guess.
 
@@ -134,7 +134,7 @@ A string that reaches the end of the input without a closing quote is an error l
 
 Operators are few: `=  <>  !=  <  <=  >  >=  +  -  *  /  %`. Punctuation is five characters: `( ) , ; .`. Four of the operators have two characters, and they create the first real lexical decision: when the scanner sees `<`, it must look one character ahead. `<=` and `<>` are single tokens; `<` is a token only when neither follows.
 
-The rule that makes this unambiguous everywhere is **longest match** (also called maximal munch): at each position, take the longest token that any rule allows. `a<=b` is `a`, `<=`, `b`; `a<>=b` is `a`, `<>`, `=`, `b` (the lexer does not go back to try `<` then `>=`); `a==b` is `a`, `=`, `=` (there is no `==`, so each `=` stands alone and the parser will complain). The same rule resolved the numbers of section 4.
+The rule that makes this unambiguous everywhere is **longest match** (also called maximal munch): at each position, take the longest token that any rule allows. `a<=b` is `a`, `<=`, `b`; `a<>=b` is `a`, `<>`, `=`, `b` (the lexer does not go back to try `<` then `>=`); `a==b` is `a`, `=`, `=`, `b` (there is no `==`, so each `=` stands alone and the parser will complain). The same rule resolved the numbers of section 4.
 
 ![Four inputs showing the tokens longest match produces: <>=, 1.5.5, a--b and 'a''b'](figures/ch12-longest-match.svg)
 
@@ -189,14 +189,14 @@ function tokenize(text):
 Three properties of this loop matter later.
 
 1. **The cursor only moves forward.** Every branch either advances `i` by at least one or raises an error. There is no backtracking, no lookahead beyond two characters, and no state kept between tokens. This is why lexing is linear in the input (Performance 1).
-2. **The first character determines the scanner.** Apart from the two comment rows, which peek at one more character and must come before the operators, the rows of Figure 12.5 are chosen by the first character alone, so the loop is a `switch` on a character class, and a table of 128 entries makes it a single memory read.
+2. **The first character determines the scanner.** Only three choices peek at one more character: the comment rows (`--`, `/*`, tested before the operators), a `.` followed by a digit, and the two-character operators. Every other row of Figure 12.5 is chosen by the first character alone, so the loop is a `switch` on a character class, and a table of 128 entries makes it a single memory read.
 3. **Errors stop the scan.** The first error ends the tokenization and nothing after it is examined. Reporting several errors per statement is a parser concern (it needs recovery rules); a lexer just says where the first one is.
 
 `scan_quoted` is the one scanner worth spelling out, because it is where `''` is handled. It looks for the next quote, and if that quote is immediately followed by another, it keeps one of them and continues; otherwise the string ends. Searching for the next quote with a library routine (rather than character by character in the interpreter of your language) is the right granularity.
 
 ### 9. Errors, positions and three layers of escaping
 
-A lexical error carries a **position**: the line and column where the offending token starts. Both count from 1. The **line** increases by one at every line feed. The **column** is the number of characters since the last line feed, plus one, and it counts *characters*, not bytes: in `'日本' é` the `é` is the sixth character but the ninth byte, and it is column 6. A tab counts as one column. Counting bytes is the classic mistake in a UTF-8 system, and the harness tests for it.
+A lexical error carries a **position**: the line and column where the offending token starts. Both count from 1. The **line** increases by one at every line feed. The **column** is the number of characters since the last line feed, plus one, and it counts *characters*, not bytes: in `'日本' é` the `é` is the sixth character but starts at the tenth byte (byte offset 9), and it is column 6; a lexer that counts bytes would say column 10. A tab counts as one column. Counting bytes is the classic mistake in a UTF-8 system, and the harness tests for it.
 
 ![Two examples of positions: an unterminated string at 2:3 in a three-line input, and an unexpected character at column 6 after two multi-byte characters](figures/ch12-positions.svg)
 
@@ -272,7 +272,7 @@ Token storage is proportional to the number of tokens, not their text: at 16 byt
 
 ### 5. How much lexing costs a query
 
-Chapter 1 gave the numbers: a page read from an SSD takes on the order of 100 microseconds, a main-memory access about 100 nanoseconds. A typical statement of 100 characters is tokenized in a few microseconds even in a slow language. A single cold page read is therefore worth the lexing of a statement a thousand times larger. Parsing and planning (chapters 13 and 18) cost more than lexing but are also rarely the bottleneck; what dominates a real system's CPU time for small queries is **repeating** that work. That is what **prepared statements** fix: lex, parse and plan once, then execute many times with different parameters. Chapter 13 discusses them without building them; the token stream is the cache key, in a sense, because two statements with the same tokens are the same statement.
+Chapter 1 gave the numbers: a page read from an SSD takes on the order of 100 microseconds, a main-memory access about 100 nanoseconds. A typical statement of 100 characters is tokenized in a few microseconds even in a slow language. A single cold page read is therefore worth lexing dozens of such statements (hundreds in a compiled language). Parsing and planning (chapters 13 and 18) cost more than lexing but are also rarely the bottleneck; what dominates a real system's CPU time for small queries is **repeating** that work. That is what **prepared statements** fix: lex, parse and plan once, then execute many times with different parameters. Chapter 13 discusses them without building them; the token stream is the cache key, in a sense, because two statements with the same tokens are the same statement.
 
 The one case where lexing matters is bulk loading by SQL: PostgreSQL's `COPY` and MySQL's `LOAD DATA` exist partly to avoid lexing a million `INSERT` statements (ByoDB's subset has no such command).
 
@@ -291,7 +291,7 @@ Performance checks in this chapter are about what `.tokens` must **not** do and 
 
 - **No page I/O.** After a mix of tokenize requests (including 50,000-character inputs and errors), every `.stats` counter equals its value before, and after `.stats reset` a request leaves all counters at 0. A tokenizer that touched the disk manager or the pool would show up here.
 - **Large requests.** 1,000,000-byte statements of many shapes (one huge string, one huge comment, 333,000 `1, ` items) are answered within a generous timeout (60 seconds per request, far above what a correct scanner needs), with the right tokens or the right position.
-- **Linearity.** Eight times the text takes less than 25 times as long, for seven shapes that include the quadratic traps of section 1. The measure is wall-clock time, one of only two wall-clock assertions before chapter 28 (chapter 13 makes the same check for parsing), and it is a ratio with a floor so that a slow language does not fail it.
+- **Linearity.** Eight times the text takes less than 25 times as long, for seven shapes that include the quadratic traps of section 1. The measure is wall-clock time, one of the few wall-clock assertions before chapter 28 (chapters 13 and 14 make the same check for parsing and binding), and it is a ratio with a floor so that a slow language does not fail it.
 
 ## Project
 
@@ -320,7 +320,7 @@ Each pair is decoded once and its result is not examined again: `\\n` is a backs
 
 **Response on success.** One row line per token, in source order, then one row line `| EOF`, then the status line `OK` (no count).
 
-- A token row is `| ` followed by the **kind**, one space, and the **token text**, with the row escapes applied to the whole line: `\` to `\\`, `|` to `\|`, line feed to `\n`. The kinds are the eight names of Concepts 2.
+- A token row is `| ` followed by the **kind**, one space, and the **token text**, with the row escapes applied to the cell, that is, everything after the leading `| ` (kind, space and text): `\` to `\\`, `|` to `\|`, line feed to `\n`. The kinds are the eight names of Concepts 2.
 - The `EOF` row is exactly `| EOF` (no trailing space).
 - A token whose text is empty (the empty string `''`) is the kind and one space, so its row ends in a space: `| STRING ` followed by nothing.
 - An empty text, or one holding only white space and comments, gives `| EOF` and `OK`.
@@ -417,6 +417,7 @@ The error must carry no row lines. After it the process continues with the next 
 - **Lines that do not start with a dot** are still `ERR syntax` (chapter 1). They run through the SQL front end from chapter 15; until then only `.tokens`, and later `.ast` and `.bind`, use it.
 - **Identifiers in the catalog.** `.table create` (chapter 7) keeps its own rule: names are case-sensitive and not folded. A table created as `Users` is therefore reached from SQL only as `"Users"`; a table created as `users` is reached as `users`, `Users` or `USERS`. A name that is a keyword (a column called `key`) can be made with `.table create` but only reached in SQL with quotes. Chapter 14 sorts out the lookup.
 - **`.tokens` changes nothing.** It does not alter, create or read any table, index or counter, and it answers the same in an empty database as in a full one.
+- **The hex-text form is for meta-commands only.** The `x'..'` form of chapter 2 is argument syntax of meta-commands; in SQL, `x'6162'` is the identifier `x` followed by the string `6162`.
 - Argument handling is specific to `.tokens`. `.echo` and every other meta-command still take their text raw.
 
 ### P.7 Example session
@@ -545,7 +546,7 @@ An error test in a `.dbt` file uses a directive added for this chapter, `@at <li
 | `test_protocol.test_state_survives_nothing_and_changes_nothing` | `.tokens` leaves tables alone; works after a restart. |
 | `test_costs.test_tokenizing_reads_and_writes_no_pages` | P.5: every `.stats` counter unchanged, including for 50,000-character inputs and errors. |
 | `test_costs.test_one_megabyte_statements_in_every_shape` | Twelve 1,000,000-byte inputs (one huge string, escapes only, identifier, comment, integer, unterminated items, 500,000 lines, one long line) answered correctly within 60 seconds. |
-| `test_costs.test_a_statement_of_a_third_of_a_million_tokens` | `SELECT 1, 1, ...` of 1,000,000 bytes: about 666,000 rows in order. |
+| `test_costs.test_a_statement_of_a_third_of_a_million_tokens` | `SELECT 1, 1, ...` of 1,000,000 bytes: 333,000 items, about 666,000 token rows in order. |
 | `test_costs.test_time_grows_linearly_with_the_input` | Performance 7: seven shapes, 8x the input costs under 25x the time. |
 
 ### Debugging tips

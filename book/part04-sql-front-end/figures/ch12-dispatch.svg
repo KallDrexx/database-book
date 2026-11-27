@@ -98,5 +98,5 @@
   <path class="ar" d="M610,498 L634,498"/>
   <rect x="636" y="480" width="240" height="36" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
   <text class="m" x="756.0" y="503.0" text-anchor="middle">ERR syntax at line:col</text>
-  <text class="s" x="24" y="548" text-anchor="start">The order of the first two rows matters: -- is tested before the minus operator, /* before the slash.</text>
+  <text class="s" x="24" y="548" text-anchor="start">The two comment rows must be tested before the operator row: -- before the minus operator, /* before the slash.</text>
 </svg>

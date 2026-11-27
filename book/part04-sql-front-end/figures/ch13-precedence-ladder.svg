@@ -59,7 +59,7 @@
   <text class="s" x="820" y="70" text-anchor="middle">loosest</text>
   <text class="s" x="820" y="510" text-anchor="middle">tightest</text>
   <path class="ar" d="M820,80 L820,495"/>
-  <path class="ar" stroke-dasharray="5 3" d="M730,498 L730,78 L176,78"/>
+  <path class="ar" stroke-dasharray="5 3" d="M730,498 L730,44 L99,44 L99,55"/>
   <path class="ln" d="M610,498 L730,498"/>
   <text class="s" x="738" y="300" text-anchor="start">( ) loops</text>
   <text class="s" x="738" y="316" text-anchor="start">to the top</text>

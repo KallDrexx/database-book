@@ -55,8 +55,10 @@
   <text class="ms" x="370" y="300" text-anchor="middle">0-9</text>
   <path class="ar" d="M486,248 C470,300 530,300 514,248"/>
   <text class="ms" x="500" y="306" text-anchor="middle">0-9</text>
+  <path class="ar" d="M190,247 C176,285 224,285 210,247"/>
+  <text class="ms" x="222" y="278" text-anchor="start">0-9</text>
   <path class="ar" d="M806,205 C860,190 860,250 806,235"/>
-  <text class="ms" x="850" y="270" text-anchor="middle">0-9</text>
+  <text class="ms" x="852" y="224" text-anchor="start">0-9</text>
   <path d="M200,192 L200,110 L600,110" fill="none" stroke="#52606D" stroke-width="1.5"/>
   <path d="M350,192 L350,110" fill="none" stroke="#52606D" stroke-width="1.5"/>
   <path d="M500,192 L500,110" fill="none" stroke="#52606D" stroke-width="1.5"/>
@@ -68,8 +70,9 @@
   <text class="ms" x="690" y="176" text-anchor="middle">0-9</text>
   <path class="ar" d="M780,138 L780,192"/>
   <text class="ms" x="796" y="168" text-anchor="start">0-9</text>
-  <text class="s" x="24" y="62" text-anchor="start">I integer digits   D a dot after digits (1.)   L a leading dot   F fraction digits (1.5)</text>
-  <text class="s" x="24" y="80" text-anchor="start">E after e or E   S after the sign   X exponent digits (1e5)</text>
+  <text class="s" x="24" y="62" text-anchor="start"><tspan font-weight="700">I</tspan> integer digits;  <tspan font-weight="700">D</tspan> a dot after digits (1.);  <tspan font-weight="700">L</tspan> a leading dot;  <tspan font-weight="700">F</tspan> fraction digits (1.5)</text>
+  <text class="s" x="24" y="80" text-anchor="start"><tspan font-weight="700">E</tspan> after e or E;  <tspan font-weight="700">S</tspan> after the sign;  <tspan font-weight="700">X</tspan> exponent digits (1e5)</text>
+  <circle cx="200" cy="110" r="3" fill="#52606D"/><circle cx="350" cy="110" r="3" fill="#52606D"/><circle cx="500" cy="110" r="3" fill="#52606D"/>
   <text class="s" x="24" y="372" text-anchor="start">After an accepting state the scanner stops at the first character that cannot extend the number.</text>
   <text class="s" x="24" y="390" text-anchor="start">If that character is a letter, a digit or _, the literal is malformed: ERR syntax at its first character.</text>
 </svg>

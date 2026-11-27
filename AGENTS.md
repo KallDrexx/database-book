@@ -225,13 +225,13 @@ There are nine Parts and 28 chapters. Every chapter entry below gives:
 - **Concept:** Lexical analysis: keywords versus identifiers (case rules, quoted identifiers), numeric and string literals (`''` escapes), operators, comments (`--`, `/* */`), position tracking for error messages.
 - **Reader builds:** A tokenizer. Meta-command: `.tokens <sql>` prints one token per line in the Appendix A format (`KEYWORD SELECT`, `IDENT users`, `INTEGER 42`, `STRING it's`, `OP <=`, `PUNCT (`, ...), ending with `EOF`. Identifiers are folded to lower case, keywords printed in capitals, number tokens keep their source text, and `.tokens` decodes `\n` and `\\` in its argument so that tests can send multi-line input.
 - **Performance focus:** Single-pass, linear-time lexing; avoiding substring copies; keyword lookup (perfect hash or switch versus map).
-- **Validation:** `--chapter 12`. Checks: golden token streams for about 150 inputs, including case-folding, quoted identifiers, escaped quotes, real-number forms (`1.`, `.5`, `1e-3`), comments in odd places, and multi-character operators; unterminated strings or comments → `ERR syntax: ... at <line>:<col>` with the correct position; a 1 MB statement tokenizes within the generous timeout (a linearity check).
+- **Validation:** `--chapter 12`. Checks: golden token streams for about 290 inputs, including case-folding, quoted identifiers, escaped quotes, real-number forms (`1.`, `.5`, `1e-3`), comments in odd places, and multi-character operators; unterminated strings or comments → `ERR syntax: ... at <line>:<col>` with the correct position; a 1 MB statement tokenizes within the generous timeout (a linearity check).
 
 #### Chapter 13 — Parsing to an Abstract Syntax Tree
 - **Concept:** Grammars; recursive-descent parsing; operator precedence and associativity with precedence climbing / Pratt parsing; AST design; error recovery and useful messages.
 - **Reader builds:** A parser for every statement in §2.3. Meta-command: `.ast <sql>` prints the AST as a single-line S-expression in the Appendix B grammar. The argument is decoded like `.tokens`'s, the whole text is tokenized first, and a syntax error is `ERR syntax: ... at <line>:<col>` at the first token that cannot continue any valid statement (or at the end of the text).
 - **Performance focus:** Why parsing is rarely the bottleneck; prepared statements and plan caching as the real fix (discussed, not built); AST allocation patterns.
-- **Validation:** `--chapter 13`. Checks: golden S-expressions for about 200 statements (the harness normalizes whitespace before comparing); precedence and associativity tables (`a - b - c`, `NOT a = b AND c`, `-x * y`); every statement type in §2.3; malformed input → `ERR syntax` with a position; deep nesting (1000 parentheses) doesn't crash.
+- **Validation:** `--chapter 13`. Checks: golden S-expressions for about 350 statements (the harness normalizes whitespace before comparing); precedence and associativity tables (`a - b - c`, `NOT a = b AND c`, `-x * y`); every statement type in §2.3; malformed input → `ERR syntax` with a position; deep nesting (1000 parentheses) doesn't crash.
 
 #### Chapter 14 — Binding and Semantic Analysis
 - **Concept:** Resolving names against the catalog; qualified names, aliases, and ambiguity; type inference and checking; implicit coercions (INTEGER → REAL only); aggregate/GROUP BY validity rules; the bound tree as the planner's input.
@@ -434,7 +434,7 @@ Meta-commands use SQL literal syntax: `42`, `-3.5`, `'text with ''quote'''`, `NU
 
 ## 5. Test harness architecture
 
-**Status: designed, not yet built.** The harness for a chapter is written only after that chapter's prose is written, and it must implement exactly the contract the chapter text states. Before it ships, each chapter's harness is verified against a private reference implementation. Don't write harness code ahead of the book content.
+**Status: built (chapters 1-28), with a private reference implementation in `reference/` and harness self-tests in `harness/selftest/`.** The harness for a chapter is written only after that chapter's prose is written, and it must implement exactly the contract the chapter text states. Each chapter's harness is verified against the reference implementation. Don't write harness code ahead of the book content.
 
 ### 5.1 Technology
 

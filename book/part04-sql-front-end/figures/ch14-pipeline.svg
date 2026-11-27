@@ -28,7 +28,7 @@
   <text class="n" x="455" y="56" text-anchor="middle">binder (this chapter)</text>
   <text class="s" x="342" y="94" text-anchor="start">1  range variables: u = users</text>
   <text class="s" x="342" y="118" text-anchor="start">2  names: name -&gt; u.name, a column</text>
-  <text class="s" x="342" y="142" text-anchor="start">3  types: name TEXT, count(*) INTEGER</text>
+  <text class="s" x="342" y="142" text-anchor="start">3  types: TEXT, INTEGER</text>
   <text class="s" x="342" y="166" text-anchor="start">4  rules: grouping, aggregates, WHERE</text>
   <text class="s" x="342" y="190" text-anchor="start">5  output names and types</text>
   <rect x="636" y="64" width="240" height="150" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>

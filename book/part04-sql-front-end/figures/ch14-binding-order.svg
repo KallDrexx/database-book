@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 456" role="img" aria-labelledby="t d">
   <title id="t">Order of binding and what each clause can see</title>
-  <desc id="d">A table with one row per part of a SELECT, in binding order: FROM with its ON conditions, WHERE, GROUP BY, HAVING, the select items, ORDER BY, LIMIT and finally the grouping check. Columns say which columns are visible, whether aggregates are allowed and whether output aliases are visible.</desc>
+  <desc id="d">A table with one row per part of a SELECT, in binding order: FROM with its ON conditions, WHERE, GROUP BY, HAVING, the select items, ORDER BY, LIMIT, and finally the grouping check and the DISTINCT check. Columns say which columns are visible, whether aggregates are allowed and whether output aliases are visible.</desc>
   <style>
     text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
     .t { font-size: 16px; font-weight: 700; }
@@ -14,7 +14,7 @@
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker>
   </defs>
-  <rect width="900" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <rect width="900" height="456" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
 
   <text class="t" x="24" y="30" text-anchor="start">Binding order and visibility</text>
   <rect x="24" y="46" width="40" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
@@ -125,6 +125,18 @@
   <text class="s" x="659.0" y="355.5" text-anchor="middle">n/a</text>
   <rect x="734" y="336" width="142" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
   <text class="s" x="805.0" y="355.5" text-anchor="middle">ERR type</text>
-  <text class="s" x="24" y="392" text-anchor="start">The first error found in this order is the one reported. Operands are bound left to right, and both before the operator that combines them.</text>
-  <text class="s" x="24" y="410" text-anchor="start">Step 8 runs only after every name has resolved, so an unknown name always wins over a grouping error.</text>
+  <rect x="24" y="372" width="40" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="44" y="391.5" text-anchor="middle">9</text>
+  <rect x="64" y="372" width="150" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="m" x="139" y="391.5" text-anchor="middle">DISTINCT check</text>
+  <rect x="214" y="372" width="250" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="339" y="391.5" text-anchor="middle">ORDER BY keys vs. select items</text>
+  <rect x="464" y="372" width="120" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="524" y="391.5" text-anchor="middle">n/a</text>
+  <rect x="584" y="372" width="150" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="659" y="391.5" text-anchor="middle">n/a</text>
+  <rect x="734" y="372" width="142" height="30" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <text class="s" x="805" y="391.5" text-anchor="middle">ERR type</text>
+  <text class="s" x="24" y="428" text-anchor="start">The first error found in this order is the one reported. Operands are bound left to right, and both before the operator that combines them.</text>
+  <text class="s" x="24" y="446" text-anchor="start">Steps 8 and 9 run only after every name has resolved, so an unknown name always wins over a grouping or DISTINCT error.</text>
 </svg>
