@@ -160,22 +160,32 @@ class IndexManager:
                 out.append((k, (v >> 16, v & 0xFFFF)))
         return out
 
-    def _check_row(self, t, ix, vals, own=None):
-        """Raise for a row that this index would refuse; return its entry parts."""
+    def _check_cap(self, t, ix, vals):
+        k, _cols = self.key_of(t, ix, vals)
+        if len(k) + (0 if ix.hash else RID_BYTES) > self.pool.page_size // 4:
+            raise err("capacity", "key of index %s is too large for %d-byte pages" % (ix.name, self.pool.page_size))
+
+    def _check_con(self, t, ix, vals, own=None):
         k, cols = self.key_of(t, ix, vals)
         if ix.primary and any(c is None for c in cols):
             raise err("constraint", "primary key column of %s may not be NULL" % t.name)
-        if len(k) + (0 if ix.hash else RID_BYTES) > self.pool.page_size // 4:
-            raise err("capacity", "key of index %s is too large for %d-byte pages" % (ix.name, self.pool.page_size))
         if ix.unique and all(c is not None for c in cols):
             for _k, rid in self.matches(ix, k):
                 if rid != own:
                     raise err("constraint", "duplicate key in unique index %s" % ix.name)
 
+    def _check_row(self, t, ix, vals, own=None):
+        """Raise for a row that this index would refuse (capacity first, then constraint)."""
+        self._check_cap(t, ix, vals)
+        self._check_con(t, ix, vals, own)
+
     # -- maintenance ----------------------------------------------------------------------------
     def check_insert(self, t, vals):
-        for ix in self.of_table(t):
-            self._check_row(t, ix, vals)
+        ixs = self.of_table(t)
+        for ix in ixs:                       # every capacity check, over all indexes, before any constraint check
+            self._check_cap(t, ix, vals)
+        for ix in ixs:
+            self._check_con(t, ix, vals)
 
     def add_row(self, t, vals, rid):
         for ix in self.of_table(t):
@@ -186,11 +196,13 @@ class IndexManager:
             ix.tree.insert(key, rid_int(rid))
 
     def check_update(self, t, old, new, rid):
-        for ix in self.of_table(t):
-            if self.key_of(t, ix, old)[0] != self.key_of(t, ix, new)[0]:
-                self._check_row(t, ix, new, own=rid)
-            elif len(self.key_of(t, ix, new)[0]) + (0 if ix.hash else RID_BYTES) > self.pool.page_size // 4:
-                self._check_row(t, ix, new, own=rid)
+        todo = [ix for ix in self.of_table(t)
+                if self.key_of(t, ix, old)[0] != self.key_of(t, ix, new)[0]
+                or len(self.key_of(t, ix, new)[0]) + (0 if ix.hash else RID_BYTES) > self.pool.page_size // 4]
+        for ix in todo:
+            self._check_cap(t, ix, new)
+        for ix in todo:
+            self._check_con(t, ix, new, own=rid)
 
     def change_row(self, t, old, new, rid):
         for ix in self.of_table(t):
@@ -225,12 +237,14 @@ class IndexManager:
         if len(set(cols)) != len(cols):
             raise codec.syntax("a column appears twice in the index")
         probe = Index(None if is_hash else btmod.Tree(self, name, "BYTES", 0, None), t.id, cols, flags, name)
-        entries, seen = [], set()
+        entries, seen, rows = [], set(), []
         for rid, data in getattr(t.heap, "live_scan", t.heap.scan)():       # chapter 26: every version nobody has deleted
             vals = codec.dec_row(t.types, data)
             e, colvals, k = self.entry(t, probe, vals, rid)
             if len(k if is_hash else e) > self.pool.page_size // 4:
                 raise err("capacity", "key of index %s is too large for %d-byte pages" % (name, self.pool.page_size))
+            rows.append((e, colvals, k, rid))
+        for e, colvals, k, rid in rows:
             if probe.primary and any(c is None for c in colvals):
                 raise err("constraint", "primary key column of %s holds NULL" % t.name)
             if probe.unique and all(c is not None for c in colvals):

@@ -29,7 +29,7 @@ A B+tree orders its keys, so it can find the next key, the previous one, everyth
 
 | | B+tree (ch 8 to 10) | Hash index (this chapter) |
 |---|---|---|
-| Equality lookup `x = v` | `height` reads (3 or 4 at 100,000 keys) | 2 reads, whatever `N` is |
+| Equality lookup `x = v` | `height` reads (3 or 4 at 100,000 keys) | 2 reads, independent of `N` while the directory has room (the capacity limit is in section 6) |
 | Range `x BETWEEN a AND b`, `x > a` | one descent plus the leaves in range | impossible: scan every bucket |
 | `ORDER BY x`, `MIN(x)`, `MAX(x)` | leaf order | impossible |
 | Leftmost prefix of a composite key | yes (chapter 10) | no: all columns or nothing |
@@ -147,9 +147,9 @@ If the bucket to split has local depth `d` equal to the global depth `g`, there 
 
 Because the slot number is the top bits, a bucket's old prefix is still a prefix of the new, longer slot numbers, and every key finds the same bucket as before. That is the advantage of using the top bits: doubling is a copy of the array in which each element appears twice, and no entry has to move. Doubling reads and rewrites the whole directory, `2^g` slots of 4 bytes, so it is the one expensive operation; it happens once per doubling of the table and not at all on reads.
 
-**A directory that spans pages.** At 100,000 keys the directory has about a thousand slots, and each takes 4 bytes. A directory page therefore holds a limited number of slots. This design keeps `E = P / 8` of them per page (512 at `P = 4096`): a power of two, so that the page and offset of slot `i` are just `i / E` and `i mod E`, and half the page is left free for headers that chapter 20 and 21 will add. The page IDs of the directory pages are stored in the catalog (section 10). A lookup reads **one** directory page, the one that holds its slot, and then the bucket.
+**A directory that spans pages.** At 100,000 keys the directory has one or two thousand slots (about 890 buckets need a global depth of at least 10, and in practice 11), and each takes 4 bytes: more than fit comfortably in one page, so the directory spans pages. This design keeps `E = P / 8` of them per page (512 at `P = 4096`): a power of two, so that the page and offset of slot `i` are just `i / E` and `i mod E`, and half the page is left free for headers that chapter 20 and 21 will add. The page IDs of the directory pages are stored in the catalog (section 10). A lookup reads **one** directory page, the one that holds its slot, and then the bucket.
 
-**A limit on depth.** The directory has at most `2^12 = 4096` slots (`MAX_DEPTH = 12`): 8 pages at `P = 4096` and 32 at `P = 1024`. Twelve bits suffice for tables of millions of entries, and a cap keeps one pathological bucket from doubling the directory without end. What happens at the cap is the topic of the next section.
+**A limit on depth.** The directory has at most `2^12 = 4096` slots (`MAX_DEPTH = 12`), which is `4096 / E` pages: 8 at `P = 4096` and 32 at `P = 1024`. A cap keeps one pathological bucket from doubling the directory without end, but it also caps the **capacity**: with at most 4096 buckets, each about 69% full, the table stays free of overflow chains only up to about `4096 × c × ln 2` entries, roughly 460,000 `INTEGER` keys at `P = 4096` (`c = 162`) and roughly 110,000 at `P = 1024` (`c = 39`). Beyond that, buckets cannot split any more and every bucket grows an overflow chain whose length rises linearly with `N`, which is exactly the failure of static hashing. An uncapped extendible hash table has no such limit; ByoDB trades it for a bounded directory, and an engine meant for larger tables would raise the cap. What happens at the cap is the topic of the next section.
 
 ### 7. Overflow pages
 
@@ -233,9 +233,9 @@ A lookup reads one directory page and the pages of one chain. With no overflow (
 
 ![A B+tree descent reads three pages, a hash lookup two](figures/ch11-lookup-cost.svg)
 
-*Figure 11.7. One point lookup, cold. The hash index trades the B+tree's root-to-leaf path for a directory page and one bucket. The hash cost stays 2 as the table grows; the B+tree's grows by one read each time the table multiplies by the fanout.*
+*Figure 11.7. One point lookup, cold. The hash index trades the B+tree's root-to-leaf path for a directory page and one bucket. The hash cost stays 2 while the table is within the directory's capacity (about 460,000 keys at `P = 4096`); the B+tree's grows by one read each time the table multiplies by the fanout.*
 
-This is a smaller win than it looks, and it is worth saying why. A B+tree's upper levels are tiny and hot (chapter 8): the root is read by every lookup, so the buffer pool keeps it, and a warm lookup reads only the leaf. The directory of a hash index is **also** small, 8 pages at most, and just as hot. With a warm pool both structures read about one page per lookup (the leaf or the bucket), and the hash index's advantage is its CPU cost (one multiplication loop against a binary search per level) and its flat cold-start cost. What the hash index definitely wins is the cold, large, uniformly random case: 100 million keys, a working set several times the pool, every lookup missing. There it costs 2 reads and the B+tree 4 or 5.
+This is a smaller win than it looks, and it is worth saying why. A B+tree's upper levels are tiny and hot (chapter 8): the root is read by every lookup, so the buffer pool keeps it, and a warm lookup reads only the leaf. The directory of a hash index is **also** small, `4096 / E` pages at most (8 at 4 KiB, 32 at 1 KiB), and just as hot. With a warm pool both structures read about one page per lookup (the leaf or the bucket), and the hash index's advantage is its CPU cost (one multiplication loop against a binary search per level) and its flat cold-start cost. What the hash index wins is the cold, large, uniformly random case: with a directory that can keep growing (not ByoDB's capped one), say 100 million keys, a working set several times the pool, every lookup missing. There it costs 2 reads and the B+tree 4 or 5. ByoDB's own index reaches its flat 2 reads only up to the capacity given in Concepts 6.
 
 ### 3. Space and the load factor
 
@@ -247,7 +247,7 @@ buckets  ~  N / (c ln 2)           (a table of 100,000 INTEGER keys at c = 162: 
 
 and a directory of at least `buckets` slots, in practice between one and two times `buckets` rounded up to a power of two. The expected directory size actually grows slightly faster than linearly in `N` (as `N^(1 + 1/c)`), which is invisible for `c` in the hundreds. A B+tree built by inserts is also about 69% full on average (chapter 8), so there is no space argument either way.
 
-The harness checks loose, guaranteed bounds, not the average. For `N` entries of key size `k`:
+The harness checks loose bounds, not the average. The upper bounds are not guaranteed by the algorithm (a split can leave one side nearly empty, and the depth depends on the luckiest and unluckiest hash prefixes); they hold for the harness's key sets under the fixed hash, and with overwhelming probability for random keys. The lower bounds and the last line are invariants. For `N` entries of key size `k`:
 
 ```
 ceil(N (k + 8) / P)  <=  buckets  <=  floor(2N / c) + 1       (no overflow pages)
@@ -255,13 +255,13 @@ ceil(log2(buckets))  <=  global_depth  <=  min(12, ceil(log2(N / c)) + 3)
 buckets = splits + 1     and     buckets <= 2^global_depth
 ```
 
-The lower bound on `buckets` is the physical one: an entry takes at least its key and its 8-byte value. The upper bound is "at most twice the ideal packing", the same kind of bound as chapter 5's space amplification. The last line holds exactly, because every split adds exactly one bucket page and starts from one.
+The lower bound on `buckets` is the physical one: an entry takes at least its key and its 8-byte value. The upper bound is "at most about twice the ideal packing", a statistical bound and not a deterministic one like chapter 5's space amplification. The last line holds exactly, because every split adds exactly one bucket page and starts from one.
 
 ### 4. Insert, split and doubling costs
 
 A cold insert into a bucket that has room reads the directory page and the bucket (2 reads, and the second read doubles as the duplicate check) and writes the bucket (1 write, deferred by the buffer pool until eviction or a flush, as in chapter 6). One insert in about `c ln 2` splits, and a split adds a read or two and writes a new bucket, the old one and a directory page: perhaps 3 or 4 extra page writes. A doubling rewrites the whole directory, `2^g / E` pages. Averaged over inserts, the cost is a bit over 2 reads and a bit over 1 write; the harness bounds them loosely (Project P.5).
 
-A split has one more feature that the B+tree lacks: it never cascades. When a B+tree leaf splits, the parent might split, and so on to the root. A bucket split changes only the directory, which is a flat array. The worst insert in a hash index is the doubling, one rewrite of at most 8 directory pages.
+A split has one more feature that the B+tree lacks: it never cascades. When a B+tree leaf splits, the parent might split, and so on to the root. A bucket split changes only the directory, which is a flat array. The worst insert in a hash index is the doubling, one rewrite of at most `4096 / E` directory pages (8 at 4 KiB).
 
 ### 5. Skew, chains and the cost of equal keys
 
@@ -333,7 +333,7 @@ Details.
    The slot of a key at global depth `g` is `H >> (64 - g)`, and 0 for `g = 0`. The test vectors of Concepts 2 apply.
 2. **Directory.** `2^g` slots, `0 <= g <= 12`; the invariants of Concepts 4 hold.
 3. **Buckets.** Every bucket and overflow page is one page from the allocator of chapter 3, accessed only through the buffer pool. A bucket page holds at least `c = floor((P - 32) / (k + 16))` entries, for `k` the encoded key size.
-4. **Split rule.** An insert that finds the chain of its bucket full splits it, unless all entries of the chain and the new key have the same 64-bit hash, or the bucket's local depth is 12; then it appends an overflow page. No other event splits a bucket, and a split adds exactly one bucket. A directory at global depth `g` doubles only to split a bucket of local depth `g`.
+4. **Split rule.** An insert that finds the chain of its bucket full splits it, unless all entries of the chain and the new key have the same 64-bit hash, or the bucket's local depth is 12; then it appends an overflow page. No other event splits a bucket, and a split adds exactly one bucket. After a split, each of the two chains is rewritten compactly: entries fill the bucket page first, then as few overflow pages as needed, and overflow pages that are no longer needed are freed, so `overflow_pages` after a split depends only on the entries and not on the history. A directory at global depth `g` doubles only to split a bucket of local depth `g`.
 5. **Delete.** Removes the entry. An overflow page that becomes empty is unlinked and freed. Buckets are never merged and the directory never shrinks: `buckets`, `splits` and `global_depth` do not change on delete.
 6. **Persistence.** Hash tables, hash indexes (with their uniqueness) and their entries survive a graceful restart and `kill -9` after `.pool flush`, with `.hash stats` unchanged. A dropped index stays dropped. In a database in which no hash table has ever been created, `.hash` commands that fail with `ERR name` allocate no page: `.page count` stays 1.
 7. **Pages.** The directory pages, buckets and overflow pages of a dropped index or table go back to the allocator and are reused: after repeated cycles of create, fill and drop, `.page count` stops growing (at most its value after the second cycle plus 4 for tables and plus 2 for indexes). Failed builds leak nothing (at most 4 pages after ten failures).
@@ -359,7 +359,7 @@ Measured after `.pool clear` and `.stats reset`, with the registry warm (the har
 |---|---|---|---|
 | `.hash get`, present or absent, 100,000 `INTEGER` keys, `P = 4096`, no overflow pages | at most 2 (and fewer than a B+tree `.btree get` on the same keys) | 0 | |
 | `.hash get`, a chain of `p` pages | at most `1 + p` | 0 | |
-| `.hash insert` of a new key, cold, average over 300 inserts into 30,000 keys | at most 2.5 | written by the `.pool flush` that follows: average at most 2 | |
+| `.hash insert` of a new key, `.pool clear` and `.stats reset` before each of 300 inserts into 30,000 keys, mean | at most 2.5 | written by the `.pool flush` that follows: average at most 2 | |
 | `.hash insert` refused with `ERR constraint` | at most 2 | 0 | |
 | any `.hash` command refused with `ERR syntax`, `name`, `type` or `capacity` | 0 | 0 | |
 | `.lookup` on a unique hash index, average over 300 random keys | at most 3 | 0 | 1 |

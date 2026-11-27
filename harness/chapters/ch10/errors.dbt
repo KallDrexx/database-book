@@ -1,5 +1,5 @@
 # Ch 10: request classification (Project P.4). Commands are classified syntax first, then name, then type,
-# then constraint, then capacity. Nothing here may change a table or an index.
+# then capacity, then constraint. Nothing here may change a table or an index (except the cap table built to test it).
 @flags --page-size 1024
 > .table create t id:INTEGER:pk a:INTEGER s:TEXT
 OK
@@ -155,6 +155,23 @@ OK 2 rows
 @error name
 > .update t 99999:0 1 1 'x'
 @error name
+
+# capacity before constraint, over all indexes: the primary key 1 exists, but the key for cap_s is
+# over a quarter page, so the row is ERR capacity even though cap_pk is checked first in index order
+> .table create cap id:INTEGER:pk s:TEXT
+OK
+> .index create cap_s cap s
+OK
+> .insert cap 1 'a'
+OK <rid>
+> .insert cap 1 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+@error capacity
+> .insert cap 1 'b'
+@error constraint
+@rowsort
+> .scan cap
+| 1|a
+OK 1 rows
 
 # --- after all that, nothing changed -------------------------------------------------------------------
 @rowsort

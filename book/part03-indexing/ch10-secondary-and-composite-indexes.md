@@ -99,7 +99,7 @@ Every statement that changes a table changes its indexes. The rule is *the heap 
 
 *Figure 10.5. An update validates first, rewrites the heap row under its old RID, and moves only the entries whose key changed.*
 
-- **Insert.** Validate the row against the schema (chapter 7). For each index, build its key and check what the index refuses: a `NULL` in a primary key, a key too big for the index, a unique conflict. Only when every check has passed, insert into the heap, take the RID, and insert `(key, RID)` into each index.
+- **Insert.** Validate the row against the schema (chapter 7). Build the key of every index, then check what the indexes refuse: first a key too big for any index (`ERR capacity`), then a `NULL` in a primary key or a unique conflict (`ERR constraint`). Only when every check has passed, insert into the heap, take the RID, and insert `(key, RID)` into each index.
 - **Delete.** Read the row (you need its column values to compute its keys), delete the heap row, and delete its entry from each index. Without the values you could not find the entries.
 - **Update.** Read the old row, build the new row, and for each index compute the old and the new key. Check the unique indexes whose key *changes* (ignoring the row itself: updating a row to its own values must not conflict with itself). Rewrite the heap row (same RID). For each index whose key changed, delete the old entry and insert the new. An index whose key is unchanged is not touched, so updating a column that nothing indexes costs no index I/O.
 
@@ -187,7 +187,7 @@ reads  <= 2 + sum over indexes of (height_j + 1)
 writes ~= 1 (heap page) + i (one leaf each) + splits
 ```
 
-Splits are rare: a leaf splits once every `c/2` or so inserts, so with a flush after each insert the pages written average at most `2 + 1.5 i` (about 1.5 with no index, 2.8 with one, 5 with three). **Each index adds about one page write to every insert**, and costs buffer pool space for its hot path. Updates are cheaper when they do not change indexed columns (no index entry moves), but dearer when they do: an update that changes a column indexed twice rewrites two entries (delete and insert) in each tree. Deletes touch every index.
+Splits are rare: a leaf splits once every `c/2` or so inserts, so with a flush after each insert the bound on pages written, on average, is `2 + 1.5 i` (2, 3.5 and 6.5 for zero, one and three indexes); typical measured values are about 1.5, 2.8 and 5. **Each index adds about one page write to every insert**, and costs buffer pool space for its hot path. Updates are cheaper when they do not change indexed columns (no index entry moves), but dearer when they do: an update that changes a column indexed twice rewrites two entries (delete and insert) in each tree. Deletes touch every index.
 
 This is why you do not index every column. Index what queries filter or join on, or what a constraint needs. Many systems let you measure an index's use and drop the unused ones.
 
@@ -262,7 +262,7 @@ Details.
 2. **Where indexes live.** In the same data file as everything else, in pages from the allocator of chapter 3, through the buffer pool. Index metadata is in the catalog. Nothing about the format is byte-exact.
 3. **Consistency.** At the end of every command, the heap and every index of the table describe the same rows: each live row has one entry in each index, and no other entries exist.
 4. **Atomicity of a refusal.** A command refused with an error changes nothing: no heap row, no entry in any index, no new index, no leaked page. For `.insert` and `.update` the checks are in P.4.
-5. **Key size.** As in chapter 8, an index key (the encoded columns, with or without the RID you add) may not be larger than `floor(P / 4)` bytes.
+5. **Key size.** As in chapter 8, encoded column bytes up to `floor(P / 8)` must be accepted, and an index key (the encoded columns, with or without the RID you add) larger than `floor(P / 4)` bytes must be refused with `ERR capacity`. In between is your choice and is not tested.
 6. **Pages.** Pages of dropped indexes and dropped tables go back to the allocator and are reused before the file grows: after repeated cycles of create, fill and drop, `.page count` stops growing (it is at most its value after the second cycle plus 4 for tables and plus 2 for indexes). Failed builds leak nothing (at most 4 pages in total after ten failures).
 7. **Pool.** All commands work with `--pool-size 8` and trees of height up to 4, and leave no frame pinned.
 
@@ -273,8 +273,8 @@ Check in this order; the first that applies decides. An error response has no ro
 1. **`ERR syntax`.** A wrong number of arguments; a bad identifier; a column list that is empty, has an empty element or repeats a column; a fourth word of `.index create` that is not `unique`; an argument that is not a literal or an unterminated string; a RID that is not `<page>:<slot>`; `.index` with a missing or unknown subcommand; a column suffix other than `:pk`. Decided before any name is looked up.
 2. **`ERR name`.** The table, the index or a column does not exist; an index of that name already exists (`.index create`, or `<table>_pk` for `.table create`); the index belongs to another table (`.lookup`); the RID is not a live row of the table (`.delete`, `.update`).
 3. **`ERR type`.** `.lookup`: more values than index columns, or a value of the wrong type. `.insert` and `.update`: arity or value types, as in chapter 7. `.table create`: an unknown column type.
-4. **`ERR constraint`.** A unique index or primary key would be violated, or a primary key column is `NULL` (`.insert`, `.update`); existing rows already violate a unique index (`.index create`); an attempt to drop an index that belongs to a primary key (`.index drop <table>_pk`).
-5. **`ERR capacity`.** An index key would exceed `floor(P / 4)` bytes (`.insert`, `.update`, `.index create`).
+4. **`ERR capacity`.** An index key would exceed `floor(P / 4)` bytes (`.insert`, `.update`, `.index create`). The key of *every* index is checked before any constraint is, so a row that is oversized for one index and violates another's unique constraint is `ERR capacity`.
+5. **`ERR constraint`.** A unique index or primary key would be violated, or a primary key column is `NULL` (`.insert`, `.update`); existing rows already violate a unique index (`.index create`); an attempt to drop an index that belongs to a primary key (`.index drop <table>_pk`).
 
 The checks of `.insert` and `.update` are all made before the first write. `.lookup` of a name or type error reads nothing.
 
@@ -285,11 +285,11 @@ Measured after `.pool clear` and `.stats reset`, with the catalog warm (the harn
 | Command | `disk_reads` | `disk_writes` | `heap_reads` |
 |---|---|---|---|
 | `.lookup`, cold, not covering, `m` matches | at most `height + 1 + ceil(m / floor(c/2)) + m` | 0 | `m` |
-| `.lookup` on a unique or primary key index, average over 300 random keys | at most `height + 2` | 0 | 1 |
+| `.lookup` on a unique or primary key index, `.pool clear` and `.stats reset` before each of 300 random keys, mean | at most `height + 2` | 0 | 1 |
 | `.lookup`, cold, covering, `m` matches | at most `height + 1 + ceil(m / floor(c/2))` | 0 | 0 |
 | `.lookup` of an absent key | at most `height + 1` | 0 | 0 |
 | `.lookup` in a table of 100,000 rows (page size 4096) | at most `height + 3`, under 1% of the file's pages | 0 | |
-| `.insert` into a table with `i` indexes, cold, averaged over 200 | at most `2 + sum(height_j + 1)` | | |
+| `.insert` into a table with `i` indexes, `.pool clear` and `.stats reset` before each of 200 inserts, mean | at most `2 + sum(height_j + 1)` | | |
 | the same, then `.pool flush`: pages written, averaged | | at most `2 + 1.5 i` | |
 | `.insert` refused with `ERR constraint` | at most `2 + sum(height_j + 1) + 4` | 0 | |
 | `.lookup`, `.index create/drop/stats`, `.delete`, `.update` refused with `ERR syntax`, `ERR name` (unknown table, index or column, or a RID past the end of the file) or `ERR type` | 0 | 0 | 0 |
@@ -424,7 +424,7 @@ Use `--through 10` to include chapters 1 to 9. The tests are in `harness/chapter
 
 ### Debugging tips
 
-- **A lookup returns the right rows in the wrong order.** Ties must sort by RID, and the RID bytes in the key must be big endian; a little-endian RID sorts the slot first. Compare `.encode_key` output for two keys that differ only in the last column.
+- **A lookup returns the right rows in the wrong order.** Ties must sort by RID, and the RID bytes in the key must be big endian; a little-endian RID sorts by the low byte of the page number first (page 256 before page 1). Check with two rows of equal key whose RIDs are on pages 1 and 256.
 - **`.lookup t idx 'oslo'` also returns `'oslo2'`.** You are matching a prefix of the *characters* and not of the encoded columns. Build the prefix with the same `.encode_key` code (terminator included) and compare bytes.
 - **A prefix lookup misses rows.** Your upper bound is too small. Scan from `P` to `P` followed by `0xFF` bytes, and filter with `startswith(P)`.
 - **A unique violation leaves a row in `.scan`.** You inserted into the heap before you checked the indexes. Validate everything first.
@@ -443,7 +443,7 @@ These are optional and untested.
 
 - **Index-only scans with projections.** Let `.lookup` take a column list and use an index that holds just those columns. Chapter 18 builds on exactly this.
 - **Include columns.** Add payload columns to an index entry that are not part of the key (PostgreSQL's `INCLUDE`), so a covering index need not be sorted by them.
-- **Prefix compression.** Consecutive keys share a long prefix; store each leaf entry as a shared-prefix length plus the new bytes (SQLite and InnoDB do variants of this). Measure the fanout gain on a `TEXT` index.
+- **Prefix compression.** Consecutive keys share a long prefix; store each leaf entry as a shared-prefix length plus the new bytes (WiredTiger, MyISAM packed keys and RocksDB blocks do variants of this). Measure the fanout gain on a `TEXT` index.
 - **Partial and expression indexes.** Index only the rows where a predicate holds, or the value of an expression; both need chapter 14's binder to evaluate.
 - **Sorted builds.** Replace one-at-a-time insertion in `.index create` by sort then bulk load, using chapter 16's external sort for tables bigger than memory. Plot build time against `N`.
 - **HOT-style updates.** Skip the index update when the new row has the same key *and* stays on the same page. Count the writes saved on an update-heavy workload.

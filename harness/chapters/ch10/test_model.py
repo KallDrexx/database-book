@@ -56,7 +56,7 @@ def test_random_dml_matches_the_model(ctx):
 
 
 def test_random_dml_with_a_tiny_pool_and_restarts(ctx):
-    _random_workload(ctx, ["--page-size", "1024", "--pool-size", "8"], 900, restart_every=300)
+    _random_workload(ctx, ["--page-size", "1024", "--pool-size", "8"], 1200, restart_every=300)
 
 
 def test_an_index_built_over_existing_rows_equals_an_incremental_one(ctx):

@@ -72,5 +72,5 @@
   <text class="s" x="324" y="286" text-anchor="start">read 3: first leaf</text>
   <text class="s" x="436" y="304" text-anchor="start">read 4: sees 74 &gt; 70, stops</text>
   <text class="s" x="24" y="326" text-anchor="start">Thick outlines are the pages this scan reads. The next-leaf pointers (horizontal arrows) carry the scan across</text>
-  <text class="s" x="24" y="344" text-anchor="start">leaves; the internal nodes are used once, to find the first leaf. A, B and E are never read.</text>
+  <text class="s" x="24" y="344" text-anchor="start">leaves; the internal nodes are used once, to find the first leaf. The leaves [5 12 17], [22 30 36] and [82 88] are never read.</text>
 </svg>

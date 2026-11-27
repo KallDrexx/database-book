@@ -20,7 +20,7 @@
   <rect x="40" y="100" width="170" height="56" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
   <text class="n" x="125" y="124" text-anchor="middle">directory slot</text>
   <text class="ms" x="125" y="144" text-anchor="middle">top bits 0110...</text>
-  <rect x="300" y="70" width="130" height="116" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="2.5"/>
+  <rect x="288" y="70" width="154" height="116" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="2.5"/>
   <text class="n" x="365" y="92" text-anchor="middle">bucket (page 21)</text>
   <text class="ms" x="365" y="108" text-anchor="middle">local depth 12</text>
   <rect x="312" y="118" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
@@ -47,8 +47,8 @@
   <text class="ms" x="778" y="150" text-anchor="start">(free)</text>
   <rect x="772" y="158" width="106" height="16" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
   <text class="ms" x="778" y="170" text-anchor="start">(free)</text>
-  <path class="ar" d="M210,128 L298,128"/>
-  <path class="ar" d="M430,150 L528,150"/>
+  <path class="ar" d="M210,128 L286,128"/>
+  <path class="ar" d="M442,150 L528,150"/>
   <path class="ar" d="M660,150 L758,150"/>
   <text class="s" x="480" y="142" text-anchor="middle">next</text>
   <text class="s" x="710" y="142" text-anchor="middle">next</text>

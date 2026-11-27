@@ -298,7 +298,7 @@ A bigger page raises the fanout and lowers the height, but each read moves more 
 
 - **PostgreSQL** (`nbtree`) is a Lehman-Yao B+tree: every page has a **right-link** and a **high key**, so a reader can follow a split that is in progress without locking the whole path. It truncates suffixes in internal pages and de-duplicates equal keys.
 - **InnoDB** stores the whole table in a B+tree on the primary key (a **clustered index**) with 16 KiB pages, and secondary indexes hold the primary key as their value. Chapter 10 discusses why this book keeps tables in heaps instead.
-- **SQLite** uses a B+tree for indexes (keys only in leaves, no values) and a B-tree-style table tree keyed by `rowid`, with overflow pages for big cells.
+- **SQLite** stores each table in a B+tree keyed by `rowid` (rows only in leaves, with overflow pages for big cells) and each index in a plain B-tree whose interior pages also hold keys.
 - **LMDB** and other copy-on-write trees never modify a page in place; they write a new path from leaf to root, which makes snapshots free at the price of write amplification.
 
 ### 8. What the harness measures
@@ -362,11 +362,11 @@ The pool counters of chapter 6 are the measure. *Warm* means that the registry h
 |---|---|---|
 | `.btree get`, cold pool, any key (present or not) | at most `height` | 0 |
 | `.btree get` of a key whose path is resident | 0 | 0 |
-| `.btree insert`, cold pool, averaged over 300 random inserts | at most `height + 1` on average | no bound |
+| `.btree insert`, `.pool clear` and `.stats reset` before each of 300 random inserts, mean of `disk_reads` | at most `height + 1` on average | no bound |
 | a command that fails with `ERR syntax`, `name`, `type` or `capacity` | 0 | 0 |
 | 1,000 random `.btree get`s on a cold default pool, tree with more leaves than frames | at most `1000 + 3 × (nodes - leaves)` in total | 0 |
 
-Tree pages follow the write-back rule of chapter 6: a dirtied page is written when it is evicted or flushed, not when it is changed. So 50 inserts into a tree that fits in the pool write at most 4 pages before the next `.pool flush` (room for whatever your page allocator writes), and that flush writes at most `height + 6` pages (the pages the inserts changed or allocated, and the registry).
+Tree pages follow the write-back rule of chapter 6: a dirtied page is written when it is evicted or flushed, not when it is changed. So, in the harness scenario (page size 4096, a pool large enough for the whole tree, a tree of 5,000 keys that has just been flushed, then 50 *consecutive ascending* keys larger than every existing key, so they land in the rightmost leaf and cause at most one split), 50 inserts write at most 4 pages before the next `.pool flush` (room for whatever your page allocator writes), and that flush writes at most `height + 6` pages (the pages the inserts changed or allocated, and the registry).
 
 Size, for INTEGER keys:
 
@@ -474,7 +474,7 @@ Use `--through 8` to include chapters 1 to 7. The tests are in `harness/chapters
 | `test_costs.test_a_lookup_on_a_warm_pool_reads_nothing` | P.6, row 2. |
 | `test_costs.test_the_pool_keeps_the_upper_levels_hot` | P.6, row 5. |
 | `test_costs.test_insert_costs_height_plus_a_little` | P.6, row 3. |
-| `test_costs.test_an_insert_into_a_resident_leaf_writes_nothing_until_flush` | P.6, the write-back rule: 50 inserts into a resident tree write at most 4 pages, and the flush at most `height + 6`. |
+| `test_costs.test_an_insert_into_a_resident_leaf_writes_nothing_until_flush` | P.6, the write-back rule: 50 consecutive ascending inserts into a resident 5,000-key tree write at most 4 pages, and the flush at most `height + 6`. |
 | `test_costs.test_sequential_inserts_stay_compact_enough` | The space bound for ascending inserts. |
 | `test_persistence.test_trees_survive_graceful_restarts_while_they_grow` | Four rounds of inserts and restarts on an INTEGER and a TEXT tree, with a 16-frame pool. |
 | `test_persistence.test_flushed_work_survives_a_crash` | P.3.1: `.pool flush`, `kill -9`, restart. |
@@ -483,7 +483,7 @@ Use `--through 8` to include chapters 1 to 7. The tests are in `harness/chapters
 
 ### Debugging tips
 
-- **Run `.btree check` after every insert** in your own tests until splits work, on a tree small enough to print. Use page size 1024 and a few hundred keys: that is already a three-level tree.
+- **Run `.btree check` after every insert** in your own tests until splits work, on a tree small enough to print. Use page size 1024 and a few thousand keys (about 2,000 or more): that is already a three-level tree. A few hundred keys give a two-level tree whose root has just split.
 - **Keys vanish after a restart but not before.** The registry kept the old root: the root changed (section 7) and its stored page ID did not. Check the first restart after the first root split.
 - **Some key is "not found" but `check` passes.** Your child choice is off by one at a separator: a key *equal* to a separator must go to the child on its right.
 - **`check` fails with "leaves at different depths".** A root split put the new root's children at different levels; or an internal split did not carry the children across.
@@ -500,6 +500,6 @@ These are optional and untested.
 - **Asymmetric splits.** When an insert lands at the right edge of the rightmost leaf, split 90/10 instead of 50/50, and measure the leaf count after ascending inserts. This is the heuristic PostgreSQL uses.
 - **Suffix truncation.** Store the shortest separator that tells two leaves apart in internal nodes, and measure the fanout gained on long TEXT keys.
 - **Offset tables.** Give each node an offset table so a lookup can binary-search without parsing the whole page, and compare it with the parse-and-cache approach in your language.
-- **Prefix compression** inside a node, as SQLite and InnoDB do for long common prefixes.
+- **Prefix compression** inside a node for long common prefixes, as WiredTiger (MongoDB) does for keys, MyISAM does with packed keys, and RocksDB and LevelDB do with restart points in their blocks.
 - **A B-tree** that stores values in internal nodes too; compare the height and the space.
 - **Reading.** Bayer and McCreight, "Organization and Maintenance of Large Ordered Indices" (1970); Comer, "The Ubiquitous B-Tree" (1979); Lehman and Yao, "Efficient Locking for Concurrent Operations on B-Trees" (1981); Graefe, "Modern B-Tree Techniques" (2011), the most complete survey; the PostgreSQL source file `src/backend/access/nbtree/README`.

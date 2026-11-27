@@ -36,7 +36,7 @@
   <rect x="560" y="254" width="200" height="48" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
   <text class="s" x="660" y="283" text-anchor="middle">(overflow, if any)</text>
   <path class="ar" d="M660,232 L660,252"/>
-  <text class="s" x="660" y="330" text-anchor="middle">cost = 2 + chain, whatever N is</text>
+  <text class="s" x="660" y="330" text-anchor="middle">cost = 1 + chain pages (2 with no overflow)</text>
   <line x1="450" y1="56" x2="450" y2="340" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
   <text class="s" x="24" y="376" text-anchor="start">The directory is a flat array, so there is no search inside it; the bucket is the only page that must hold the key.</text>
 </svg>

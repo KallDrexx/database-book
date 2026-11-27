@@ -24,8 +24,8 @@
   <rect x="40" y="64" width="150" height="64" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="2.5"/>
   <text class="n" x="115" y="102" text-anchor="middle">1  Validate</text>
   <rect x="210" y="64" width="650" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
-  <text class="" x="224" y="90" text-anchor="start">Read the old row. Build old and new keys for every index. Check types, NULL in a</text>
-  <text class="" x="224" y="108" text-anchor="start">primary key, key size, unique conflicts (ignoring the row itself).</text>
+  <text class="" x="224" y="90" text-anchor="start">Read the old row. Build old and new keys for every index. Check types, key sizes,</text>
+  <text class="" x="224" y="108" text-anchor="start">then NULL in a primary key and unique conflicts (ignoring the row itself).</text>
   <rect x="40" y="144" width="150" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="2.5"/>
   <text class="n" x="115" y="182" text-anchor="middle">2  Heap</text>
   <rect x="210" y="144" width="650" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
@@ -39,8 +39,9 @@
   <path class="ar" d="M115,128 L115,144"/>
   <path class="ar" d="M115,208 L115,224"/>
   <rect x="210" y="304" width="310" height="56" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5"/>
-  <text class="ms" x="365" y="328" text-anchor="middle">by_name: delete 'bob',7:3  insert 'eve',7:3</text>
-  <text class="s" x="365" y="348" text-anchor="middle">(2 descents)</text>
+  <text class="ms" x="365" y="320" text-anchor="middle">by_name: delete 'bob',7:3</text>
+  <text class="ms" x="365" y="336" text-anchor="middle">insert 'eve',7:3</text>
+  <text class="s" x="365" y="352" text-anchor="middle">(2 descents)</text>
   <rect x="550" y="304" width="310" height="56" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1.5" stroke-dasharray="4 3"/>
   <text class="ms" x="705" y="328" text-anchor="middle">people_pk: unchanged</text>
   <text class="s" x="705" y="348" text-anchor="middle">(key equal, no I/O)</text>

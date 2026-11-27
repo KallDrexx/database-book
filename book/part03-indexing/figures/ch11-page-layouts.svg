@@ -41,7 +41,7 @@
   <rect x="24" y="158" width="892" height="72" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
   <rect x="32" y="168" width="160" height="52" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
   <text class="n" x="112" y="188" text-anchor="middle">header, 8 bytes</text>
-  <text class="ms" x="112" y="208" text-anchor="middle">count | local depth | next</text>
+  <text class="ms" x="112" y="208" text-anchor="middle">count, depth, next</text>
   <rect x="202" y="168" width="150" height="52" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
   <text class="ms" x="277" y="188" text-anchor="middle">len | key | value</text>
   <text class="ms" x="277" y="208" text-anchor="middle">2 + k + 8 bytes</text>

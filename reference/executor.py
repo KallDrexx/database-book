@@ -1158,11 +1158,21 @@ class Executor:
 
 
     # ---- data changes -------------------------------------------------------------------
-    def validate(self, t, changes):
+    def validate(self, t, changes, caps_first=False):
         """changes: [(new_vals, old_vals or None, own_rid or None)]. The rows that will exist after the statement
-        must satisfy every index: capacity, NULL in a primary key, and uniqueness over the final state."""
+        must satisfy every index: capacity, NULL in a primary key, and uniqueness over the final state.
+        caps_first: the order of the chapter 10 meta-commands (every capacity check before any constraint check);
+        otherwise the chapter 15 order (per index: NULL in a primary key, capacity, uniqueness)."""
         ims = self.ims
         replaced = {rid for _n, _o, rid in changes if rid is not None}
+        for ix in (ims.of_table(t) if caps_first else ()):
+            for new, old, _rid in changes:
+                k, _cols = ims.key_of(t, ix, new)
+                if old is not None and ims.key_of(t, ix, old)[0] == k:
+                    continue
+                if len(k) + (0 if ix.hash else ixmod.RID_BYTES) > self.pool.page_size // 4:
+                    raise ExecError("capacity", "key of index %s is too large for %d-byte pages"
+                                    % (ix.name, self.pool.page_size))
         for ix in ims.of_table(t):
             seen = set()
             for new, old, _rid in changes:
@@ -1231,7 +1241,8 @@ class Executor:
             new = list(old)
             for pos, f in sets:
                 new[pos] = f(old)                                          # every expression sees the old row
-            changes.append((self.store(t, new), old, rid))
+            changes.append((new, old, rid))
+        changes = [(self.store(t, new), old, rid) for new, old, rid in changes]   # ERR type of every match first
         if self.mv is not None:
             self.mv.check_rows(t, [rid for _n, _o, rid in changes])
             self.validate(t, changes)

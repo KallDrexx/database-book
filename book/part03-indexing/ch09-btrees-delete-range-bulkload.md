@@ -30,7 +30,7 @@ By the end of this chapter you will be able to:
 
 Deleting a key starts like a lookup: descend to the leaf, **remembering the path**. If the key is not there, nothing happens. If it is, remove the entry from the leaf and rewrite the leaf. Often that is all.
 
-The only separators in the internal nodes are *signposts*, not copies that must stay in step with the data. Chapter 8 invariant 2 says child `i` holds keys with `s[i-1] <= k < s[i]`; removing a key from a leaf can never break that, even if the removed key *is* a separator. A separator that no longer matches any leaf entry is harmless: it still divides the key space correctly. So a delete does **not** go back to fix separators.
+Separators in internal nodes are only *signposts*, not copies that must stay in step with the data. Chapter 8 invariant 2 says child `i` holds keys with `s[i-1] <= k < s[i]`; removing a key from a leaf can never break that, even if the removed key *is* a separator. A separator that no longer matches any leaf entry is harmless: it still divides the key space correctly. So a delete does **not** go back to fix separators.
 
 The trouble is not correctness but **space**. Chapter 8 invariant 6 says every non-root node is reasonably full, and inserts keep it true by construction. Deletes erode it: a leaf can lose entries until it is nearly empty, and a tree that is full of nearly empty leaves is tall, slow, and a waste of disk. So after each delete we test the leaf, and if it has become too empty (we say it **underflows**) we repair it.
 
@@ -46,7 +46,7 @@ The root is exempt: it has no minimum, which is how an empty tree is legal.
 
 A node that underflows has a **sibling**: another child of the same parent, next to it. The parent of a non-root node always has at least two children, so a sibling always exists. Take the right neighbour when there is one, otherwise the left. Call the left node of the pair `a`, the right one `b`, and the separator between them in the parent `s`.
 
-There are exactly two repairs, chosen by one question: **do the contents of both nodes fit in one page?**
+There are exactly two repairs, chosen by one question: **do the contents of both nodes fit in one page?** (Count the entries of `a` and of `b`, plus the pulled-down separator `s` and its length for internal nodes, plus one node header, not two.)
 
 - **Merge** if they fit. Move everything into `a`, free `b`'s page, and remove `s` and the pointer to `b` from the parent. For leaves, `a.next` takes over `b.next`, so the leaf chain skips the freed page. For internal nodes, the separator `s` is *pulled down*: it becomes a separator between `a`'s last child and `b`'s first child, and the merged node holds `a`'s keys, then `s`, then `b`'s keys.
 - **Borrow** (redistribute) if they do not fit. Pool the entries of both nodes, cut the pool in two so the halves have nearly equal bytes (the same cut as a split in chapter 8), and put the halves back in `a` and `b`. The parent's separator changes to match the new cut: for leaves, the first key of the new `b`; for internal nodes, the pooled key at the cut, which moves *up* and out of both children, as in an internal split.
@@ -78,22 +78,26 @@ delete(key):
     remove key from leaf
     node = leaf
     loop:
+        if node.bytes > page:              # a longer separator made it grow
+            split node as in chapter 8, using the rest of path
+            (a root split creates a new root); return DELETED
         if path is empty:                  # node is the root
             if node is internal and has no keys:
                 root = node.child[0]; free(node.page); record new root
             else: write(node)
             return DELETED
-        if node.bytes >= page/3 and node.bytes <= page:
+        if node.bytes >= page/3:           # healthy: not under the line
             write(node); return DELETED
         parent, i = pop(path)
         a, b, s = the pair (node and a sibling) and their separator
-        if bytes(a) + bytes(b) fits in a page: merge b into a; free(b.page)
+        if entries(a) + entries(b) (+ s, for internal nodes) + one header
+                fits in a page: merge b into a; free(b.page)
                                                remove s and b's pointer from parent
         else: redistribute a and b evenly; set s in parent to the new cut
         node = parent                      # the parent changed: test it too
 ```
 
-Notice that `node.bytes <= page` is also tested. The next section says why.
+Notice the first test, `node.bytes > page`: a node can be overfull after a repair, and the next section says why.
 
 ### 4. Variable-length keys make borrowing awkward
 
@@ -101,7 +105,7 @@ With fixed-size keys every operation above is arithmetic on counts. With TEXT ke
 
 **Cuts are by bytes.** A leaf of ten 100-byte keys and a leaf of two 5-byte keys are not "balanced" by count. Pool the entries and cut where the byte totals are closest, as in chapter 8. The "fits in one page" test is also in bytes.
 
-**A new separator can be longer than the old one.** When leaves are redistributed, the new separator is the first key of the new right leaf. It may be longer than the separator it replaces, so the parent can *grow*, and may no longer fit in its page. This is the one case where a delete can **split** a node. Handle it with the code you already have: after changing a separator, if the parent is overfull, split it exactly as chapter 8 does (an internal split, with its path of ancestors), and stop. The same can happen one level up, and the loop above handles it by testing the size against the page as well as against the lower bound. Key size limits from chapter 8 (no key over a quarter page) keep this safe: a split always has enough entries to make two valid halves.
+**A new separator can be longer than the old one.** When leaves are redistributed, the new separator is the first key of the new right leaf. It may be longer than the separator it replaces, so the parent can *grow*, and may no longer fit in its page. This is the one case where a delete can **split** a node. Handle it with the code you already have: after changing a separator, if the parent is overfull, split it exactly as chapter 8 does (an internal split, with its path of ancestors), and stop. The same can happen one level up, and the loop above handles it by testing every node it reaches against the page size (the split branch, which also covers a root that grew) before it tests the lower bound. Key size limits from chapter 8 (no key over a quarter page) keep this safe: a split always has enough entries to make two valid halves.
 
 Production systems avoid the problem with **suffix truncation** (separators only as long as needed to tell two leaves apart), which makes a separator at most as long as the keys it separates.
 
@@ -111,7 +115,7 @@ Everything above is **eager** rebalancing. The cheaper alternative is **lazy del
 
 Real systems sit at different points on that spectrum, and the reasons are instructive.
 
-- **PostgreSQL** deletes lazily: a delete only marks the index entry dead (chapter 26 will show why, since other transactions may still see the row), and a later vacuum removes dead entries and frees pages that have become empty. It does not merge half-empty pages; the usual repair is `REINDEX`.
+- **PostgreSQL** deletes lazily: a `DELETE` leaves the index entry in place and only marks the heap row (chapter 26 will show why, since other transactions may still see the row); later index scans and vacuum mark and remove dead entries, and pages are recycled only when completely empty. It does not merge half-empty pages; the usual repair is `REINDEX`.
 - **InnoDB** merges: when a page falls below a configurable threshold (`MERGE_THRESHOLD`, 50% by default) it tries to merge with a neighbour.
 - **SQLite** frees emptied pages and balances neighbouring pages on delete, redistributing across up to three siblings.
 
@@ -135,7 +139,7 @@ The algorithm uses both halves of the structure: the internal nodes to find the 
 
 ![A range scan reads a path to the first leaf and then walks the leaf chain](figures/ch09-range-scan.svg)
 
-*Figure 9.4. The scan for 45 to 70 reads the root, an internal node and the leaf holding 45, which is a descent of three reads; the next-leaf pointer then leads to the leaf with 60 to 70, a fourth read, where it stops at 74. The other leaves are never read.*
+*Figure 9.4. The scan for 45 to 70 reads the root, an internal node and the leaf where 45 would be (`[41 49 55]`), which is a descent of three reads; the next-leaf pointer then leads to the leaf with 60 to 70, a fourth read, where it stops at 74. The other leaves are never read.*
 
 ```
 range(lo, hi):
@@ -188,7 +192,7 @@ bulkload(keys in sorted order):
     root = level[0]
 ```
 
-**The last node of a level.** Cutting a sequence into runs of a fixed size leaves a short run at the end, possibly with one entry, or in an internal level with *one child* (illegal). Do not leave it. When the run before it plus the short run still fit in two nodes, **divide them evenly**: the last two nodes of every level share the remainder. Then every node on a level except the last two holds the fill factor, and the last two hold at least half of it. This keeps every non-root node above the one-third line of section 1, and in particular guarantees that no internal node has a single child.
+**The last node of a level.** Cutting a sequence into runs of a fixed size leaves a short run at the end, possibly with one entry, or in an internal level with *one child* (illegal). Do not leave it. **Always divide the last two runs of a level evenly** between two nodes: the last two nodes of every level share the remainder. Then every node on a level except the last two holds the fill factor, and the last two hold at least half of it. This keeps every non-root node above the one-third line of section 1, and in particular guarantees that no internal node has a single child.
 
 **The fill factor** is a bet about the future. A tree loaded at 100% is as small as it can be, and the first insert into any leaf splits it. At 70% the tree is bigger and the leaves absorb inserts without splitting, which resembles a tree that grew from random inserts. At 90% there is slack for some growth, and scans cost fewer pages. This book fixes 0.9; real systems make it a parameter (`fillfactor` in PostgreSQL).
 
@@ -278,7 +282,7 @@ A bulk-loaded tree is a bet on how many inserts come next. At 90%, a leaf of 200
 ### 6. What real systems do
 
 - **PostgreSQL** builds an index with a sort followed by a bottom-up load (`CREATE INDEX` and `REINDEX`), at `fillfactor` 90 by default for B-trees; splitting the rightmost page 90/10 on ascending inserts approximates the same fill for trees that grow in order.
-- **InnoDB** sorts and builds indexes bottom-up since 5.6 (sorted index build), leaving `innodb_fill_factor` free space; its pages also **merge** when they fall below `MERGE_THRESHOLD`, which can be set per table.
+- **InnoDB** builds indexes bottom-up from sorted input since MySQL 5.7 (sorted index build), filling pages to `innodb_fill_factor` percent; its pages also **merge** when they fall below `MERGE_THRESHOLD`, which can be set per table.
 - **LSM engines** (RocksDB) avoid in-place deletes altogether: a delete writes a *tombstone* and compaction removes both later. That trades space and read cost for write speed, the same bargain as lazy deletion.
 
 ### 7. What the harness measures
@@ -345,7 +349,7 @@ Measured as in chapter 8 (P.6): after `.pool clear` and `.stats reset`, with the
 | `.btree range * *`, cold | at most `height - 1 + leaves` | 0 |
 | `.btree range`, path resident | 0 | 0 |
 | an empty range (`lo > hi`, or past the last key), cold | at most `height` | 0 |
-| `.btree delete` of a present key, cold, averaged over 300 random deletes | at most `height + 2` on average | no bound |
+| `.btree delete` of a present key, `.pool clear` and `.stats reset` before each of 300 random deletes, mean | at most `height + 2` on average | no bound |
 | `.btree delete` of an absent key, cold | at most `height` | 0 |
 | `.btree bulkload` of `N` keys, then `.pool flush` | at most `nodes + 8` | at most `4 × nodes + 8` |
 | bulk loading 20,000 keys, `--pool-size 16` | | at most a quarter of the writes of 20,000 random-order inserts into an empty tree |

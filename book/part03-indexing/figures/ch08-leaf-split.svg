@@ -44,7 +44,7 @@
   <text class="m" x="440.0" y="151.0" text-anchor="middle">31</text>
   <line x1="460" y1="130" x2="460" y2="162" stroke="#7B5EA7" stroke-width="1"/>
   <text class="m" x="480.0" y="151.0" text-anchor="middle">33</text>
-  <path d="M380,122 L380,170" stroke="#52606D" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+  <path d="M420,122 L420,170" stroke="#52606D" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
   <text class="s" x="300" y="190" text-anchor="start">left keeps 20 25 28</text>
   <text class="s" x="300" y="208" text-anchor="start">right gets 31 33</text>
   <text class="s" x="300" y="226" text-anchor="start">separator = first key of the right: 31</text>

@@ -142,8 +142,8 @@ then `ERR type`, then `ERR constraint` (bulkload into a tree that is not empty).
 `leaves=`, `entries=` then `OK` (`.index stats`), and `| <rid>|<col1>|...` per matching row (all table columns, table order) then
 `OK <n> rows` (`.lookup`, index order: columns, then RID). `.insert` answers `OK <rid>` as before. A `:pk` column suffix creates a unique
 index named `<table>_pk`. Requests are classified `ERR syntax`, then `ERR name` (table, index, column, a duplicate index name, an index of
-another table, a RID that is not a live row of the table), then `ERR type`, then `ERR constraint` (unique or primary key violated, `NULL` in a
-primary key, a unique build over duplicates, dropping a primary key's index), then `ERR capacity` (an index key over a quarter page). A refused
+another table, a RID that is not a live row of the table), then `ERR type`, then `ERR capacity` (an index key over a quarter page, checked for every index before any constraint), then `ERR constraint` (unique or primary key violated, `NULL` in a
+primary key, a unique build over duplicates, dropping a primary key's index). A refused
 command changes nothing. Chapter 10 gives the exact rules.
 
 `.hash` (chapter 11) is classified like `.btree`: `ERR syntax`, `ERR name`, `ERR type`, `ERR capacity`, `ERR constraint`. `insert` answers `OK`, `get`

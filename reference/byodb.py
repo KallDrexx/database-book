@@ -909,7 +909,7 @@ class Server:
             raise bad
         vals = self.catalog.check_row(t, lits)
         if self.mvcc is not None:
-            executor.Executor(self).validate(t, [(vals, None, None)])
+            executor.Executor(self).validate(t, [(vals, None, None)], caps_first=True)
             return [], "OK %d:%d" % self.mvcc.insert_row(t, vals)
         self.indexes.check_insert(t, vals)
         rid = t.heap.insert(codec.enc_row(t.types, vals))
@@ -1013,7 +1013,7 @@ class Server:
         new = self.catalog.check_row(t, lits)
         if self.mvcc is not None:
             self.mvcc.check_rows(t, [rid])
-            executor.Executor(self).validate(t, [(new, old, rid)])
+            executor.Executor(self).validate(t, [(new, old, rid)], caps_first=True)
             self.mvcc.update_row(t, rid, new)
             return [], "OK"
         self.indexes.check_update(t, old, new, rid)

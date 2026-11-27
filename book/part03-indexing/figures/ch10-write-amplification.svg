@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 404" role="img" aria-labelledby="t d">
   <title id="t">One insert, many writes</title>
   <desc id="d">A single insert statement fans out: one row is written to a heap page, and then one entry is inserted into each of three indexes (the primary key, an index on name, and a composite index on city and age). Each index costs a descent of its own height in reads and usually one leaf page write. The table with no index writes one heap page; with three indexes about four pages plus the occasional split.</desc>
   <style>
@@ -19,7 +19,7 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#5B9A3C"/>
     </marker>
   </defs>
-  <rect width="900" height="380" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <rect width="900" height="404" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
   <text class="t" x="24" y="32" text-anchor="start">INSERT INTO people VALUES (...) with three indexes</text>
   <rect x="24" y="150" width="190" height="56" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="2.5"/>
   <text class="n" x="119" y="174" text-anchor="middle">.insert</text>
@@ -44,5 +44,5 @@
   <text class="s" x="630" y="160" text-anchor="start">unique check on the same path</text>
   <text class="s" x="630" y="240" text-anchor="start">NULL or not, every row has an entry</text>
   <text class="s" x="630" y="320" text-anchor="start">key = columns + RID</text>
-  <text class="s" x="40" y="360" text-anchor="start">Cold cost: about 2 + sum(height_i + 1) reads and 1 + (indexes) page writes, plus splits. Reads are cheap when upper levels are hot.</text>
+  <text class="s" x="40" y="376" text-anchor="start">Cold cost: about 2 + sum(height_i + 1) reads and 1 + (indexes) page writes, plus splits. Reads are cheap when upper levels are hot.</text>
 </svg>
