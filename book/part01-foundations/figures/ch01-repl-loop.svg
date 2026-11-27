@@ -52,5 +52,9 @@
   <rect x="24" y="416" width="176" height="64" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
   <text class="n" x="40" y="441">write the frame</text><text class="s" x="40" y="461">rows, one status, flush</text>
   <path class="ar" d="M112 416 V112 H112" stroke-dasharray="6 4"/>
+  <path class="ar" d="M860 264 H880 V504 H112 V480"/>
+  <path d="M860 352 H880" stroke="#52606D" stroke-width="1.5" fill="none"/>
+  <text class="s" x="656" y="304">(also: line is not valid UTF-8)</text>
+  <text class="s" x="640" y="496">an ERR is a frame too: written, flushed</text>
   <text class="s" x="560" y="445">.exit: after its OK, leave the loop</text>
 </svg>

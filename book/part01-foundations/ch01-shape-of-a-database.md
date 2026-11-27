@@ -35,11 +35,11 @@ Suppose you must keep a list of customers. The simplest program keeps them in an
 
 A DBMS is the software that provides these properties once, for everyone, behind a small, general interface. Relational databases put a declarative language, SQL, on that interface. You say *what* you want ("customers in Oslo who ordered last month") and the system decides *how* to get it.
 
-The properties above are usually grouped as **ACID**: atomicity (a change happens entirely or not at all), consistency (declared rules such as `NOT NULL` or a unique key are never violated), isolation (concurrent work does not interfere), and durability (acknowledged work survives crashes). You will build each property in the part of the book where it belongs: Part VI gives durability and Part VIII gives atomicity and isolation.
+Four guarantees behind several of these properties are usually grouped as **ACID**: atomicity (a change happens entirely or not at all), consistency (declared rules such as `NOT NULL` or a unique key are never violated), isolation (concurrent work does not interfere), and durability (acknowledged work survives crashes). You will build each property in the part of the book where it belongs: Part VI gives durability and Part VIII gives atomicity and isolation.
 
 ### 2. The layers
 
-A database is not one clever algorithm. It is a stack of modest components, each hiding a hard problem from the one above it. ByoDB uses ten, shown in Figure 1.1. The table lists them from the bottom up. You will not build them in exactly that order: the SQL layers come after storage and indexing so that you can test the lower layers with simple meta-commands first.
+A database is not one clever algorithm. It is a stack of modest components, each hiding a hard problem from the one above it. ByoDB uses ten (nine inside the process, plus replication beside it), shown in Figure 1.1. The table lists them from the bottom up. You will not build them in exactly that order: the SQL layers come after storage and indexing so that you can test the lower layers with simple meta-commands first.
 
 | Layer | The problem it hides | Part |
 |---|---|---|
@@ -104,7 +104,7 @@ Because the OS does not know what the database knows.
 - **Prefetching.** The OS can only guess that you will read the next block. The database knows that a scan will read pages 100 to 200 and can ask for them in one batch.
 - **Predictable cost.** The harness counts page reads. That is only meaningful if "a page read" is an action the database initiates and counts, not a side effect of memory-mapped access.
 
-Real systems take different positions. InnoDB and Oracle bypass the OS cache with *direct I/O* and run entirely on their own pool. PostgreSQL deliberately uses both: a modest shared buffer pool plus the OS cache underneath, which keeps the code simpler at the price of caching some pages twice. SQLite, aimed at being small and embedded, relies on the OS cache and keeps its own page cache modest. A few newer engines tried `mmap` and many later moved away from it because of the control problems listed above. You will study these trade-offs in chapters 3 and 6. For now: the database owns its pages because it has information and responsibilities that the OS does not.
+Real systems take different positions. InnoDB and Oracle are usually configured to bypass the OS cache with *direct I/O* and run entirely on their own pool. PostgreSQL deliberately uses both: a modest shared buffer pool plus the OS cache underneath, which keeps the code simpler at the price of caching some pages twice. SQLite, aimed at being small and embedded, relies on the OS cache and keeps its own page cache modest. A few newer engines tried `mmap` and many later moved away from it because of the control problems listed above. You will study these trade-offs in chapters 3 and 6. For now: the database owns its pages because it has information and responsibilities that the OS does not.
 
 The unit of ownership is the **page**: a fixed-size block of the data file (4096 bytes by default in ByoDB) addressed by number. Everything above the disk manager thinks in pages. A page is also the unit of cost: reading one byte or all 4096 costs the same.
 
@@ -140,7 +140,7 @@ The rule that surprises people is the third: *stdout carries nothing but protoco
 
 The protocol has three parts: how requests are framed, how responses are framed, and how errors are classified.
 
-**Requests.** A request is one line of UTF-8 text ending in `\n`. A trailing `\r` before the `\n` is part of the terminator, so a client that sends Windows line endings works. SQL statements, when they arrive in Part IV, will always occupy a single line. Lines starting with a dot are **meta-commands**: commands to the database engine itself, not SQL. You will use them heavily in the next eleven chapters, because they let the harness poke an individual layer ("allocate a page", "insert into this B+tree") before SQL exists to do it.
+**Requests.** A request is one line of UTF-8 text ending in `\n`. A trailing `\r` before the `\n` is part of the terminator, so a client that sends Windows line endings works. SQL statements, when they arrive in Part IV, will always occupy a single line. Lines starting with a dot are **meta-commands**: commands to the database engine itself, not SQL. You will use them heavily in the next ten chapters (2 to 11), because they let the harness poke an individual layer ("allocate a page", "insert into this B+tree") before SQL exists to do it.
 
 **Responses.** Every request that is not blank gets exactly one response. A response is zero or more **row lines** followed by exactly one **status line**.
 
@@ -169,7 +169,7 @@ A few design choices deserve defending.
 
 *Why one status line instead of an exit-code-like integer?* Because a response must be self-describing in a stream. The status line is both the end marker and the verdict.
 
-*Why is a result's row count not announced up front?* Because a streaming executor does not know how many rows it will produce until it has produced them. A header such as "3 rows follow" would force the database to buffer the entire result before printing the first row. Chapter 27 depends on this property. The count is reported afterwards, in the status line (`OK 3 rows`).
+*Why is a result's row count not announced up front?* Because a streaming executor does not know how many rows it will produce until it has produced them. A header such as "3 rows follow" would have to be written before the first row, when the count is not yet known. The count is reported afterwards, in the status line (`OK 3 rows`). ByoDB nevertheless holds a response back until it knows whether it will succeed, so that an `ERR` is never preceded by row lines (P.5); only the cursors of chapter 27 stream rows as they are produced.
 
 *Why plain text and not a binary format?* Because the goal is for you to see what is happening. A real database would use a binary protocol for speed and for typed results.
 
@@ -183,11 +183,12 @@ The harness appends flags to your launch command. Chapter 1 does not use any of 
       [--listen PORT] [--replicate-from HOST:PORT] [--sync-commit]
       [--concurrency locking|mvcc]
       [--crash-after-page-writes N] [--crash-after-wal-flushes N] [--torn-write-at N]
+      [--checkpoint-bytes N] [--lock-escalation N]
 ```
 
-All take a value except `--sync-commit`, which is a switch. In this chapter you accept them and ignore them. Otherwise a harness run of chapter 3 would stop with "unknown flag" on the first launch. For the same reason, you should *accept and ignore flags you do not recognize*: a book that adds a flag in chapter 25 should not break a database that has not reached it.
+All take a value except `--sync-commit`, which is a switch. In this chapter you accept them and ignore them. Otherwise a harness run of chapter 3 would stop with "unknown flag" on the first launch. The list is complete: the harness never passes a flag that is not in it.
 
-`--data-dir` names the directory that will hold all the database's files. The harness gives every test a fresh, empty, existing directory. An empty or absent value means "create a new database". Nothing is written there until chapter 3.
+`--data-dir` names the directory that will hold all the database's files. The harness gives every test a fresh, empty, existing directory. A directory that is empty or does not exist means "create a new database"; chapter 3 covers the case where the flag itself is missing. Nothing is written there until chapter 3.
 
 ### 8. The shape of the loop
 
@@ -195,7 +196,7 @@ The core of the process is short. Read this section as a description of behavior
 
 ![A flowchart of the request loop](figures/ch01-repl-loop.svg)
 
-*Figure 1.5. The front door as a loop. Every path either loops back to read the next line or ends the process.*
+*Figure 1.5. The front door as a loop. Every path either loops back to read the next line or ends the process; an `ERR` is written and flushed like any other frame.*
 
 The steps, in order:
 
@@ -224,7 +225,7 @@ A database must shut down without losing anything. In chapter 1 there is nothing
 - The `.exit` command replies `OK` and then exits.
 - End-of-file on stdin, which is how the harness asks for a graceful restart, exits the same way without a reply.
 
-A crash is the third way to stop, and the only abnormal one. The harness simulates it with `SIGKILL`, to which a process cannot respond. Chapters 20 and 21 exist to make a crash harmless. This chapter's tests do not kill anything, but the harness already supports it.
+A crash is the third way to stop, and the only abnormal one. The harness simulates it with `SIGKILL`, to which a process cannot respond. Chapters 20 and 21 exist to make a crash harmless. This chapter's `restart` test already kills the process once with `SIGKILL` and relaunches it; with nothing stored, surviving it only requires that startup works on a reused data directory.
 
 ### 10. Choosing your implementation language
 
@@ -291,7 +292,7 @@ The front door has two per-request costs, and both are negligible next to what l
 
 **Pipelining.** A client that writes many requests before reading any answer does not pay the round trip per request. The database reads requests as they arrive and answers in order, so the pipe stays full. This works only if you flush correctly and never assume that a request arrives alone. The harness tests it with 1,500 requests written at once. Real databases rely on the same idea: PostgreSQL's pipeline mode and Redis pipelines exist for the same reason. The flush after each response is the cost: one system call per request, which a production engine would reduce by flushing only when it has run out of input to read. You do not need that optimization in this book.
 
-**Line length.** Reading a line must take time proportional to its length. A reader that re-scans its buffer from the start after every chunk is quadratic: a 1 MiB line read in 4 KiB chunks needs 256 chunks, each rescanning up to 1 MiB, which is a quarter of a gigabyte of byte comparisons. Scan only the new bytes. The harness's 1 MiB request is large enough to expose a quadratic reader on a slow runtime.
+**Line length.** Reading a line must take time proportional to its length. A reader that re-scans its buffer from the start after every chunk is quadratic: a 1 MiB line read in 4 KiB chunks needs 256 chunks, each rescanning up to 1 MiB, which adds up to roughly 130 MB of byte comparisons. Scan only the new bytes. The harness's 1 MiB request is large enough to expose a quadratic reader on a slow runtime.
 
 ### 4. What real systems do differently
 
@@ -327,6 +328,8 @@ Accept all of the following. In this chapter their values have no effect. A flag
 | `--crash-after-page-writes` | integer |
 | `--crash-after-wal-flushes` | integer |
 | `--torn-write-at` | integer |
+| `--checkpoint-bytes` | integer |
+| `--lock-escalation` | integer |
 
 Launching with any combination of these flags must not change the behavior specified below. Starting with a data directory that already exists, empty or not, must work.
 

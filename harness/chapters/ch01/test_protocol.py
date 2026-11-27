@@ -191,7 +191,8 @@ def test_all_standard_flags_are_accepted(ctx):
     flags = ["--page-size", "1024", "--pool-size", "4", "--eviction", "lru", "--work-mem", "8",
              "--fsync", "off", "--group-commit-us", "2000", "--listen", "0",
              "--sync-commit", "--concurrency", "mvcc", "--crash-after-page-writes", "1000000",
-             "--crash-after-wal-flushes", "1000000", "--torn-write-at", "1000000"]
+             "--crash-after-wal-flushes", "1000000", "--torn-write-at", "1000000",
+             "--checkpoint-bytes", "0", "--lock-escalation", "1000"]
     db = ctx.new_db(flags)
     _expect(db.send(".ping").status == "OK pong", ".ping with every flag")
     db.stop()

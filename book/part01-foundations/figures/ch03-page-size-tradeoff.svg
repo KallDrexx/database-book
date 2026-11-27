@@ -19,7 +19,7 @@
   <text class="t" x="24" y="32">Bigger pages: higher fanout, lower trees, slightly dearer reads</text>
   <text class="n" x="24" y="66">page size</text>
   <text class="n" x="130" y="66">entries per page (log scale)</text>
-  <text class="n" x="490" y="66">height, 10^8 keys</text>
+  <text class="n" x="490" y="66">height</text>
   <text class="n" x="610" y="66">one read</text>
   <text class="n" x="730" y="66">cold lookup</text>
   <text class="m" x="24" y="112">1 KiB</text>

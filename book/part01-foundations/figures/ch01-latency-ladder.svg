@@ -4,7 +4,7 @@
   <style>
     text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
     .t { font-size: 16px; font-weight: 700; }
-    .s { font-size: 12px; fill: #52606D; }
+    .s { font-size: 12px; fill: #52606D; paint-order: stroke; stroke: #FAFAF7; stroke-width: 5px; stroke-linejoin: round; }
     .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; }
     .g { stroke: #D0D5DA; stroke-width: 1; }
   </style>

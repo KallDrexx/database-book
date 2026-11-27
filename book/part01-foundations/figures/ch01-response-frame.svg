@@ -41,8 +41,8 @@
 
   <rect x="24" y="260" width="852" height="124" rx="6" fill="#FFFFFF" stroke="#9AA5B1"/>
   <text class="n" x="40" y="286">Status line forms</text>
-  <text class="m" x="40" y="310">OK            success, no detail</text>
-  <text class="m" x="40" y="330">OK pong       success with a detail (3 rows affected is OK 3)</text>
-  <text class="m" x="40" y="350">ERR syntax: unknown command .nope</text>
+  <text class="m" x="40" y="310">OK</text><text class="s" x="300" y="310">success, no detail</text>
+  <text class="m" x="40" y="330">OK pong</text><text class="s" x="300" y="330">success with a detail (3 rows affected is OK 3)</text>
+  <text class="m" x="40" y="350">ERR syntax: unknown command .nope</text><text class="s" x="300" y="350">failure; the category comes first, then free text</text>
   <text class="s" x="40" y="372">The harness reads the category (the word before the colon) and ignores the message.</text>
 </svg>

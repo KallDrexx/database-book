@@ -34,7 +34,7 @@ A database that wants to run well on such devices adopts the same view. It cuts 
 - **Cost is countable.** One page read is one unit of cost. The rest of the book counts page I/Os, because they are what makes a database slow.
 - **Everything above can be designed around a block.** A B+tree node is a page; a slotted page holds records; the log tracks changes per page. A uniform block is the common currency.
 
-The page size is a trade-off we revisit in the Performance section. For now: it is a power of two so that the operating system's own page and sector sizes divide it, it is fixed when the database is created, and ByoDB lets you choose any power of two from 1024 to 65536 with `--page-size`.
+The page size is a trade-off we revisit in the Performance section. For now: it is a power of two so that page boundaries line up with sector and file-system block boundaries (with pages of 4096 bytes or more every page covers whole blocks; smaller pages share a block and lose that benefit), it is fixed when the database is created, and ByoDB lets you choose any power of two from 1024 to 65536 with `--page-size`.
 
 ### 2. The file is an array of pages
 
@@ -83,7 +83,7 @@ A few facts about the calls themselves that bite first-time implementers:
 
 - **A read or write may transfer fewer bytes than asked.** The call returns the count it actually moved. Reading past the end of the file returns fewer bytes (or zero), and a write may be cut short by a full disk or a signal. A disk manager checks the count every time and loops or reports `ERR io`; it never assumes success.
 - **Extending the file.** Writing at an offset beyond the current end of the file makes the file longer. The gap in between is a *hole*: it reads back as zeros but may not occupy any disk space (a *sparse file*). That is convenient, but it postpones the moment the file system discovers it is out of space until some later write. For a database that moment should be now, so ByoDB extends the file by actually writing a full page of zero bytes. The new page is then physically present and genuinely zero.
-- **Page-aligned I/O is cheap.** A request that covers whole file system blocks avoids the kernel having to read the old block before it can partly overwrite it. A page that is a multiple of the block size and starts on a block boundary (it does, because page size is a power of two of at least 1024 and the offset is `n × page_size`) is in the fast case.
+- **Page-aligned I/O is cheap.** A request that covers whole file system blocks avoids the kernel having to read the old block before it can partly overwrite it. A page that is a multiple of the block size and starts on a block boundary is in the fast case. With the usual 4096-byte blocks that holds for pages of 4096 bytes or more (the offset is `n × page_size`); a 1024- or 2048-byte page is a fraction of a block and gets no such guarantee, nor does a small ranged `.page write`.
 
 The meta-commands of this chapter read and write *byte ranges inside a page*, not whole pages: `.page write <id> <off> <hex>` replaces `len` bytes starting at byte `off` of the page, and `.page read <id> <off> <len>` returns them. In a real engine the unit of transfer is the whole page, and the layer above the buffer pool edits the page in memory. Here, before the pool exists (chapter 6), the command layer has to be able to name a few bytes. The simplest implementation writes those bytes directly at file offset `id × page_size + off`. The contract in section P.5 says this costs exactly one write and no read, which you cannot achieve by reading the whole page, patching it and writing it back.
 
@@ -98,7 +98,7 @@ Allocation has two cases.
 1. **There is a free page.** Reuse it.
 2. **There is none.** Extend the file by one page.
 
-A **free list** answers the first question in constant time. It is a linked list whose nodes are the free pages themselves. Because a free page has no useful content, the first four bytes can store the ID of the next free page (0 for the end of the list). The header's free-list head field names the first one. The list costs no extra space, and its length is limited only by the file. Figure 3.3 shows an allocation and a free.
+A **free list** answers the first question in constant time. It is a linked list whose nodes are the free pages themselves. Because a free page has no useful content, the first four bytes (from chapter 21, the first four bytes after the page prefix) can store the ID of the next free page (0 for the end of the list). The header's free-list head field names the first one. The list costs no extra space, and its length is limited only by the file. Figure 3.3 shows an allocation and a free.
 
 ![Three snapshots of the free list: initial, after alloc, after free](figures/ch03-free-list.svg)
 
@@ -167,13 +167,11 @@ You cannot prevent tearing at this layer, but you must be able to *detect* it, b
 
 ### 8. Direct I/O, the OS cache and `mmap`
 
-The kernel already caches files. Why would the database add its own cache (the buffer pool, chapter 6)? There are three reasons chapter 1 introduced, and this chapter's disk manager makes them concrete.
+The kernel already caches files. Why would the database add its own cache (the buffer pool, chapter 6)? Chapter 1 gave the reasons; two matter most here, and this chapter's disk manager makes them concrete.
 
 - **The database knows what it will read next.** A scan, an index traversal and a log append have very different access patterns. The kernel sees only a stream of reads and guesses.
 - **The database must control when data reaches disk.** The write-ahead rule of chapter 20 says a page may be written only after the log records describing its changes are on disk. The kernel's writeback ignores that rule and can write a page at any moment.
-- **Double caching wastes memory.** Data cached in the buffer pool is also cached in the kernel.
-
-The way to bypass the kernel's cache is **direct I/O** (`O_DIRECT` on Linux). Reads and writes then go straight to the device, but with constraints: the memory buffer, the file offset and the length must all be multiples of the device's logical block size. This is another reason pages are powers of two and aligned. Direct I/O also means *you* provide all readahead and caching. InnoDB is commonly run with it. PostgreSQL uses the kernel cache by default and lets the OS do some of the work. SQLite combines the kernel cache with a modest page cache of its own. Each choice is a trade: direct I/O gives control and predictability but takes away the free readahead and sharing; buffered I/O is simpler and often fast enough.
+A cache of its own has a cost, **double caching**: data in the buffer pool is also cached in the kernel, which wastes memory. The way to bypass the kernel's cache is **direct I/O** (`O_DIRECT` on Linux). Reads and writes then go straight to the device, but with constraints: the memory buffer, the file offset and the length must all be multiples of the device's logical block size. This is another reason pages are powers of two and aligned. Direct I/O also means *you* provide all readahead and caching. InnoDB is commonly run with it. PostgreSQL uses the kernel cache by default and lets the OS do some of the work. SQLite combines the kernel cache with a modest page cache of its own. Each choice is a trade: direct I/O gives control and predictability but takes away the free readahead and sharing; buffered I/O is simpler and often fast enough.
 
 A third option is **memory-mapping** the file (`mmap`) so that pages appear as memory. It is tempting, but you lose control over when pages are written, an I/O error appears as a signal instead of a return code, and the cost of page faults is hidden. Chapter 6 returns to this. In this chapter, use ordinary positional reads and writes. Whether the kernel caches them is invisible to the tests, because ByoDB counts its own requests.
 
@@ -208,7 +206,7 @@ The page size sets the **fanout** of tree structures, the number of keys that fi
 
 *Figure 3.6. A larger page raises fanout and lowers the tree, but costs a little more per read. For the assumed device, the lookup cost is lowest near 16 KiB (325 µs, against 503 µs at 1 KiB and 398 µs at 64 KiB). The numbers are illustrative.*
 
-Read the figure by its trends. Quadrupling the page size quadruples fanout and so removes about one level, because height is the base-`f` logarithm of the number of keys. The extra transfer time for the larger page is small next to the fixed latency, until the page becomes very large. Large pages have costs that do not show in a lookup: a page that is mostly read for one record wastes memory and bandwidth; a write of one small record rewrites the whole page (write amplification); and the buffer pool holds fewer distinct pages, so a random workload gets a worse hit rate. Small pages are the reverse: deeper trees, more I/Os per lookup, but cheaper writes and finer-grained caching.
+Read the figure by its trends. For the 10^8 keys of the figure, going from 1 to 4 to 16 KiB removes a level each time; the next quadrupling removes none. Height is log N / log f, and each quadrupling of the page adds a constant two bits to log2 f, so it saves less in proportion as pages grow. The extra transfer time for the larger page is small next to the fixed latency, until the page becomes very large. Large pages have costs that do not show in a lookup: a page that is mostly read for one record wastes memory and bandwidth; a write of one small record rewrites the whole page (write amplification); and the buffer pool holds fewer distinct pages, so a random workload gets a worse hit rate. Small pages are the reverse: deeper trees, more I/Os per lookup, but cheaper writes and finer-grained caching.
 
 Real systems settle around 4 to 16 KiB: SQLite and many file systems use 4 KiB, PostgreSQL 8 KiB, InnoDB 16 KiB. ByoDB defaults to 4096 and lets you vary it from 1024 to 65536, so the harness can make a tree tall with a small page and test deep structures with little data.
 
@@ -231,7 +229,7 @@ Section P.5 fixes these costs as bounds the harness checks:
 | `.page free` | 0 | 2 | link into the page; header |
 | `.page count`, `.stats`, errors | 0 | 0 | memory only |
 
-The harness allows a total of at most 4 I/Os for each `alloc` and `free`, not exactly the numbers above, since an implementation may keep the header in memory and write it less often, or may read before writing. What matters is the shape: the cost is **constant**. It does not depend on how many pages the file has or how long the free list is, because both operations touch only the head of the list. A design that scanned a bitmap or walked the list to its end would cost more as the file grows, and the test with a 3,000-page file catches exactly that.
+The harness allows a total of at most 4 I/Os for each `alloc` and `free`, not exactly the numbers above, since an implementation may read before writing, or keep the header in memory and write it back lazily, provided that `.page read 0` always shows the current page count and free-list head (P.3). What matters is the shape: the cost is **constant**. It does not depend on how many pages the file has or how long the free list is, because both operations touch only the head of the list. A design that scanned a bitmap or walked the list to its end would cost more as the file grows, and the test with a 3,000-page file catches exactly that.
 
 ### 5. Space and file growth
 
@@ -242,7 +240,7 @@ The header costs one page, or 1/N of the file. A free page costs the whole page 
 - **PostgreSQL** stores each table and index in its own file (split into 1 GiB segments), with 8 KiB pages and a separate free-space map file; it reads and writes through the OS cache by default and calls `fsync` at checkpoints.
 - **SQLite** uses a single file with a 100-byte header, a configurable page size (4096 by default) and a free list of "trunk" pages, each holding up to a page's worth of free page numbers.
 - **InnoDB** groups pages into 1 MiB extents of 64 pages, 16 KiB each, is commonly run with direct I/O, and writes every page twice (once to the *doublewrite buffer*, then in place) so a torn write always leaves one good copy.
-- All of them put a magic number and a page size at the front of the file and refuse a file that does not match.
+- SQLite puts a magic string and the page size at the front of the file; PostgreSQL records the block size in its control file and in every page header; InnoDB encodes it in the tablespace flags of page 0. All of them refuse to open a file whose page size does not match.
 
 ## Project
 
@@ -269,7 +267,7 @@ On a graceful end (`.exit`, or EOF on stdin): make sure the header on disk match
 ### P.3 Pages and page IDs
 
 - Page IDs are unsigned integers. Page `n` occupies bytes `n × page_size` to `(n + 1) × page_size - 1` of the file.
-- Page 0 is the file header page. It can be read but never written or freed.
+- Page 0 is the file header page. It can be read but never written or freed. `.page read 0` always shows the current page count and free-list head: an implementation that defers header writes must write the header first, or serve those bytes from memory.
 - **`.page alloc`** returns the ID of a page whose every byte is zero. If there is a free page, it returns one of them (you choose which). Otherwise it extends the file by one page and returns the old page count, so a new database hands out 1, 2, 3, and so on. A freed page is therefore always reused **before** the file grows.
 - **`.page free`** returns a page to the free list. The page count does not change, and the file does not shrink. The free list and the page count survive a graceful restart.
 - Freeing a page that is already free is a caller error. Its behavior is not specified and not tested.
@@ -323,9 +321,9 @@ OK 1
 OK 1
 > .page alloc
 OK 2
-> .page write 1 0 deadbeef
+> .page write 1 16 deadbeef
 OK
-> .page read 1 0 8
+> .page read 1 16 8
 | deadbeef00000000
 OK
 > .page read 0 8 8
@@ -337,7 +335,7 @@ ERR io: bytes 4095..4097 are outside a 4096-byte page
 OK
 > .page alloc
 OK 1
-> .page read 1 0 4
+> .page read 1 16 4
 | 00000000
 OK
 > .stats reset
@@ -395,7 +393,7 @@ The performance checks are the cost table of Performance section 4: exact counts
 
 - **Look at the file.** `ls -l` on `db.byo` should give `page_count × page_size`. A hex dump of the first 32 bytes (`xxd -l 32 db.byo` or `od -A d -t x1 -N 32 db.byo`) should read `4259 4f44 4200 0001` followed by the page size, page count and free-list head in little-endian.
 - **File size is wrong after shutdown.** You extend the file without updating the header or vice versa, or you do not write the zero page when extending. Check the order in `alloc`.
-- **Page size or header tests fail after restart.** The header must be rewritten after every allocation and free, or at least at shutdown; and the file on open must trust its own header, not the flag.
+- **Page size or header tests fail after restart.** The header must be current whenever page 0 is read, and rewritten at the latest at shutdown; and the file on open must trust its own header, not the flag.
 - **A reused page is not zero.** You returned it without zero-filling it, or you zeroed only the first four bytes.
 - **`.stats` shows two reads for one `.page write`.** You read, patched and wrote the page. Write the byte range directly.
 - **`alloc` gets slower as the file grows.** You scan for a free page. Use the free-list head.

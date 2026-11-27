@@ -42,6 +42,6 @@
   <text class="m" x="288" y="266">= 02</text>
   <text class="s" x="340" y="266">group 1, continuation bit 0: this is the last byte</text>
   <text class="n" x="24" y="322">Size by value</text>
-  <text class="s" x="130" y="322">0..127: 1 byte   128..16,383: 2 bytes   16,384..2,097,151: 3 bytes   ...   2^63 and up: 10 bytes</text>
+  <text class="s" x="130" y="322">0..127: 1 byte;  128..16,383: 2 bytes;  16,384..2,097,151: 3 bytes;  ...;  2^63 and up: 10 bytes</text>
   <text class="s" x="24" y="350">Rule of thumb: a value of b significant bits takes ceil(b / 7) bytes (at least 1).</text>
 </svg>

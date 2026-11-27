@@ -4,7 +4,7 @@
 
 ![The ByoDB architecture with the disk manager layer highlighted](figures/ch02-architecture.svg)
 
-*Figure 2.1. The ByoDB architecture. This chapter builds the encoding that every layer above the disk will use to turn values into bytes. Its home is the bottom of the stack, next to the disk manager built in chapter 3.*
+*Figure 2.1. The ByoDB architecture. This chapter builds the encoding that every layer above the disk will use to turn values into bytes. The codec is not a layer of its own; it is drawn with the disk manager box ("values and rows (ch 2)") because every layer above uses it. The disk manager itself is chapter 3.*
 
 Chapter 1 gave you a process that speaks the protocol but stores nothing. Before anything can be stored, the database must answer a more basic question: what are the bytes? A file, a page, a log record, and a network packet are all sequences of bytes. A SQL value such as `-17`, `3.14`, `'héllo'`, or `NULL` is not. Something has to convert one into the other and back, and it has to do so in a way that is compact, fast to decode, and in one special case (index keys) sortable without decoding at all.
 
@@ -39,7 +39,7 @@ So there are two encodings with two different jobs:
 |---|---|---|
 | Used for | Row storage in heap pages | Index keys in B+trees and hash indexes |
 | Optimized for | Space and decode speed | Byte-wise comparison |
-| Must be decodable? | Yes, always | No. A key is only compared. (The index entry also stores the row's RID, and the heap row holds the actual value.) |
+| Must be decodable? | Yes, always | Not for comparison: a key is only compared, and this chapter's tests never decode one. (The recommended layout is invertible anyway; chapter 10 uses that. The index entry also stores the row's RID, and the heap row holds the actual value.) |
 | Integer byte order | Little-endian or varint | Big-endian |
 | Chapter | This chapter, sections 2 to 9 | This chapter, sections 10 to 14 |
 
@@ -52,7 +52,7 @@ An integer wider than one byte can be laid out in two orders. **Big-endian** put
 - Little-endian is native on x86 and ARM, so a fixed-width integer can be loaded without swapping bytes. It also has a property that varints exploit: the low bits come first, so a decoder can start accumulating before it knows the length.
 - Big-endian is what makes byte-wise comparison match numeric comparison for unsigned numbers: the most significant byte is compared first, exactly like digits in a decimal number.
 
-ByoDB uses little-endian for values (as in Appendix C) and big-endian for keys. This is a common split. The two never mix, because keys are never decoded.
+ByoDB uses little-endian for values (as in Appendix C) and big-endian for keys. This is a common split. The two never mix: a key is built from a value, never fed to the row decoder.
 
 ### 3. Fixed versus variable width
 
@@ -113,7 +113,7 @@ function decode_uvarint(bytes, pos):
 Appendix C.1 pins down the details the harness checks.
 
 - **Canonical form.** The encoding of a value is unique. There is no `80 00` for zero. A decoder must reject non-canonical input, because two byte strings for one value would break any code that compares or hashes encoded bytes.
-- **Length bound.** A 64-bit value needs at most ten bytes (ten groups of seven bits cover 70 bits). The tenth byte may only be `00` or `01`; anything larger overflows 64 bits and must be rejected, as must an eleventh byte.
+- **Length bound.** A 64-bit value needs at most ten bytes (ten groups of seven bits cover 70 bits). The tenth byte can only be `01`: anything larger overflows 64 bits, and `00` would be a redundant zero group (non-canonical). Both must be rejected, as must an eleventh byte.
 - **Truncation.** A varint whose last byte still has the continuation bit set is truncated and must be rejected.
 
 The size of a varint is `ceil(b / 7)` bytes for a value of `b` significant bits, with a minimum of 1. Values below 128 take one byte, values below 16,384 two, and so on.
@@ -282,7 +282,7 @@ Compare byte by byte. All three begin `61 62`. The third byte is `00`, `00`, `63
 
 The cost is size: ordinary text grows by 2 bytes (the terminator), and text with many zero bytes can double. Real text rarely contains zeros, so the typical overhead is the 2 bytes.
 
-This exact escape-and-terminate scheme is used by FoundationDB's tuple layer. Other systems use different fixes: some pad every key to a fixed width, some store the length at the front and give up byte-wise order across different lengths (and then need a smarter comparator), and some compare with a custom function and accept the cost.
+FoundationDB's tuple layer uses the same escape (`00 ff`) with a one-byte `00` terminator; ByoDB spends a second byte to keep the argument simple. Other systems use different fixes: some pad every key to a fixed width, some store the length at the front and give up byte-wise order across different lengths (and then need a smarter comparator), and some compare with a custom function and accept the cost.
 
 ### 14. Composite keys and NULL
 
@@ -312,7 +312,7 @@ row_bytes = ceil(n / 8)                                 # null bitmap
           + sum over non-NULL integers:   ceil(bits(zigzag(v)) / 7)   (at least 1)
           + 8 per non-NULL real
           + 1 per non-NULL boolean
-          + sum over non-NULL text:       byte_length + ceil(bits(byte_length) / 7)
+          + sum over non-NULL text:       byte_length + varint_size(byte_length)
 ```
 
 A worked example: `users(id INTEGER, name TEXT, score REAL, active BOOLEAN)` with an `id` under 8,192 (two bytes), a 20-byte name (21 bytes with its length), a real and a boolean:
@@ -327,7 +327,7 @@ At a larger scale the saving is easier to feel. A table of 100 million rows whos
 
 ### 2. Varints and decode speed
 
-Varints save space and cost CPU: a branchy byte loop instead of a load. For a column of small integers the loop executes once or twice and a modern CPU predicts the branch well. For a column of large values (nanosecond timestamps, 64-bit hashes) the loop executes nine or ten times, the space saving vanishes, and a fixed-width format is faster *and* no larger. Real systems therefore choose per column: SQLite and Protocol Buffers use varints everywhere; PostgreSQL and InnoDB use fixed-width integers (with 4-byte or 8-byte column types) and offer smaller types if you know your data is small. ByoDB has a single integer type, which makes varints the right default.
+Varints save space and cost CPU: a branchy byte loop instead of a load. For a column of small integers the loop executes once or twice and a modern CPU predicts the branch well. For a column of large values (nanosecond timestamps, 64-bit hashes) the loop executes nine or ten times, the space saving vanishes, and a fixed-width format is faster *and* no larger. Real systems therefore choose per column: Protocol Buffers uses varints for all integers; SQLite picks the smallest of several fixed widths per value and uses varints for record headers and rowids; PostgreSQL and InnoDB use fixed-width integers (with 4-byte or 8-byte column types) and offer smaller types if you know your data is small. ByoDB has a single integer type, which makes varints the right default.
 
 ### 3. Cost of reaching a column
 
@@ -337,11 +337,11 @@ To read column *k* sequentially costs *k* skips: for each preceding column, one 
 
 A key part costs one tag byte, plus 8 bytes for integers and reals, 1 for booleans, and `n + 2` bytes for text without zero bytes (worst case `2n + 2`). A key of one integer is 9 bytes. In a B+tree page of 4096 bytes whose entries are a 9-byte key plus a 4-byte child pointer (13 bytes), roughly 300 entries fit in an internal page, which is the *fanout* of the tree. Chapter 8 shows how little each extra key byte costs in height: with fanout 300, three levels address 27 million keys. With entries twice as long the fanout drops to about 150, and a fourth level is needed beyond about 3.4 million keys. Keeping keys short matters for the upper levels of the tree, which every lookup touches.
 
-Comparing keys costs a `memcmp`: one pass over the bytes until the first difference, typically 1 to 8 bytes, with no type dispatch. This is the performance argument for the whole key encoding.
+Comparing keys costs a `memcmp`: one pass over the bytes until the first difference, at most the length of the shorter key (9 bytes for an integer key, whose small values differ only in the last bytes), with no type dispatch. This is the performance argument for the whole key encoding.
 
 ### 5. What real systems do differently
 
-- **SQLite** writes each record as a header of varints (a "serial type" per column that encodes both type and length) followed by the values. It decodes sequentially. Its index keys are compared by a function that decodes both records column by column, with collation support. This is flexible and slower than byte comparison. Its newer design (SQLite4, not widely deployed) used an order-preserving key encoding much like this chapter's.
+- **SQLite** writes each record as a header of varints (a "serial type" per column that encodes both type and length) followed by the values. It decodes sequentially. Its index keys are compared by a function that decodes both records column by column, with collation support. This is flexible and slower than byte comparison. The experimental SQLite4, abandoned and never released, used an order-preserving key encoding much like this chapter's.
 - **PostgreSQL** stores a 23-byte tuple header, a null bitmap, and values aligned to their natural boundary; variable-length values carry a 1-byte or 4-byte length header ("varlena"). Index comparison uses a per-type comparison function.
 - **InnoDB (MySQL)** stores a null bitmap and variable-length field lengths (1 or 2 bytes) before the row data; key comparison uses a type-aware function. Its integer storage flips the sign bit and stores big-endian, as in section 11, for exactly the reason given above.
 - **RocksDB and LSM-based stores** treat keys as raw byte strings and leave it to the layer above to design an order-preserving encoding, which is what this chapter does. FoundationDB's tuple layer and CockroachDB's key encoding are well-known examples.
@@ -358,12 +358,12 @@ A **codec** (an encoder and a decoder for the four SQL types, for rows, and for 
 
 The type names are `INTEGER`, `REAL`, `TEXT`, `BOOLEAN`, written in upper case. A *type list* is type names joined by commas with no spaces: `INTEGER,TEXT,REAL`. The commands also accept one pseudo-type, `VARINT`, only in `.encode` and `.decode`: an unsigned 64-bit integer written as the unsigned varint of Appendix C.1.
 
-Arguments are separated by one or more spaces or tabs. Type names and `NULL` are upper case only (`integer` is an unknown type, `null` is not a literal). Literals use the syntax of Appendix E.4, with one addition described below.
+The command name ends at the first space, as in chapter 1 (a tab right after the name makes an unknown command); after it, arguments are separated by one or more spaces or tabs. Type names and `NULL` are upper case only (`integer` is an unknown type, `null` is not a literal). Literals use the syntax of Appendix E.4, with one addition described below.
 
 | Literal | Form | Notes |
 |---|---|---|
 | INTEGER | `42`, `-17`, `0` | Optional leading `-`, decimal digits. No `+`, no underscores. |
-| REAL | `1.5`, `-0.25`, `1.`, `.5`, `1e3`, `2.5E-3`, `-0.0` | An integer literal such as `3` is also accepted where a REAL is expected. |
+| REAL | `1.5`, `-0.25`, `1.`, `.5`, `1e3`, `2.5E-3`, `-0.0` | An integer literal such as `3` is also accepted where a REAL is expected, with the integer's value: `-0` is `0.0`, and only `-0.0` is negative zero (the harness accepts either sign for `-0`). |
 | BOOLEAN | `true`, `false` | Lower case only. |
 | TEXT | `'text'`, `'it''s'` | Single quotes; `''` is one quote. May contain spaces, `|` and any characters except newline. |
 | TEXT, hex form | `x'6162'` | Lower-case hex of the UTF-8 bytes. This is the way to write a NUL character or a newline in a single-line request. `x''` is the empty string. |
@@ -417,7 +417,7 @@ For a type list `T` and two value lists `a` and `b` of that list, with NULL smal
 2. `a = b` if and only if the keys are identical. In particular `-0.0` and `0.0` give identical keys.
 3. **Size budget.** At most one tag byte per column, plus 8 for an INTEGER or REAL, 1 for a BOOLEAN, and `2n + 2` for a TEXT of `n` bytes; a NULL column costs no more than its tag byte.
 
-The layout in sections 11 to 14 meets all three and is recommended. You do not decode keys.
+The layout in sections 11 to 14 meets all three and is recommended. Nothing in this chapter decodes a key. The recommended layout is nevertheless invertible (except that `-0.0` comes back as `0.0`), and chapter 10 uses that for covering lookups, so keep the transforms reversible.
 
 ### P.6 Sizes at a glance
 

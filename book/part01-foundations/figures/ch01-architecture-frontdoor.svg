@@ -20,7 +20,7 @@
   <text x="24" y="32" style="font-size:16px;font-weight:700">ByoDB: one process, nine layers</text>
 
   <!-- stdin/stdout label -->
-  <text class="mono" x="24" y="76">stdin / stdout</text>
+  <text class="mono" x="14" y="76">stdin / stdout</text>
 
   <g class="layer hl" id="layer-frontdoor">
     <rect class="box" x="130" y="52" width="560" height="56" rx="6"/>

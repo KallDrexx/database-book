@@ -49,9 +49,9 @@
   <path class="ar" d="M164 128 V152"/><path class="ar" d="M164 204 V228"/><path class="ar" d="M164 280 V304"/>
   <path class="ar" d="M164 356 V380"/><path class="ar" d="M164 432 V456"/><path class="ar" d="M164 508 V532"/>
 
-  <path class="ar" d="M890 558 V102 H870" stroke-dasharray="6 4"/>
-  <rect x="640" y="598" width="250" height="30" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-dasharray="4 3"/>
-  <text class="m" x="652" y="617">| ann   then   OK 1 rows</text>
-  <text class="s" x="560" y="617" text-anchor="end">dashed: the answer returns</text>
-  <text class="s" x="890" y="590" text-anchor="end">rows retrace the path; the front door writes the reply</text>
+  <path class="ar" d="M24 558 H10 V102 H24" stroke-dasharray="6 4"/>
+  <rect x="640" y="82" width="250" height="30" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-dasharray="4 3"/>
+  <text class="m" x="652" y="101">| ann   then   OK 1 rows</text>
+  <text class="s" x="890" y="70" text-anchor="end">the reply the front door writes</text>
+  <text class="s" x="890" y="600" text-anchor="end">dashed: rows retrace the path from the disk manager back up, and the front door writes the reply</text>
 </svg>

@@ -47,7 +47,9 @@ for raw in sys.stdin:
         d = load()
         out(*["| %s|%s" % (k, v) for k, v in d.items()], "OK %d rows" % len(d))
     elif cmd == ".flags":
-        shown = [a for i, a in enumerate(args) if a != "--data-dir" and (i == 0 or args[i - 1] != "--data-dir")]
+        # the driver adds "--fsync off" on its own (chapter 20); the script's own flags are what this shows
+        skip = ("--data-dir", "--fsync")
+        shown = [a for i, a in enumerate(args) if a not in skip and (i == 0 or args[i - 1] not in skip)]
         out(*["| " + a for a in shown], "OK")
     elif cmd == ".nulls":
         out("| 1|\\N", "| 2|2.50", "OK 2 rows")

@@ -39,7 +39,7 @@
   <rect x="732" y="56" width="110" height="76" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
   <text class="n" x="787.0" y="98.0" text-anchor="middle">page 3</text>
   <text class="n" x="852" y="98">...</text>
-  <text class="n" x="24" y="164">byte offsets in the file (4096-byte pages)</text>
+  <text class="n" x="44" y="164">byte offsets in the file (4096-byte pages)</text>
   <text class="m" x="24" y="192">0</text>
   <text class="m" x="500" y="192">4096</text>
   <text class="m" x="616" y="192">8192</text>
