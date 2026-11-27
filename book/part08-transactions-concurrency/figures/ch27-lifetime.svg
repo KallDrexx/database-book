@@ -19,9 +19,10 @@
 <line x1="24" y1="108" x2="976" y2="108" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
 <text x="24" y="130" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#52606D">does</text>
 <rect x="24" y="140" width="110" height="92" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
-<text x="79" y="174" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">take the snapshot</text>
-<text x="79" y="190" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">(mvcc), nothing</text>
-<text x="79" y="206" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">else</text>
+<text x="79" y="166" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">take the</text>
+<text x="79" y="182" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">snapshot (mvcc);</text>
+<text x="79" y="198" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">under locking</text>
+<text x="79" y="214" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">nothing</text>
 <rect x="142" y="140" width="170" height="92" rx="6" fill="#D7EEF8" stroke="#0277BD" stroke-width="1.5"/>
 <text x="227" y="166" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">parse, bind, plan</text>
 <text x="227" y="182" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">first-rows rule</text>

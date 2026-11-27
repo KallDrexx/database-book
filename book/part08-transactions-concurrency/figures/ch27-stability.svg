@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" role="img" aria-labelledby="t d">
 <title id="t">Two ways to keep a cursor's answer fixed</title>
-<desc id="d">Two columns. Left, locking: session 1 declares a cursor and holds a shared lock on the table until its transaction ends; session 2's UPDATE waits, and runs after COMMIT. Right, MVCC: session 1's cursor reads through the snapshot taken at BEGIN; session 2's UPDATE and COMMIT happen at once, and session 1 goes on seeing the old versions.</desc>
+<desc id="d">Two columns. Left, locking: session 1 begins a transaction and declares a cursor and holds a shared lock on the table until its transaction ends; session 2's UPDATE waits, and runs after COMMIT. Right, MVCC: session 1's cursor reads through the snapshot taken at BEGIN; session 2's UPDATE and COMMIT happen at once, and session 1 goes on seeing the old versions.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
 <rect x="0.75" y="0.75" width="898.5" height="468.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
 <text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Cursor stability: locks or a snapshot</text>
@@ -13,21 +13,23 @@
 <text x="80" y="208" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">session 2</text>
 <line x1="130" y1="90" x2="410" y2="90" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
 <line x1="130" y1="204" x2="410" y2="204" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="5 4"/>
-<rect x="140" y="76" width="74" height="28" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
-<text x="177" y="94" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">DECLARE</text>
-<rect x="220" y="76" width="80" height="28" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
-<text x="260" y="94" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">FETCH</text>
-<rect x="306" y="76" width="64" height="28" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
-<text x="338" y="94" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">COMMIT</text>
-<rect x="140" y="112" width="230" height="28" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
-<text x="255" y="130" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">table S lock held</text>
+<rect x="134" y="76" width="46" height="28" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+<text x="157" y="94" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">BEGIN</text>
+<rect x="184" y="76" width="68" height="28" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+<text x="218" y="94" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">DECLARE</text>
+<rect x="256" y="76" width="56" height="28" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+<text x="284" y="94" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">FETCH</text>
+<rect x="316" y="76" width="56" height="28" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
+<text x="344" y="94" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">COMMIT</text>
+<rect x="184" y="112" width="188" height="28" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
+<text x="278" y="130" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">table S lock held</text>
 <rect x="170" y="190" width="140" height="28" rx="6" fill="#EAF0C8" stroke="#7F8F1F" stroke-width="1.5"/>
 <text x="240" y="208" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#1F2933">UPDATE</text>
 <rect x="170" y="226" width="160" height="28" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>
 <text x="250" y="244" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">WAIT for the S lock</text>
 <rect x="340" y="190" width="70" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
 <text x="375" y="208" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">runs</text>
-<path d="M 338 104 L 338 150 L 375 150 L 375 188" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 344 104 L 344 150 L 375 150 L 375 188" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <text x="210" y="300" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">A writer waits for the end of the</text>
 <text x="210" y="318" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">reader's transaction (not for CLOSE).</text>
 <text x="210" y="342" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">FETCH never waits: every lock was</text>

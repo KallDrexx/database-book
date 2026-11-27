@@ -54,11 +54,11 @@ The classic protocol is two lines long. A transaction must hold a **shared** loc
 
 ![Locks held over time: plain 2PL shrinks gradually, strict 2PL drops to zero at commit](figures/ch25-two-phase.svg)
 
-*Figure 25.2. Two-phase locking and its strict form. In strict 2PL the shrinking phase is one step, at COMMIT or ROLLBACK.*
+*Figure 25.2. Two-phase locking and its strict form. In strict 2PL (here: every lock, shared ones too, held to the end) the shrinking phase is one step, at COMMIT or ROLLBACK.*
 
-Plain 2PL still has a flaw. If T1 releases its exclusive lock on a row before it ends, T2 can read the new value; if T1 then aborts, T2 has read data that never existed (a dirty read), and T2 must abort too, and so on in a cascade. The cure is **strict 2PL**: hold **every** lock until the transaction ends, at `COMMIT` or `ROLLBACK`. ByoDB does exactly that.
+Plain 2PL still has a flaw. If T1 releases its exclusive lock on a row before it ends, T2 can read the new value; if T1 then aborts, T2 has read data that never existed (a dirty read), and T2 must abort too, and so on in a cascade. The cure is **strict 2PL**: hold **every** lock until the transaction ends, at `COMMIT` or `ROLLBACK`. ByoDB does exactly that. (Some texts call this *rigorous* or *strong strict* 2PL and reserve *strict* for holding only exclusive locks to the end; holding the shared locks too is what makes commit order a serial order.)
 
-Strict 2PL has two pleasant consequences, both used by the test harness. Nobody ever reads uncommitted data, because the writer's exclusive lock outlives the data's uncommitted state; and the lock point is the end of the transaction, so **the order in which transactions commit is a serial order**. To check a concurrent run, replay the committed transactions one by one in commit order on a trivial model, and every answer they received must match. That is exactly what this chapter's randomized test does.
+Strict 2PL has two pleasant consequences, both used by the test harness. Nobody ever reads uncommitted data, because the writer's exclusive lock outlives the data's uncommitted state; and no lock is released before the end, so every conflict is ordered the same way as the commits: **the order in which transactions commit is a serial order**. To check a concurrent run, replay the committed transactions one by one in commit order on a trivial model, and every answer they received must match. That is exactly what this chapter's randomized test does.
 
 ### 4. Lock modes
 
@@ -91,7 +91,7 @@ The matrix in Figure 25.3 is designed so that a coarse lock conflicts with exact
 
 *Figure 25.4. The locks of each kind of statement (the normative table is P.4). Point accesses go through intention locks on the table; scans take the table itself.*
 
-ByoDB's hierarchy has three levels and one special resource:
+ByoDB's hierarchy has two levels, table and row, and two special resources, the catalog and the writer. The catalog is **not** an ancestor in the intention-lock sense: the rule "lock every ancestor in an intention mode before a row" applies to the table above the row. `IS` on the catalog means "I use the definitions, and they must not change"; it announces nothing about locks below it.
 
 - the **catalog** (the set of table and index definitions): every statement takes `IS`, and a change of the schema takes `X`, so a `CREATE` or `DROP` waits for every open transaction and every transaction waits for it;
 - a **table**;
@@ -160,7 +160,7 @@ How does a statement "complete later"? The simplest correct design, and ByoDB's,
 
 Chapter 24 undid a transaction by restoring bytes: a `PAGE` record holds the page's bytes before and after, and rollback writes the old bytes back. That is exact only if **no one else changed the page after the record**. Suppose T1 updates row 1 and T2 updates row 2 on the same page, and T1 rolls back. Restoring T1's before-bytes would restore row 2 to its old value and silently erase T2's change, even if T2 has committed. The bytes of the slot directory and the page header are shared by every row of the page, so the problem is not confined to rows that happen to be adjacent.
 
-Every system with row-level concurrency therefore undoes **logically**. The undo of "insert row r" is "delete row r", the undo of "update row r" is "put the old value of r back", each performed as a new, logged operation on whatever the page looks like now. That needs a log record per row operation with enough information to invert it, a **prevLSN** chain linking one transaction's records through a log in which many transactions interleave, and an analysis phase that rebuilds the table of active transactions after a crash (chapter 24's Going further lists them). Index changes undo logically too, while B+tree splits stay done ("nested top actions").
+Every system with row-level concurrency therefore undoes **logically**. The undo of "insert row r" is "delete row r", the undo of "update row r" is "put the old value of r back", each performed as a new, logged operation on whatever the page looks like now. That needs a log record per row operation with enough information to invert it. A real system also adds a **prevLSN** chain linking one transaction's records through a log in which many transactions interleave, and an analysis phase that rebuilds the table of active transactions after a crash (chapter 24's Going further lists them; ByoDB itself gets by without them, see chapter 26). Index changes undo logically too, while B+tree splits stay done ("nested top actions").
 
 ByoDB avoids the whole apparatus with a **rule**: at most one session has uncommitted changes at a time. A transaction takes the special resource **`writer`** in mode X before its first change and holds it to its end, like every lock. A second session that wants to change anything waits for the writer lock, even for a row the first session never touched. Everything chapter 24 built stays exactly true: the log of an open transaction is contiguous (nothing else writes it), its undo list is a plain list, recovery has at most one loser, and a crash or a replica sees the same record sequences as before.
 
@@ -208,7 +208,7 @@ A search starts only when a request has to wait, and visits only waiting transac
 - **PostgreSQL** uses MVCC for reads (no read locks at all), keeps row locks in the tuple header, uses a lock table for tables and other objects, and detects deadlocks after a timeout. Its `SERIALIZABLE` is serializable snapshot isolation with **predicate locks** that are only used to detect dangerous patterns, not to block.
 - **InnoDB** (MySQL) uses MVCC for plain reads and locking for `SELECT ... FOR UPDATE` and writes: row locks on index records, **gap and next-key locks** against phantoms, intention locks on tables, a waits-for graph checked at each wait, and the victim with the fewest changed rows.
 - **SQL Server** is a locking engine by default with row, page and table locks, and escalation. Snapshot isolation is optional.
-- **SQLite** locks the **whole database file**: many readers or one writer. In WAL mode (chapter 20's design) readers do not block the writer. It is the existence proof that the one-writer rule of section 10 is a sound design.
+- **SQLite** locks the **whole database file**: many readers or one writer. In its WAL mode (new page versions are appended to a log and readers keep reading the old ones, a form of the versioning of chapter 26) readers do not block the writer. It is the existence proof that the one-writer rule of section 10 is a sound design.
 
 ## Project
 
@@ -268,7 +268,7 @@ Every statement except `EXPLAIN`, `BEGIN`, `COMMIT` and `ROLLBACK` first takes a
 1. Every time a request has to wait, the database searches the **waits-for graph** from the requesting session: an edge from a waiting session to each **other** session that holds an incompatible mode on the resource it waits for, or waits ahead of it in the queue with an incompatible mode.
 2. If the search comes back to the requester, it is the **victim**. The victim's request is removed. Its open transaction is **rolled back** as by `ROLLBACK` (chapter 24 P.5), all of its locks are released, and the command answers **`ERR deadlock`**. In autocommit the statement fails and changes nothing.
 3. After the victim's reply, the sessions its release unblocked run as in P.5.
-4. A `COMMIT` or `ROLLBACK` after the victim's error is `ERR txn` (no transaction is open). The victim counts as one rollback in `.txn status`.
+4. A `COMMIT` or `ROLLBACK` after the victim's error is `ERR txn` (no transaction is open). A victim with an open transaction adds 1 to `rollbacks` in `.txn status`; a victim in autocommit adds nothing (it had changed nothing).
 5. A statement that ends in `ERR deadlock` changed nothing of its own; the transaction it belonged to is gone.
 
 ### P.7 The writer lock

@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450" role="img" aria-labelledby="t d">
 <title id="t">Which versions VACUUM may remove</title>
 <desc id="d">Five versions of rows, each with its deleter. Two open snapshots exist, one taken with horizon 30 and one with horizon 50 and transaction 44 in progress. A version whose deleter is 12 ended before both snapshots, so it is removed. A version whose deleter is 36 is kept, because 36 is above snapshot A's horizon, so A has not seen the deletion and still sees the version. A version whose deleter is 44 is kept because 44 is in progress. A version with no deleter is live.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
-<rect x="0.75" y="0.75" width="898.5" height="438.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<rect x="0.75" y="0.75" width="898.5" height="448.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
 <text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">VACUUM removes a version only if every open snapshot agrees that it is gone</text>
 <text x="24" y="62" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">open snapshots:</text>
 <rect x="210" y="44" width="250" height="32" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
@@ -44,5 +44,6 @@
 <text x="320" y="360" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">no deleter</text>
 <rect x="640" y="334" width="236" height="44" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
 <text x="758.0" y="360.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#1F2933">live</text>
-<text x="24" y="410" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">After VACUUM the removed version's space and its index entries are free. The kept versions go when A ends and a later VACUUM runs.</text>
+<text x="24" y="410" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">After VACUUM the removed version's space and its index entries are free. The version kept for A goes when A ends;</text>
+<text x="24" y="428" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">the one deleted by 44 goes only after 44 has committed and B, which has 44 in progress, has ended.</text>
 </svg>

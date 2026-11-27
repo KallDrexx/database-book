@@ -27,7 +27,7 @@
 <text x="656" y="294" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">yields rows page by page</text>
 <line x1="530" y1="260" x2="530" y2="212" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <line x1="294" y1="140" x2="410" y2="80" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
-<text x="330" y="98" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" stroke="#FAFAF7" stroke-width="5" paint-order="stroke" fill="#1F2933">3 x next()</text>
+<text x="340" y="88" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" stroke="#FAFAF7" stroke-width="5" paint-order="stroke" fill="#1F2933">3 x next()</text>
 <rect x="400" y="344" width="460" height="60" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
 <text x="414" y="368" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">kept between commands: the rows of page 41 (a copy)</text>
 <text x="414" y="388" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">and the next slot, 8. No frame, no lock on the page.</text>

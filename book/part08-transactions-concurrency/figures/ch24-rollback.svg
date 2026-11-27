@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 480" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 496" role="img" aria-labelledby="t d">
 <title id="t">ROLLBACK reverts a transaction record by record</title>
 <desc id="d">Top: the log of a transaction with BEGIN 100, PAGE 101 on page 5, ALLOC 102 that extended the file with page 12, PAGE 103 on page 12, and FREE 104 of page 9. ROLLBACK writes compensation records 105 to 108 in reverse order: 105 restores page 9 and takes it off the free list, 106 reverts page 12, 107 takes back the allocation of page 12 so the file shrinks, 108 reverts page 5. Then ABORT 109. Bottom: a table of the inverse of each record type.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
-<rect x="0.75" y="0.75" width="918.5" height="478.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<rect x="0.75" y="0.75" width="918.5" height="494.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
 <text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Rollback walks the log backwards</text>
 <rect x="24" y="50" width="80" height="44" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
 <text x="64.0" y="76.0" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">BEGIN</text>
@@ -56,10 +56,10 @@
 <text x="32" y="360" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">ALLOC, file grew</text>
 <text x="206" y="360" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">added a zero page at the end</text>
 <text x="540" y="360" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">removes it: page count - 1, the file shrinks</text>
-<rect x="24" y="382" width="872" height="40" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
-<text x="32" y="406" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">FREE</text>
-<text x="206" y="406" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">pushed a page on the free list</text>
+<rect x="24" y="382" width="872" height="56" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+<text x="32" y="413" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">FREE</text>
+<text x="206" y="413" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">pushed a page on the free list</text>
 <text x="540" y="406" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">restores the payload kept in the FREE record,</text>
 <text x="540" y="420" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">and takes the page off the free list</text>
-<text x="24" y="458" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">Every CLR is itself redoable (it carries the bytes or header values to apply) and is never undone. ABORT ends the transaction as COMMIT would.</text>
+<text x="24" y="464" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">Every CLR is itself redoable (it carries the bytes or header values to apply) and is never undone. ABORT ends the transaction as COMMIT would.</text>
 </svg>

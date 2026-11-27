@@ -101,15 +101,15 @@ ByoDB's rule is therefore: **between two commands a cursor holds no pinned frame
 
 **Heap scans.** The scan reads one heap page at a time and decodes the rows of that page (chapter 5's `scan` does this already). A cursor over a `SeqScan` keeps those rows and the slot number of the next one, and the list of heap pages still to visit. Nothing refers to a frame. When the rows of the page run out the scan reads the next page, through the pool, as usual. A `FETCH` that ends in the middle of a page leaves the page's rows in the cursor, so resuming costs **no** page read at all.
 
-The copy is safe because of what the layers below guarantee. Under locking the cursor's table lock means nobody else changes the table; under MVCC the copy may be stale (another session may have set `xmax` after the page was read), but visibility is decided by the snapshot, which already says such changes are invisible. In both modes the copy is as good as the page.
+The copy is safe because of what the layers below guarantee. Under locking the cursor's table lock (a scanning cursor holds `S` on the table) means nobody else changes the table; under MVCC the copy may be stale (another session may have set `xmax` after the page was read), but visibility is decided by the snapshot, which already says such changes are invisible. In both modes the copy is as good as the page.
 
 **Index scans.** Here the obvious position, "the leaf I was on and the next slot in it", is the wrong one. Figure 27.3 shows why.
 
 ![An index scan suspended in leaf B while VACUUM merges leaves B and C; the saved leaf pointer is dangling, the saved key still works](figures/ch27-resume.svg)
 
-*Figure 27.3. Why an index scan remembers a key and not a leaf. While the cursor is suspended after key 40, another session's `VACUUM` removes entries, the tree merges two leaves and frees one. A pointer saved by the cursor now names a free page. The key 40 names a place in the tree that always exists.*
+*Figure 27.3. Why an index scan remembers a key and not a leaf. While the cursor is suspended after key 60, the last entry of leaf B, another session's `VACUUM` removes entries, the tree merges two leaves and frees one. A pointer saved by the cursor now names a free page. The key 60 names a place in the tree that always exists.*
 
-A B+tree scan walks the leaf chain through sibling pointers (chapter 9). If it saves the sibling pointer and the tree changes before it resumes, the pointer can name a leaf that was merged into its neighbour and freed, perhaps reused as another page. Under locking nobody else can change the table; under MVCC other sessions change tables and indexes all the time, and `VACUUM` removes entries and merges leaves. The cursor must tolerate that.
+A B+tree scan walks the leaf chain through sibling pointers (chapter 9). If it saves the sibling pointer and the tree changes before it resumes, the pointer can name a leaf that was merged into its neighbour and freed, perhaps reused as another page. Under locking a scanning cursor holds `S` on the table, so nobody else changes it (a point-lookup cursor holds only its row, but it returns at most one row and resumes by key like any index scan); under MVCC other sessions change tables and indexes all the time, and `VACUUM` removes entries and merges leaves. The cursor must tolerate that.
 
 The robust position is **the last key returned**. B+tree keys are unique (chapter 10 appends the RID to every entry), ordered, and always meaningful, so "continue with the first key greater than `k`" is a question the tree can answer whatever has happened to its shape. Resuming therefore starts with a normal descent from the root:
 
@@ -162,7 +162,7 @@ Suppose a cursor has returned 1,000 rows of a 10,000-row table and a transaction
 
 A cursor over a point lookup (`WHERE id = 7` through the primary key) holds one row lock and a table intention lock, so other sessions can change the rest of the table. The lock follows the plan's shape, as in chapter 25.
 
-**Under MVCC.** Nothing is locked and nothing waits. The cursor reads through **its transaction's snapshot**, the one taken at `BEGIN` (chapter 26, section 3), with the visibility rule of section 4 of that chapter in every scan it runs. Other sessions can update, delete, insert, roll back and run `VACUUM` between two `FETCH`es: whatever they do is a newer version or an ended deleter that the snapshot says to ignore. The cursor therefore returns what its transaction saw, even for rows committed *between `BEGIN` and `DECLARE`* (they are after the snapshot; the cursor does not take a snapshot of its own). That makes `SELECT` and `DECLARE` in one transaction agree, as the contract says.
+**Under MVCC.** Nothing is locked and nothing waits. The cursor reads through **its transaction's snapshot**, the one taken at `BEGIN` (chapter 26, section 3), with the visibility rule of section 4 of that chapter in every scan it runs. Other sessions can update, delete, insert, roll back and run `VACUUM` between two `FETCH`es: whatever they do is a newer version or an ended deleter that the snapshot says to ignore. The cursor therefore returns what its transaction saw. Rows that other sessions committed between `BEGIN` and `DECLARE` are not returned either: they are after the transaction's snapshot, and the cursor takes no snapshot of its own. A `SELECT` and a cursor in one transaction therefore always agree.
 
 The price is the one chapter 26 charged every long transaction: `VACUUM` cannot remove any version the snapshot can see, so a cursor open for an hour pins an hour of garbage (Performance, section 4). Under locking writers pay, under MVCC space pays; the cursor is the same.
 
@@ -338,12 +338,12 @@ No new flag. New statements: `DECLARE`, `FETCH`, `CLOSE`. New meta-commands: `.c
 
 ### P.8 `.cursors` and `.stats`
 
-1. **`.cursors`** lists the open cursors of the current session, one row per cursor, sorted by name: **`| <name>|<fetched>|<exhausted>`**, where `fetched` is the number of rows the cursor has returned so far and `exhausted` is `true` once a `FETCH` has returned fewer rows than asked for (or none), else `false`. Then `OK`. No cursors: a bare `OK`.
+1. **`.cursors`** lists the open cursors of the current session, one row per cursor, sorted by name: **`| <name>|<fetched>|<exhausted>`**, where `fetched` is the number of rows the cursor has returned so far and `exhausted` is `true` once a `FETCH` with n > 0 has returned fewer than n rows (`FETCH 0` never changes it), else `false`. Then `OK`. No cursors: a bare `OK`.
 2. **`.stats`** prints three more rows after `deadlocks`, in this order: **`cursors_open`** (the number of open cursors in all sessions; not zeroed by `.stats reset`), **`cursor_rows`** (rows returned by `FETCH` since the last `.stats reset`; `FETCH 0` and failed `FETCH`es add nothing), and **`pinned_frames`** (the number of buffer-pool frames with a pin count above 0 at this moment; not zeroed).
 
 ### P.9 Resources and costs
 
-1. **No pins between commands.** After every command that is not a `.pool pin`, `pinned_frames` is 0, however many cursors are open. The harness has forty cursors open in a pool of 16 frames and fetches from each.
+1. **No pins between commands.** Unless a `.pool pin` has left a frame pinned, `pinned_frames` is 0 after every command, however many cursors are open. The harness has forty cursors open in a pool of 16 frames and fetches from each.
 2. **Page reads** (cold pool, catalog warm; `r` rows per page, `P` pages, `h` and `c` as in Performance 2): the first `FETCH 10` of `DECLARE c CURSOR FOR SELECT * FROM big` on a 100,000-row table costs at most `⌈10 / r⌉ + 6` reads and less than 1% of the table; `FETCH k` on a streaming plan reads at most `⌈k / r⌉ + 4` more; the table through `F` `FETCH`es reads at most as many pages as one `SELECT` of it plus `F`. A `FETCH` through the ordered index scan reads at most `h + 1 + ⌈k / ⌊c/2⌋⌉ + k` pages. No `FETCH` writes a page.
 3. **Sort and temp pages.** A cursor that sorts writes its temp pages in its first `FETCH`, within chapter 16's bounds; a later `FETCH` on it reads no table page and writes no temp page. An ordered index cursor and `ORDER BY ... LIMIT` cursors write none, even at `--work-mem 8`.
 4. `DECLARE`, `FETCH` and `CLOSE` write **no log record** and no data page (`disk_writes`, `dirty_writes`, `flushes` and `.wal stats` `records` do not change), and with mvcc a transaction that only reads through cursors has `txid=0` and `records=0` in `.txn status`.

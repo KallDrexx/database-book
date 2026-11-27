@@ -17,9 +17,9 @@
 <line x1="150" y1="276" x2="318" y2="276" stroke="#5D6D7E" stroke-width="1.5" marker-end="url(#arrow)"/>
 <text x="234" y="268" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#1F2933">holds S</text>
 <line x1="150" y1="114" x2="318" y2="254" stroke="#C0392B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<text x="200" y="160" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">s1 wants X</text>
+<text x="198" y="128" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">s1 wants X</text>
 <line x1="150" y1="258" x2="318" y2="118" stroke="#C0392B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<text x="200" y="218" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">s2 wants X</text>
+<text x="182" y="248" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#C0392B" stroke="#FAFAF7" stroke-width="5" paint-order="stroke">s2 wants X</text>
 <line x1="40" y1="330" x2="80" y2="330" stroke="#5D6D7E" stroke-width="1.5"/>
 <text x="88" y="334" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">holds</text>
 <line x1="150" y1="330" x2="190" y2="330" stroke="#C0392B" stroke-width="2" stroke-dasharray="5 4"/>

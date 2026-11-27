@@ -27,7 +27,7 @@
 <path d="M390 168 L478 108" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <text x="404" y="128" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">COMMIT</text>
 <path d="M390 198 L478 256" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
-<text x="404" y="252" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">ROLLBACK</text>
+<text x="368" y="252" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">ROLLBACK</text>
 <path d="M650 92 L738 92" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M650 272 L738 272" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M290 150 C285 104 345 104 340 148" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>

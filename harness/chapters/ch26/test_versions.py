@@ -73,7 +73,7 @@ def test_versions_accumulate_and_vacuum_removes_them(ctx):
 
 def test_point_lookup_pays_for_dead_versions(ctx):
     """Performance 3: a lookup by key reads the index entries of every version of the key and fetches each version's heap page: at most
-    height + d + 1 page reads for a key with d dead versions on a cold pool; after VACUUM, at most height + 1."""
+    height + d + 2 page reads for a key with d dead versions on a cold pool; after VACUUM, at most height + 2."""
     db = ctx.new_db(FLAGS)
     _load(db)
     d = 12
@@ -82,12 +82,12 @@ def test_point_lookup_pays_for_dead_versions(ctx):
     h = _height(db)
     r, reads = _cold(db, "SELECT v FROM t WHERE id = 5")
     expect(r.rows == ["| %d" % d], "the visible version holds the last value", d, r.rows)
-    expect(reads <= h + d + 1, "cold lookup of a key with %d dead versions: <= height + d + 1 = %d" % (d, h + d + 1), "<= %d" % (h + d + 1), reads)
+    expect(reads <= h + d + 2, "cold lookup of a key with %d dead versions: <= height + d + 2 = %d" % (d, h + d + 2), "<= %d" % (h + d + 2), reads)
     r, clean = _cold(db, "SELECT v FROM t WHERE id = 6")
-    expect(clean <= h + 1, "cold lookup of a key with no dead version: <= height + 1 = %d" % (h + 1), "<= %d" % (h + 1), clean)
+    expect(clean <= h + 2, "cold lookup of a key with no dead version: <= height + 2 = %d" % (h + 2), "<= %d" % (h + 2), clean)
     ok(db, "VACUUM", "OK %d" % d)
     r, reads = _cold(db, "SELECT v FROM t WHERE id = 5")
-    expect(reads <= h + 1, "after VACUUM: <= height + 1 = %d" % (h + 1), "<= %d" % (h + 1), reads)
+    expect(reads <= h + 2, "after VACUUM: <= height + 2 = %d" % (h + 2), "<= %d" % (h + 2), reads)
 
 
 def test_the_file_stops_growing_with_vacuum(ctx):

@@ -64,7 +64,7 @@ What is new is a way to **name** it, for the benefit of the reader of the log an
 
 **The transaction id.** An integer that is larger than every earlier one and never reused. A counter that starts at 1 would be reused after a restart, which is wrong once ids appear in the log of a database that lives across restarts. The simplest source that survives restarts is the log itself: let the id be at least the next LSN, so a restart (which keeps LSNs going, chapter 21) never goes back. Nothing here uses the id except `.txn status`; chapters 25 and 26 attach locks and row versions to it.
 
-**The transaction table.** A real engine keeps one entry per active transaction: id, state, the LSN of its first and last record, and the **undo list** (the records it must revert if it aborts). With one transaction at a time the table is a few variables: `active`, `id`, and the list of its log records so far. Reading the log backwards from its tail visits exactly the transaction's records, because nothing else writes to the log while it is open, so the undo list can live in memory or be read back from the log files. A real system adds to every record the LSN of the transaction's **previous** record (`prevLSN`), so that the chain can be followed in a log where many transactions interleave. ByoDB does not need it: chapter 25 keeps one writing transaction at a time, so the log of an open transaction stays contiguous.
+**The transaction table.** A real engine keeps one entry per active transaction: id, state, the LSN of its first and last record, and the **undo list** (the records it must revert if it aborts). With one transaction at a time the table is a few variables: `active`, `id`, and the list of its log records so far. Reading the log backwards from its tail visits exactly the transaction's records, because nothing else writes to the log while it is open, so the undo list can live in memory or be read back from the log files. A real system adds to every record the LSN of the transaction's **previous** record (`prevLSN`), so that the chain can be followed in a log where many transactions interleave. ByoDB does not need it: chapter 25 keeps one writing transaction at a time, so the log of an open transaction stays contiguous, and chapter 26, where writers interleave, undoes from an in-memory list instead.
 
 ![States of a transaction: no transaction, active, committing, aborting, committed, aborted](figures/ch24-txn-states.svg)
 
@@ -74,7 +74,7 @@ Figure 24.3 shows the states that matter. Note the two that exist only briefly. 
 
 ### 4. Two levels of failure
 
-A statement can fail. Chapter 15 arranged for most failures to come before the first page is touched (**check everything, then change anything**), and a refused statement then costs nothing: no record, no undo. That arrangement still holds, and it remains the common path. But "most" is not "all". The disk can fill; a page can fail its checksum; the buffer pool can find every frame pinned in the middle of a B+tree split. Such a failure comes in the middle of the third phase, with some pages already changed. Before this chapter, ByoDB committed a statement like that (chapter 20 P.3.2: the changes were in the pool and would reach the file whatever the log said, so the log had to say so). With transactions that choice is no longer available, and it was never a good one.
+A statement can fail. Chapter 15 arranged for most failures to come before the first page is touched (**check everything, then change anything**), and a refused statement then costs nothing: no record, no undo. That arrangement still holds, and it remains the common path. But "most" is not "all". The disk can fill; a page can fail its checksum; the buffer pool can find every frame pinned in the middle of a B+tree split. Such a failure comes in the middle of chapter 15's third phase (find the rows, check, then change the pages), with some pages already changed. Before this chapter, ByoDB committed a statement like that (chapter 20 P.3.2: the changes were in the pool and would reach the file whatever the log said, so the log had to say so). With transactions that choice is no longer available, and it was never a good one.
 
 The policy is a **hierarchy of failure units**:
 
@@ -203,7 +203,7 @@ So replicas never show uncommitted data, by the same mechanism that kept them fr
 Every statement of a transaction pays the log append, which is memory work, and the transaction pays **one flush** for its `COMMIT`. The log is also flushed for two other reasons, which do not go away: the WAL rule (a frame is evicted, and its page-LSN is beyond `flushed_lsn`) and, in ByoDB, page allocation and release (chapter 3's allocation writes the file at once, so the log is forced first). That gives a bound that the harness uses:
 
 ```
-flushes(transaction) <= 1 + ALLOC/FREE records + dirty write-backs during it
+flushes(transaction) <= 1 + direct file writes (ALLOC, FREE, raw .page write) + dirty write-backs during it
 ```
 
 For a transaction of `N` row inserts the right-hand side grows with the **number of pages touched**, not with `N`: a 4 KiB page holds on the order of a hundred small rows, so the bound is about `N / 100` plus the pages of each index. The same `N` inserts in autocommit cost `N` flushes.
@@ -227,7 +227,7 @@ undo records       = R           (minus those already reverted by a partial roll
 log records of the whole transaction = R + R + 2      (BEGIN, ABORT)
 ```
 
-A CLR is smaller than the record it reverts: it carries the bytes to restore but not a copy of the bytes it replaces (a redo-only record needs no before-image). With records dominated by before- and after-bytes the whole log of a rolled-back transaction is about 1.5 to 2 times what its commit would have written. The log writes stay sequential; the reverts are not: they visit the transaction's pages again in the reverse of the order they were changed.
+A CLR carries the bytes to restore but no before-image (a redo-only record needs none), plus 9 bytes for `undo_next` and its inner type. For a large change it is about half the record it reverts; for a change of a few bytes it is slightly larger (as in P.12, where CLR 38 is as big as PAGE 37). With records dominated by before- and after-bytes the whole log of a rolled-back transaction is about 1.5 to 2 times what its commit would have written. The log writes stay sequential; the reverts are not: they visit the transaction's pages again in the reverse of the order they were changed.
 
 Page I/O during rollback is **at most one read per distinct page touched**, when those pages are not in the pool. A transaction that overflowed the pool (evicted its own dirty pages) pays reads to bring them back; a transaction that fit pays none, and its undo is a memory operation plus the log writes. A rollback on a cold pool and the same on a warm one differ by that factor; chapter 28 measures it.
 
@@ -310,12 +310,12 @@ No new flag, no new `.stats` key.
 1. `COMMIT` appends one `COMMIT` record, flushes the log through it, then prints `OK` (chapter 20's commit rule). A transaction that logged nothing appends nothing and flushes nothing: `lsn` and `flushes` of `.wal stats` do not move.
 2. **`BEGIN` in the log.** `.wal dump` shows a record of type `BEGIN`, with `-` as its page, immediately before the first record of any type that the transaction appends (so before an `FPI` if one comes first). One `BEGIN` per transaction that logged anything; none for one that logged nothing; none in autocommit. Its payload is your transaction id.
 3. The log of a committed transaction is therefore `BEGIN`, its records, `COMMIT`; of a rolled-back one, `BEGIN`, its records, one `CLR` per page-changing record that was not already reverted, `ABORT`. A partial rollback adds `CLR`s and no end record.
-4. **Flush count.** Let `A` be the number of `ALLOC` and `FREE` records the transaction appended and `W` the increase of `dirty_writes` during it. The number of log flushes of a transaction (counted from the `OK` of `BEGIN` through the `OK` of `COMMIT`) is at most `1 + A + W`. (Your own flushes for other reasons make the bound looser; the harness uses it with a margin of 2.)
+4. **Flush count.** Let `A` be the number of operations in which the disk manager writes the file directly (`ALLOC` and `FREE` records, and raw `.page write` commands, each of which forces the log first by chapter 20 P.3.4) and `W` the increase of `dirty_writes` during it. The number of log flushes of a transaction (counted from the `OK` of `BEGIN` through the `OK` of `COMMIT`) is at most `1 + A + W`. (Your own flushes for other reasons make the bound looser; the harness uses it with a margin of 2.)
 
 ### P.7 Crashes, restarts and exit
 
 1. If the process is killed (SIGKILL, or a fault flag of chapter 21) while a transaction is open, **none of its changes survive the restart.** If it is killed after the `OK` of `COMMIT`, **all of them do.** If it is killed during `COMMIT`, all or none. This holds whatever the pool stole, with any pool size.
-2. Recovery undoes the whole unfinished transaction, not a statement. `.recovery stats` `undo_records` counts the `PAGE`, `ALLOC` and `FREE` records it reverted; a transaction that was partly reverted before the crash is not reverted twice (chapter 21, P.3.5). The log ends with `ABORT` after recovery; a second recovery finds nothing to undo.
+2. Recovery undoes the whole unfinished transaction, not a statement. `.recovery stats` `undo_records` counts the `PAGE`, `ALLOC` and `FREE` records it reverted; a transaction that was partly reverted before the crash is not reverted twice (chapter 21, P.6.2). The log ends with `ABORT` after recovery; a second recovery finds nothing to undo.
 3. **Graceful exit** (end of input, `.exit`) with a transaction open rolls it back, flushes, and exits with code 0. After the restart nothing of it is present.
 
 ### P.8 `.txn status`
@@ -354,7 +354,7 @@ A statement that fails in the middle of its page changes is rare by design, and 
 - `.fail off` disarms.
 - Both answer a bare `OK`. Anything else is `ERR syntax`. `.fail` itself appends nothing and works in any state. `CLR`s written by an undo are not counted (an undo cannot be made to fail).
 
-`.fail after 1` followed by a command that changes a page therefore fails that command at its first change; `.fail after 3` fails it at its third. A command that makes fewer changes than `n` is not affected, and the failure stays armed for the next command that does.
+`.fail after 1` followed by a command that changes a page therefore fails that command at its first change; `.fail after 3` fails it at its third. The count is **cumulative over commands**: every `PAGE`, `ALLOC` or `FREE` record appended after `.fail after n` counts, whichever command appends it, and the count does not restart at each command. With `.fail after 3`, a command that logs one record followed by a command that logs five fails the second command at its **second** record. A command that ends before the count reaches `n` is not affected, and the failure stays armed for the next one.
 
 ### P.10 Replicas and the rest
 
@@ -368,7 +368,7 @@ A statement that fails in the middle of its page changes is rare by design, and 
 
 1. **Chapter 15.** `BEGIN`, `COMMIT` and `ROLLBACK` no longer answer "not supported". Chapter 15's test of the later features sends all three after one another; `BEGIN` and `COMMIT` answer `OK`, and `ROLLBACK` with nothing open is `ERR txn`, which that test accepts.
 2. **Chapter 20.** Autocommit is now what happens when no transaction is open. A command that changed pages and then failed is **not committed** (P.3.2 there, chapter 21 P.8.3): it is reverted and ends with `ABORT` (P.4.3). The log has one more record type, `BEGIN`; `.wal dump` accepts it, with `-` as its page.
-3. **Chapter 21.** Recovery's unit is a transaction. The `prevLSN` chain that chapter 21 mentioned as coming here is not needed while one transaction runs at a time, which chapter 25 still guarantees (one writer); it comes with logical undo (chapter 26). `.checkpoint` can be `ERR txn` (P.3.5).
+3. **Chapter 21.** Recovery's unit is a transaction. ByoDB never needs the `prevLSN` chain that chapter 21 listed: chapter 25 keeps one writer, and chapter 26 undoes logically from an in-memory undo list and, at recovery, a table scan. The chain is an optional extension (Going further). `.checkpoint` can be `ERR txn` (P.3.5).
 4. **Chapter 22.** A snapshot request may have to wait (P.10.3).
 5. **Chapter 23.** The wait of `--sync-commit` moves to the `COMMIT` of a transaction (P.10.2).
 
@@ -471,6 +471,8 @@ OK 3 rows
 
 The row `3` was inserted by an earlier statement of the same transaction and survives; `4` to `6` are gone because their statement failed and was reverted; the transaction went on and committed.
 
+The counters add up as follows. `records=6` is `BEGIN`, the three records of the one-row `INSERT` of row 3, the one record of the failed `INSERT` that was appended before the injected failure (`.fail after 2` lets the first record through), and the one `CLR` that reverted it. `undo_records=3` is the two records of the earlier `ROLLBACK` plus this one.
+
 ## Validation
 
 ```
@@ -508,5 +510,5 @@ If a test fails, rerun it alone with `--test <name>`, add `--verbose` for the fu
 - **Logical undo.** Reverting `INSERT` by deleting the row, not by restoring bytes. Which B+tree changes are logical (an entry added) and which structural (a split), and why do real engines leave splits alone ("nested top actions" in ARIES)?
 - **Fuzzy checkpoints with active transactions.** Record the transaction table in `CKPT_END` and keep the log from the oldest active transaction's first record. Redo can start later; undo can still reach what it needs.
 - **Deferring allocation.** Make `ALLOC` not force a flush by delaying the page write until the log is flushed anyway (the third row of the table in Performance 1), and measure the effect on a 10,000-row transaction.
-- **A `prevLSN` chain** and a table of active transactions rebuilt by analysis, so that undo can follow one transaction through an interleaved log (chapter 25's Going further and chapter 26 want it).
+- **A `prevLSN` chain** and a table of active transactions rebuilt by analysis, so that undo can follow one transaction through an interleaved log (chapter 25's and chapter 26's Going further mention it).
 - **Reading.** Mohan et al., *ARIES: A Transaction Recovery Method Supporting Fine-Granularity Locking and Partial Rollbacks Using Write-Ahead Logging* (1992), for the CLR and `undo_next` machinery and nested top actions; Gray and Reuter, *Transaction Processing: Concepts and Techniques* (1993); the SQLite documentation on atomic commit; and the PostgreSQL manual on transaction-id wraparound for the other side of "abort is free".

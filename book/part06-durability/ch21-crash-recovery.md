@@ -117,7 +117,7 @@ Recovery as described is ARIES with things removed, because ByoDB runs one state
 | ARIES | ByoDB in this chapter | Comes back |
 |---|---|---|
 | Many concurrent transactions; analysis rebuilds the table of those active at the crash | One statement at a time: the unfinished one is the records after the last `COMMIT` or `ABORT` | Chapters 24, 25 |
-| A `prevLSN` in every record links a transaction's records | The unfinished statement (chapter 24: transaction) is a contiguous run of LSNs, because only one runs at a time | Chapter 25, when transactions interleave |
+| A `prevLSN` in every record links a transaction's records | The unfinished statement (chapter 24: transaction) is a contiguous run of LSNs, because only one runs at a time | Never needed by ByoDB (one writer in chapter 25; chapter 26 undoes logically from an in-memory list and a table scan); an optional extension |
 | Analysis rebuilds the **dirty page table** so redo can skip pages unread; the checkpoint saves it and the active transactions | A checkpoint writes every dirty page; redo starts there and reads each page for its own page-LSN; `CKPT_END` holds only its `CKPT_BEGIN`'s LSN | Going further |
 | Runtime rollback uses the same undo code | A statement that fails after changing a page is still committed, as in chapter 20 (chapter 15 arranged for errors to come before the first change) | Chapter 24 |
 

@@ -128,9 +128,10 @@ found = rows visible to me that satisfy WHERE          # drain the scan first (H
 for each version in found:
     if version.xmax != 0:  fail with conflict
 check unique keys for the new versions                  # section 5.3
+if I have no id yet: log BEGIN; my id = its LSN         # before any new version, whose xmin is my id
 for each version in found:
     (UPDATE) store a new version, add its index entries
-    set version.xmax = my id                            # the first change gives me an id: log BEGIN
+    set version.xmax = my id
 ```
 
 An `INSERT` of several rows checks all keys first, then stores the versions.
@@ -224,9 +225,9 @@ The index entries must go first. An index entry that outlived its version would 
 
 **Schema changes.** `CREATE` and `DROP` of tables and indexes change structures that other transactions' snapshots refer to. ByoDB runs them **alone**: outside a transaction (`ERR txn` inside one), and only when no other session has an open transaction (otherwise `ERR conflict`; nothing waits). `ANALYZE` and `VACUUM` also run outside a transaction but do not need the others to end. Chapter 25's `catalog` lock did this job with a wait; the new rule is a refusal. Because no old snapshot can exist when a schema change runs, a new index covers just the versions that have no deleter.
 
-**Replicas.** A secondary applies the primary's log (chapter 22) and has no sessions that write, but it has readers, and a reader needs a snapshot. A secondary builds one from what it knows: its horizon is its `applied_lsn` plus one (every record applied so far has an LSN at or below it, so every id it knows is below the horizon), and the in-progress set is the transactions of the primary that have a `BEGIN` record in the applied log and no `COMMIT` or `ABORT`. Two consequences. A secondary applies a statement's records when the statement's end marker arrives (chapter 22's rule), so it may hold versions of transactions that are still open on the primary, and it does not show them. And **a read-only transaction on a secondary is repeatable**: it takes a snapshot at `BEGIN`, and commits that arrive later are not in it. (Chapter 25 could not offer this.) A secondary that is **promoted** (chapter 23) rolls back the transactions that were in progress on the old primary by the scan of section 7; a transaction that never finished before a failover does not commit by accident.
+**Replicas.** A secondary applies the primary's log (chapter 22) and has no sessions that write, but it has readers, and a reader needs a snapshot. A secondary builds one from what it knows: its horizon is its `applied_lsn` plus one (every record applied so far has an LSN at or below it, so every id it knows is below the horizon), and the in-progress set is the transactions of the primary that have a `BEGIN` record in the applied log and no `COMMIT` or `ABORT`. Two consequences. A secondary applies a statement's records when the statement's end marker arrives (chapter 22's rule, with `STMT` as an end marker in mvcc mode, P.12.1), so it may hold versions of transactions that are still open on the primary, and it does not show them. And **a read-only transaction on a secondary is repeatable**: it takes a snapshot at `BEGIN`, and commits that arrive later are not in it. (Chapter 25 could not offer this.) A secondary that is **promoted** (chapter 23) rolls back the transactions that were in progress on the old primary by the scan of section 7; a transaction that never finished before a failover does not commit by accident.
 
-One limit is inherited: a primary that has a transaction with changes open **defers** the handshake of a new or reconnecting secondary (chapter 24), since a base snapshot of the data file would contain that transaction's versions with no way to say they are not committed. The secondary connects when the transaction ends.
+One limit is inherited: a primary starts no **base snapshot** while a transaction with an id is open (chapter 24), since a snapshot of the data file would contain that transaction's versions with no way to say they are not committed. A secondary that needs a snapshot is served when the transaction ends; streaming the log to a secondary that needs no snapshot, such as a reconnecting one, continues as before, and the secondary hides the open transaction's versions by visibility.
 
 A second limit is real and not handled. A replica applies the primary's `VACUUM` like any other change. If the primary removes a version that a read-only transaction on a replica still needs, the replica's snapshot loses data. PostgreSQL calls it a "recovery conflict" and offers a choice between delaying the replay and cancelling the query (`hot_standby_feedback`, `max_standby_streaming_delay`). ByoDB does neither; its replicas must not hold a transaction open across a `VACUUM` of the primary.
 
@@ -256,13 +257,14 @@ How often to vacuum is a trade. Rarely: the table and its indexes are bigger tha
 
 ### 3. Lookups with dead versions
 
-An index lookup of a key reads the entries of **all** its versions, which share a leaf, and fetches each version to test it. For a key with `d` dead versions, on a cold pool:
+An index lookup of a key reads the entries of **all** its versions, which are adjacent in the leaf chain (usually one leaf, but a run of entries can straddle a leaf boundary), and fetches each version to test it. For a key with `d` dead versions, on a cold pool:
 
 ```
-reads  ≤  height + (d + 1)               index path, plus one heap page per version
+reads  ≤  height + (d + 2)               index path, one more leaf if the run straddles a boundary,
+                                         plus one heap page per version
 ```
 
-The `d + 1` is a worst case: versions on the same page cost one read between them. The harness measures it with a key updated 12 times: at most `height + 13` reads before `VACUUM` and at most `height + 1` after it. Every update of a hot row adds to the price of every later read of it until `VACUUM` runs. A workload that updates a few rows very often (a counter, a queue head) is the worst case for MVCC, and the standard remedies are to vacuum those tables often, or to keep the counter somewhere else.
+The per-version term is a worst case: versions on the same page cost one read between them. The harness measures it with a key updated 12 times: at most `height + 14` reads before `VACUUM` and at most `height + 2` after it. Every update of a hot row adds to the price of every later read of it until `VACUUM` runs. A workload that updates a few rows very often (a counter, a queue head) is the worst case for MVCC, and the standard remedies are to vacuum those tables often, or to keep the counter somewhere else.
 
 ### 4. Long transactions and the horizon
 
@@ -367,18 +369,18 @@ In mvcc mode `.stats table <t>` (chapter 19) gains two rows, printed **after** t
 3. **Recovery** (Concepts 7): analysis finds the unfinished statement (the page-changing records after the last `COMMIT`, `ABORT`, `STMT` or `TIMELINE`) and the open transactions (a `BEGIN` id with no `COMMIT` or `ABORT` of that id); redo as in chapter 21; the unfinished statement is undone physically; then every open transaction is rolled back logically by a scan of every table, and its `ABORT` is logged and flushed before the first command is read.
 4. **Checkpoints** (`.checkpoint` and the automatic one) are refused (`ERR txn`) and skipped while **any** session has a transaction with an id that has not ended.
 5. After a crash only committed transactions exist: a transaction that had not committed leaves **no version, no index entry and no `xmax`**, and its unique keys can be used again. A transaction whose `COMMIT` was acknowledged is complete.
-6. **Statement units and crash faults.** The fault-injection flags of chapter 21 work as before.
+6. **Fault flags.** The fault-injection flags of chapter 21 work as before and count the same events. A crash between a statement's last record and its `STMT` or `COMMIT` marker leaves an unfinished unit, which recovery undoes physically (P.10.3).
 
 ### P.11 What stays as before
 
-In the default mode, chapters 1 to 25 hold unchanged, with two exceptions: `VACUUM` and `VACUUM <table>` are accepted (an unknown table is `ERR name`), remove nothing and answer **`OK 0`** (chapter 15 left their answer open); and `--concurrency` rejects every value but its two. The `.stats table` keys of P.9 are not printed.
+In the default mode, chapters 1 to 25 hold unchanged (a secondary's batch rule changes only in mvcc mode, P.12.1), with two exceptions: `VACUUM` and `VACUUM <table>` are accepted (an unknown table is `ERR name`), remove nothing and answer **`OK 0`** (chapter 15 left their answer open); and `--concurrency` rejects every value but its two. The `.stats table` keys of P.9 are not printed.
 
 ### P.12 Replicas
 
-1. A secondary of an mvcc primary (both started with `--concurrency mvcc`) applies the log as chapter 22 says, and keeps the set of ids of the primary's transactions that have a `BEGIN` and no end in what it has applied (restored from its log after a restart).
+1. A secondary of an mvcc primary (both started with `--concurrency mvcc`) applies the log as chapter 22 says, with one change: in mvcc mode `STMT` ends a batch like `COMMIT` and `ABORT` do (chapter 22 P.3.2, and the start-up cut of P.3.5), so a secondary applies every record up to the last end marker it has received; visibility, not delayed apply, hides open transactions (chapter 24 P.10.1, which applies a transaction at its `COMMIT` or `ABORT`, is the rule of the default mode only). It also keeps the set of ids of the primary's transactions that have a `BEGIN` and no end in what it has applied (restored from its log after a restart).
 2. A session on a secondary takes its snapshot as in P.3.3 with the horizon `applied_lsn + 1` and that set. A statement on a secondary therefore never shows a version of a transaction that has not committed on the primary, and a transaction opened with `BEGIN` on a secondary reads one snapshot: later commits of the primary, applied meanwhile, are invisible to it and visible to a statement outside a transaction.
 3. **`.promote`** (chapter 23) rolls back the transactions in the set as in P.10.3, and appends their `ABORT` records; afterwards the new primary holds only committed versions and accepts writes to the keys those transactions had touched.
-4. The deferral of a secondary's handshake while a transaction with changes is open (chapter 24) holds: it connects when the transaction ends. A secondary restarted meanwhile still hides the open transaction's versions.
+4. Chapter 24's rule holds unchanged: the primary starts no base snapshot while any transaction with an id is open; log streaming to a secondary that needs no snapshot continues. A secondary restarted meanwhile still hides the open transaction's versions.
 
 ### P.13 Example session
 
@@ -451,7 +453,7 @@ python3 harness/run.py --cmd "<your launch command>" --through 26
 **Python tests:**
 
 - `test_si`: a **model of snapshot isolation** (the rules of this chapter restated over explicit versions) is run beside the database. Three or four sessions run random transactions (point reads, sums, updates of one row or a group, inserts, deletes; explicit and autocommit; committing and rolling back), interleaved at random, with `--page-size 1024 --pool-size 8` and a secondary index in one configuration. Every answer, including every `ERR conflict` and `ERR constraint`, must equal the model's; at the end the table and the numbers of live and dead versions must equal the model's; `VACUUM` must remove exactly the dead versions; and all of it again after a restart. A second test runs the same workloads with three SIGKILLs in the middle of them: after each, the table equals the model with every open transaction rolled back.
-- `test_versions`: the Performance numbers: after rounds of updates the version counts, the scan cost (`0.85 × (R + 1) × P0` to `1.25 × (R + 1) × P0` reads), the index entries; the cold-lookup bound `height + d + 1` for a key with `d` dead versions and `height + 1` after `VACUUM`; page counts that grow without `VACUUM` and plateau with it; an old snapshot that holds back every `VACUUM` and releases all at once.
+- `test_versions`: the Performance numbers: after rounds of updates the version counts, the scan cost (`0.85 × (R + 1) × P0` to `1.25 × (R + 1) × P0` reads), the index entries; the cold-lookup bound `height + d + 2` for a key with `d` dead versions and `height + 2` after `VACUUM`; page counts that grow without `VACUUM` and plateau with it; an old snapshot that holds back every `VACUUM` and releases all at once.
 - `test_replica`: a primary and a secondary; the secondary shows only committed transactions, whatever the log it has applied holds; a read-only transaction on the secondary is repeatable; `.promote` rolls back the primary's open transactions; a restarted secondary still hides an open transaction.
 - `test_log`: the records of P.10 in `.wal dump` (no record for a transaction that only reads or whose statements failed early; `BEGIN` at the id, `STMT` after each statement, `COMMIT` or `ABORT` at the end); a new version for every row an `UPDATE` finds; `.lookup` fetching every version (`heap_reads`); `.update` and `.delete` refusing a replaced version.
 - `test_modes`: the flag's values; the default mode's behavior (a reader waits, `VACUUM` answers `OK 0`, no version keys); no locks in mvcc; `.txn status`.
