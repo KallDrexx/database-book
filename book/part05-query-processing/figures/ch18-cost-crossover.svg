@@ -24,7 +24,9 @@
   <path d="M90,359.44 L870,79.44" stroke="#7B5EA7" stroke-width="2.5" fill="none"/>
   <circle cx="478.44" cy="220" r="6" fill="#52606D" stroke="#1F2933" stroke-width="1.5"/>
   <text class="n" x="597" y="210" text-anchor="start">SeqScan: every page of the table, P</text>
-  <text class="n" x="308.4" y="150" text-anchor="start">IndexScan: h + 1 + m</text>
+  <text class="n" x="862" y="152" text-anchor="end">IndexScan: h + 1 + m</text>
+  <path class="ln" d="M84,220 L90,220"/>
+  <text class="s" x="78" y="224" text-anchor="end">P</text>
   <text class="s" x="466.44" y="198" text-anchor="end">break-even: m is about P</text>
   <path class="ln" d="M90,360 L90,366"/>
   <text class="s" x="90" y="382" text-anchor="middle">0</text>

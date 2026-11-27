@@ -89,6 +89,7 @@ Once a meta-command is introduced it must stay supported; `--through N` runs reu
 | 13 | `.ast <sql>` (the argument is decoded as for `.tokens`; one row `\| <s-expression>`, then `OK`; errors `ERR syntax: ... at <line>:<col>`) |
 | 14 | `.bind <sql>` (the argument is decoded as for `.tokens`; a `SELECT` answers one row `\| <name>:<TYPE>` per output column, then `OK`; any other statement a bare `OK`; errors `ERR name`, `ERR type`, `ERR capacity`, or the parser's `ERR syntax: ... at <line>:<col>`) |
 | 15 | no new meta-command: a line that does not start with `.` is one SQL statement (see below) |
+| 16 | `.set agg hash\|sort\|auto` (answers `OK`; any other `.set` form is `ERR syntax`) |
 | 17 | `.set join nested\|block\|index\|hash\|auto` (answers `OK`; any other form is `ERR syntax`; see below) |
 | 18 | `.set opt on\|off` (answers `OK`; any other form is `ERR syntax`; lasts until the process exits, a new process starts `on`); SQL `EXPLAIN <select>` (see below) |
 | 19 | `.stats table <t>` |

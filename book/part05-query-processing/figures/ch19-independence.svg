@@ -420,9 +420,9 @@
   <circle cx="338.4" cy="305.1" r="2.2" fill="#5D6D7E"/>
   <circle cx="300.8" cy="138.5" r="2.2" fill="#5D6D7E"/>
   <text class="n" x="210.0" y="382" text-anchor="middle">independent columns</text>
-  <text class="s" x="210.0" y="402" text-anchor="middle">A in band: 33 of 400   B in band: 42 of 400</text>
+  <text class="s" x="210.0" y="402" text-anchor="middle">A in band: 33 of 400;   B in band: 42 of 400</text>
   <text class="s" x="210.0" y="418" text-anchor="middle">both (outlined dots): 2 of 400 = 0.5%</text>
-  <text class="s" x="210.0" y="434" text-anchor="middle">product of the two fractions: 0.9%, close to the truth</text>
+  <text class="s" x="210.0" y="434" text-anchor="middle">product of the two fractions: 0.9% (close enough)</text>
   <rect x="500" y="60" width="300" height="300" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5"/>
   <rect x="620.0" y="60" width="30.0" height="300" fill="#0277BD" fill-opacity="0.12" stroke="#0277BD" stroke-dasharray="4 3"/>
   <rect x="500" y="210.0" width="300" height="30.0" fill="#0277BD" fill-opacity="0.12" stroke="#0277BD" stroke-dasharray="4 3"/>
@@ -827,7 +827,7 @@
   <circle cx="623.7" cy="232.1" r="3.4" fill="#0277BD" stroke="#1F2933" stroke-width="1"/>
   <circle cx="563.7" cy="293.2" r="2.2" fill="#5D6D7E"/>
   <text class="n" x="650.0" y="382" text-anchor="middle">B follows A</text>
-  <text class="s" x="650.0" y="402" text-anchor="middle">A in band: 40 of 400   B in band: 44 of 400</text>
+  <text class="s" x="650.0" y="402" text-anchor="middle">A in band: 40 of 400;   B in band: 44 of 400</text>
   <text class="s" x="650.0" y="418" text-anchor="middle">both (outlined dots): 38 of 400 = 9.5%</text>
   <text class="s" x="650.0" y="434" text-anchor="middle">product of the two fractions: 1.1%, far below the truth</text>
 </svg>

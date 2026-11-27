@@ -48,11 +48,7 @@
   <text class="s" x="628" y="260.5" text-anchor="middle">one line per operator</text>
   <path class="ar" d="M740,134 C700,170 640,190 628,220"/>
   <text class="s" x="604" y="182" text-anchor="end">print</text>
-  <rect x="376" y="220" width="152" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5" stroke-dasharray="4 3"/>
-  <text class="n" x="452" y="240.5" text-anchor="middle">opt off</text>
-  <text class="s" x="452" y="256.5" text-anchor="middle">skips the rules and</text>
-  <text class="s" x="452" y="272.5" text-anchor="middle">the index choice</text>
-  <path class="ar" d="M452,134 L452,220"/>
-  <text class="s" x="460" y="178" text-anchor="start">bypass</text>
+  <path d="M452,70 L452,58 L804,58 L804,68" fill="none" stroke="#52606D" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text class="s" x="628" y="52" text-anchor="middle">.set opt off: skips the rules and the index choice</text>
   <text class="s" x="24" y="322" text-anchor="start">The same chain plans the WHERE of UPDATE and DELETE. EXPLAIN stops after the physical plan.</text>
 </svg>

@@ -29,7 +29,7 @@ A statement reaches the executor having passed three gates. The tokenizer and pa
 
 ![The stages from a SQL line to rows](figures/ch15-pipeline.svg)
 
-*Figure 15.2. The path of one statement. This chapter builds the last three stages: the simplest possible plan, the operators that run it, and the answer.*
+*Figure 15.2. The path of one statement. This chapter builds the Plan and Execute stages and the answer they return; storage is what Parts II and III built.*
 
 A **physical plan** is a tree of **operators**. Each operator does one small thing to a stream of rows: read a table, drop the rows that fail a test, compute new columns, stop after n. The leaves read data; the root hands rows to the protocol layer. Plans for different statements differ in their shape, not in the machinery that runs them.
 
@@ -118,7 +118,7 @@ Unary minus follows the same rule: `-(-9223372036854775808)` overflows, while th
 
 REAL arithmetic is IEEE-754 double arithmetic with an INTEGER operand converted first. ByoDB never stores NaN or infinity (chapter 2), so an operation whose result is not finite is `ERR type`: `1e308 * 10` and `1.5 / 0` are errors, not `inf`, and dividing by `0` or `0.0` is an error whatever the types. Underflow toward zero is silent.
 
-Other systems choose differently: SQLite returns NULL for `1 / 0`, MySQL too unless a strict mode is on, PostgreSQL raises an error. A NULL hides a bug in the data behind a value that every later comparison silently rejects. Whatever you choose, make it identical at every call site; ByoDB's choice is fixed in the Project section so the tests can check it.
+Other systems choose differently: SQLite returns NULL for `1 / 0`, MySQL returns NULL too (with a warning; its strict mode turns it into an error only for `INSERT` and `UPDATE`), PostgreSQL raises an error. A NULL hides a bug in the data behind a value that every later comparison silently rejects. Whatever you choose, make it identical at every call site; ByoDB's choice is fixed in the Project section so the tests can check it.
 
 **`LIKE`.** `s LIKE p` matches the whole of `s` against `p`, where `%` is any run of characters (including none), `_` exactly one, everything else itself, case-sensitively. A character is a code point, not a byte: `'é' LIKE '_'` is true. There is no escape character. The obvious recursive matcher takes exponential time on `%a%a%a%a%b` against a long string of a's. The two-pointer algorithm with one backtrack point does not:
 
@@ -140,7 +140,7 @@ match(s, p):
 
 Only the *last* `%` is ever revisited: earlier ones can always match as little as possible. The cost is at most `len(s) × len(p)`. (Real engines also turn a pattern without a leading `%` into an index range; that is chapter 18.)
 
-**Order of evaluation.** An expression can fail, so the tests need to know what runs when. The rule is the simplest that is still useful: **operands are evaluated left to right, all of them, except that `AND` and `OR` may skip their right operand when the left one decides.** `false AND x` is false without looking at x, `true OR x` is true without looking at x, and `NULL AND x` still evaluates x, because it might be false. Everything else evaluates everything even when a NULL has settled the result: `NULL + 1 / 0` is an error, and so are `x IN (7, 1 / 0)` and `x BETWEEN 0 AND 1 / 0`. You can rely on `WHERE den <> 0 AND 10 / den > 1`: a row with `den = 0` never reaches the division. (SQL promises no such thing, and PostgreSQL's documentation warns about it. ByoDB promises it, and chapters 18 and 19 must keep the promise when they move conditions around.)
+**Order of evaluation.** An expression can fail, so the tests need to know what runs when. The rule is the simplest that is still useful: **operands are evaluated left to right, all of them, except that `AND` and `OR` may skip their right operand when the left one decides.** `false AND x` is false without looking at x, `true OR x` is true without looking at x, and `NULL AND x` still evaluates x, because it might be false. Everything else evaluates everything even when a NULL has settled the result: `NULL + 1 / 0` is an error, and so are `x IN (7, 1 / 0)` and `x BETWEEN 0 AND 1 / 0`. You can rely on `WHERE den <> 0 AND 10 / den > 1`: a row with `den = 0` never reaches the division. (SQL promises no such thing, and PostgreSQL's documentation warns about it. ByoDB promises it with `.set opt off`, and with the optimizer on for conjuncts of one table, which chapter 18 keeps in written order in one `Filter`; a guard on another table's column may be lost when the optimizer moves a condition below a join, chapter 18, P.3.4.)
 
 **Storing a value.** The binder has accepted the types (chapter 14, P.4.6), so the only conversion left is **widening**: an INTEGER stored in a REAL column becomes the REAL of the same value. NULL stores as NULL, subject to `NOT NULL` (section 5).
 
@@ -150,7 +150,7 @@ With operators and expressions in hand, a `SELECT` over one table is the chain o
 
 **Which order do the rows come in?** The order of the scan: SQL promises no order without `ORDER BY`, and ByoDB promises exactly one thing, that the order is the same every time as long as the table does not change, and that `Filter`, `Project` and `Limit` do not reorder. It makes `LIMIT 10 OFFSET 20` and `LIMIT 10 OFFSET 30` select different, non-overlapping rows, which is what anyone paging through a table expects, and the tests check it. (From chapter 18 a `WHERE` on an indexed column may be answered through the index, and the rows then come in the order of that index scan; the rule is about the order of a given plan, and chapter 18, P.7 restates it.)
 
-**Pipelining.** Every operator in this chapter's plans is **pipelined**: it produces rows as input arrives and keeps a few values of state, so a plan's memory is a few counters whatever the table size. The contrast is a **materializing** (or *blocking*, or *pipeline-breaking*) operator such as a sort, which cannot produce its first row before reading its whole input. Chapters 16 and 17 add several, and a plan stops pipelining at the first. Pipelining turns `LIMIT 10` into reading one page, and what a blocking operator below the `Limit` forfeits: `ORDER BY ... LIMIT 10` must sort everything before it knows the ten.
+**Pipelining.** Every operator in this chapter's plans is **pipelined**: it produces rows as input arrives and keeps a few values of state, so a plan's memory is a few counters whatever the table size. The contrast is a **materializing** (or *blocking*, or *pipeline-breaking*) operator such as a sort, which cannot produce its first row before reading its whole input. Chapters 16 and 17 add several, and a plan stops pipelining at the first. Pipelining is what turns `LIMIT 10` into reading one page, and it is exactly what a blocking operator below the `Limit` forfeits: `ORDER BY ... LIMIT 10` must sort everything before it knows the ten.
 
 **Complete or nothing.** A `SELECT` has two possible answers: rows then `OK <n> rows`, or one `ERR` line and no rows. A statement that fails on its 5,000th row would break that if rows were sent as they were produced, so the executor **buffers** the result, writes it out when the plan has finished, and on an error discards it and sends `ERR`. The buffer is the size of the answer the client is about to receive anyway. Real streaming, where a client fetches a few rows at a time of a result never held in memory, comes with cursors in chapter 27 and costs real design: the executor must suspend between calls, and an error mid-stream must be reported *after* rows were delivered.
 
@@ -166,7 +166,7 @@ A statement that changes data is a query with a different root. `DELETE FROM t W
 
 *Figure 15.5. Left: an update applied during the scan. The row grows, moves to a later page, and the scan finds it again. Right: the same statement with the matching rows collected first.*
 
-The index scan is the textbook case, but you can meet the problem with this chapter's sequential scan. When an updated record grows and no longer fits its page, chapter 5's heap stores it elsewhere, possibly on a page the scan has not reached yet, and the scan finds the moved record when it gets there. Updating `x = x + 1000000` on a full table makes every record grow by a few bytes and sends many of them to later pages; if the scan is still running, those rows are updated twice.
+The index scan is the textbook case, but you can meet the problem with this chapter's sequential scan. When an updated record grows and no longer fits its page, chapter 5's heap stores it elsewhere, possibly on a page the scan has not reached yet, and, if your scan reports a moved record where it now lives (chapter 5 allows either), the scan meets the record again when it gets there. Updating `x = x + 1000000` on a full table makes every record grow by a few bytes and sends many of them to later pages; if the scan is still running, those rows are updated twice.
 
 PostgreSQL's remedy is to give every row version the ID of the command that created it, so a command never sees its own writes; SQLite copies the row IDs it will change into a temporary table when an update could disturb its scan. The remedy here is the most direct: **a statement that changes data reads all the rows it will change before it changes any.** The Update (and Delete) operator drains its child into a list of `(RID, old row)` pairs, `open` to `close`, and only then writes. The scan is finished before the first write, so nothing interferes. This makes the operator **blocking** by design: it costs memory proportional to the number of matching rows, and the first change waits for the last read. Real systems spill such a list to temporary files once it is large.
 
@@ -218,7 +218,7 @@ The second formula is the one this chapter exists to teach. A scan consumed thro
 ceil((m + k) / r) + d          pages, where r = rows per page and d = the pages the scan needs to find its first page
 ```
 
-pages. With `r` around 114 for the harness's 40-byte rows, `LIMIT 10` reads 3 pages of the 890 (a heap page, and a page or two of bookkeeping to find it), `LIMIT 10 OFFSET 20000` reads 175 (the offset rows are skipped, but they must be *read* to be counted), and `LIMIT 0` reads no heap page: `Limit` answers end before it asks its child for anything (opening the scan may read the table's directory).
+With `r` around 114 for the harness's rows of about 30 encoded bytes (about 36 with the slot entry), `LIMIT 10` reads 3 pages of the 890 (a heap page, and a page or two of bookkeeping to find it), `LIMIT 10 OFFSET 20000` reads 175 (the offset rows are skipped, but they must be *read* to be counted; `r` is an average, and the early rows have small ids and so shorter varints, which is why the measured figure is a few pages under the formula), and `LIMIT 0` reads no heap page: `Limit` answers end before it asks its child for anything (opening the scan may read the table's directory).
 
 ![Pages read by four queries on a table of 890 pages](figures/ch15-limit-cost.svg)
 
@@ -263,7 +263,7 @@ This section is normative. The harness tests exactly what is written here and no
 1. An **executor** over the heap files, indexes and catalog of the earlier chapters: the operators `SeqScan`, `Filter`, `Project` and `Limit` behind the interface `open`, `next`, `close`, and the three data-changing statements of section 5.
 2. A **planner**: the chain of section 1 for a `SELECT`, with a `SeqScan` as the only way to read a table.
 3. An **expression evaluator** with the semantics of P.4.
-4. **SQL as a request.** A request line that does not start with `.` is one SQL statement. It is tokenized, parsed and bound as chapters 12 to 14 specify (the same errors, the same positions), then executed. A line that is empty or only spaces and tabs is still ignored. Chapter 1's rule that such a line is `ERR syntax` now applies only to a line that is not a statement.
+4. **SQL as a request.** A request line that does not start with `.` is one SQL statement. It is tokenized, parsed and bound as chapters 12 to 14 specify (the same errors, the same positions), then executed. A line that is empty or only spaces and tabs is still ignored. Chapter 1's rule that a non-blank line without a leading dot is `ERR syntax` now applies only when the line is not a valid SQL statement.
 
 No new flags, no new meta-commands, no new `.stats` keys. Everything in chapters 1 to 14 keeps working, on the same tables: SQL and the meta-commands use one catalog, one set of indexes and one buffer pool.
 
@@ -308,7 +308,7 @@ Everything in this section applies to every expression, wherever it appears: sel
 1. The table must exist and the rows must bind (chapter 14, P.6). The value expressions mention no columns.
 2. A row is built by placing each value in its column; columns the statement does not list are NULL. The column list may be in any order and need not name every column.
 3. Every row's expressions are evaluated first (so a run-time error beats a constraint error). INTEGER values widen into REAL columns.
-4. Then, for every row in order, `NOT NULL` and primary key columns are checked (`ERR constraint`), then each index: a key longer than a quarter page is `ERR capacity`, and a unique index refuses a row whose columns are all non-NULL and equal to the columns of an existing row **or of an earlier row of the same statement** (`ERR constraint`). A row with a NULL in a unique index's columns never conflicts.
+4. Then the checks run in **two passes** (the one rule of the statement checks, repeated in P.7.4 and P.8.3). Pass 1: `NOT NULL` and primary key columns of every row, in row order (`ERR constraint`). Pass 2, only if pass 1 found nothing: the index checks. A key longer than a quarter page is `ERR capacity`, and a unique index refuses a row whose columns are all non-NULL and equal to the columns of an existing row **or of an earlier row of the same statement** (`ERR constraint`). A row with a NULL in a unique index's columns never conflicts. Which of a key size and a uniqueness violation is reported first, when one statement has both, is unspecified; the harness never builds such a statement. Example: when row 1 of an `INSERT` has a key too long for its index and row 2 has a NULL in a `NOT NULL` column, the answer is `ERR constraint`, because pass 1 sees every row before pass 2 sees any.
 5. Only if no row is refused, the rows are inserted. Otherwise nothing is: the table, its indexes, and the pages are as before.
 
 ### P.6 SELECT
@@ -324,7 +324,7 @@ Everything in this section applies to every expression, wherever it appears: sel
 1. `UPDATE t SET c1 = e1, ... [WHERE cond]`: every expression is evaluated against the row as it was before the statement. The answer `OK <n>` counts the rows for which the condition was true, whether or not any value changed.
 2. `DELETE FROM t [WHERE cond]`: `OK <n>` counts the rows removed.
 3. **Each row once.** A statement visits each matching row exactly once, whatever the update does to its size, its position, or the columns the `WHERE` tests (the Halloween rule).
-4. **Checks on the final state.** For `UPDATE`: `NOT NULL` and primary key columns, then key sizes, then uniqueness: the new keys of the changed rows, together with the keys of the rows that stay, must satisfy every unique index. A key may pass through a duplicate while the statement runs: `UPDATE t SET id = id + 1` on ids 1 to n succeeds. Failing any check is `ERR constraint` or `ERR capacity`, and nothing is changed.
+4. **Checks on the final state.** For `UPDATE`, the same two passes as P.5.4: `NOT NULL` and primary key columns of every changed row first, then key sizes and uniqueness: the new keys of the changed rows, together with the keys of the rows that stay, must satisfy every unique index. A key may pass through a duplicate while the statement runs: `UPDATE t SET id = id + 1` on ids 1 to n succeeds. Failing any check is `ERR constraint` or `ERR capacity`, and nothing is changed.
 5. **Indexes and RIDs.** After the statement every index holds exactly one entry per row, for the row's new columns, and a row keeps its RID. `.lookup` shows the result.
 6. **A failing statement.** A run-time error while evaluating `WHERE` or `SET` (for any row), or a failed check, leaves the table and all indexes as they were, and writes no page: the next `.pool flush` writes nothing (`OK 0`).
 
@@ -332,7 +332,7 @@ Everything in this section applies to every expression, wherever it appears: sel
 
 1. `ERR syntax` from the tokenizer or parser, with the position of chapter 13.
 2. `ERR name` and `ERR type` from the binder, in the order of chapter 14, P.8. Nothing runs, and a counter does not move.
-3. At run time, in this order: `ERR type` from evaluating expressions (all rows of an `INSERT`, all matches of an `UPDATE`); then `ERR constraint` for `NOT NULL`, then for uniqueness; `ERR capacity` for key sizes is reported with the constraint checks, in row order.
+3. At run time, in this order: `ERR type` from evaluating expressions (all rows of an `INSERT`, all matches of an `UPDATE`); then pass 1 of the constraint checks (`ERR constraint` for `NOT NULL` or a primary key column, every row in row order), then pass 2 (`ERR capacity` for a key size, `ERR constraint` for uniqueness, in either order; P.5.4).
 
 From chapter 18 on, `.set opt off` gives the plans of this chapter. With the optimizer on, a statement may skip rows through an index or fold a condition away, and so may succeed where this chapter's rules say it fails (chapter 18, P.3.4); the tests of this chapter's error rules therefore run with the optimizer off.
 

@@ -33,7 +33,7 @@ Return to the pipeline of chapter 15. A `SeqScan` produces a row, `Filter` tests
 
 An operator **blocks** (the textbook word is *pipeline breaker*) when its first output depends on all of its input. Sorting does: the first row of `ORDER BY x` is the smallest `x` in the table, and the only way to know that is to look at every row. Aggregation does: `SELECT count(*) FROM t` is wrong until the scan ends. `DISTINCT` does not have to: it can return a row the first time it sees it, so a `LIMIT 3` above it can still stop the scan early. A blocking operator **consumes** its input, keeping what it needs, and then **produces** its output row by row. The first call of `next` does all the consuming.
 
-The cost consequence is easy to forget. `SELECT * FROM t ORDER BY x LIMIT 10` reads all of `t`, where `SELECT * FROM t LIMIT 10` reads a page. The `LIMIT` still helps, but differently: it lets the sort remember ten rows instead of all of them (section 5). Chapter 18's planner will remove some sorts by reading an index in key order; until then an `ORDER BY` is a full scan.
+The cost consequence is easy to forget. `SELECT * FROM t ORDER BY x LIMIT 10` reads all of `t`, where `SELECT * FROM t LIMIT 10` reads a page. The `LIMIT` still helps, but differently: it lets the sort remember ten rows instead of all of them (section 5). An index read in key order could remove some sorts, but ByoDB's planner does not do that (chapter 18 explains why); only chapter 27's ordered cursors use index order, so in a query an `ORDER BY` sorts its whole input.
 
 The second consequence is about memory. A pipelined operator needs memory for one row; a blocking one needs memory in proportion to its input or its number of groups, and a database does not have that to give: a server runs many queries, and a statement that allocates until the process dies is an outage. So every blocking operator gets a **memory budget**, `--work-mem` pages (default 64: 256 KiB with 4 KiB pages), and one plan for data that does not fit: write it to disk, in a form that can be read back efficiently.
 
@@ -152,7 +152,7 @@ Aggregates combine with ordinary expressions: `SUM(price * qty)` aggregates a co
 
 `GROUP BY e1, ..., en` splits the rows into **groups** of rows that agree on every `ei`. There is one result row per group, and in it the aggregates describe the group's rows. Chapter 14 already checked that a select item is either a group expression, an aggregate, or built from those; this chapter makes it run.
 
-Rows **agree** when each pair of values is equal, and for grouping **NULL equals NULL**: all rows with a NULL key form one group, and `SELECT age, count(*) FROM p GROUP BY age` has a row for `NULL`. (`INTEGER` and `REAL` keys group by numeric equality, so `0.0` and `-0.0` are one group.)
+Rows **agree** when each pair of values is equal, and for grouping **NULL equals NULL**: all rows with a NULL key form one group, and `SELECT age, count(*) FROM p GROUP BY age` has a row for `NULL`. (`INTEGER` and `REAL` keys group by numeric equality, so `0.0` and `-0.0` are one group; which of the equal values the group's key cell prints is unspecified, and the harness uses no data where they print differently, here and for `DISTINCT`.)
 
 Without a `GROUP BY` but with an aggregate in the select list or `HAVING`, the whole table is **one group**, with a famous edge case. `SELECT count(*), sum(x) FROM t WHERE false` returns **one** row, `0` and NULL: the empty set is still a group. With a `GROUP BY` the same empty input returns **no** rows, since there is no group to describe. A reader who builds a hash table and prints its contents gets the second behaviour for both, and the harness tests the first.
 
@@ -168,7 +168,7 @@ There are two classical ways to find the groups, and this chapter builds both.
 
 **Hash aggregation** keeps a table from group key to **state**: the running values of the group's aggregates. For each input row, compute its key and the arguments of the aggregates, find the state (creating it if the key is new), and fold the arguments in. The states are small: `COUNT` is one integer, `SUM` one number, `AVG` a sum and a count, `MIN` and `MAX` one value. When the input ends, the table holds the answer. Memory is proportional to the number of **groups**, not the number of rows, so `SELECT g, sum(v) FROM t GROUP BY g` with ten values of `g` uses ten states whatever the size of `t`. The input is read once and never stored. The output order is whatever the table gives, which is nothing in particular; without an `ORDER BY` the order of groups is yours to choose.
 
-**Sort aggregation** sorts the input rows by the group key (with the external sort of section 4) and then walks through the sorted rows: a group is a run of consecutive equal keys, so one state is enough, and it is emitted when the key changes. Memory for the aggregation itself is a single state, and the cost is the sort of the whole input, which is a lot more than a hash table of ten entries. What it buys is a byproduct: the output is **ordered by the group key**, which may be exactly what an `ORDER BY` above it, or a merge join (chapter 17), needs. Chapter 18 will exploit that when it plans; this chapter only builds the operator and a switch to choose it.
+**Sort aggregation** sorts the input rows by the group key (with the external sort of section 4) and then walks through the sorted rows: a group is a run of consecutive equal keys, so one state is enough, and it is emitted when the key changes. Memory for the aggregation itself is a single state, and the cost is the sort of the whole input, which is a lot more than a hash table of ten entries. What it buys is a byproduct: the output is **ordered by the group key**, which may be exactly what an `ORDER BY` above it, or a merge join (chapter 17), needs. A planner could exploit that to skip a later sort; ByoDB's does not, and this chapter only builds the operator and a switch to choose it.
 
 The input rows of both operators have one shape, which the harness relies on: the **group key cells**, followed by one cell for the argument of each distinct aggregate call that has one (`COUNT(*)` has none). Sort aggregation sorts those rows. Hash aggregation reads those rows.
 
@@ -182,7 +182,7 @@ Hash aggregation's promise, memory proportional to groups, fails when there are 
 
 *Figure 16.7. Groups already in the table keep being updated in memory. A row whose group is new, arriving after the table is full, is written to the partition its key hashes to. After the input ends the table is emitted and freed and each partition is processed in turn by the same procedure, with a different hash.*
 
-The rule is: **a group in the table keeps being aggregated in memory; once the table has reached its budget, a row of a group that is not in the table goes to a temp partition chosen by `hash(key) mod F`.** No group is ever split: it is in the table from its first row on, or it never gets in at this level and all its rows go to the same partition. When the input is finished, emit the table, free it, and run the same procedure on each partition, which holds about `1/F` of the spilled groups and is more likely to fit. Each level must hash differently (include the level number), or a partition would be sent whole into one partition forever.
+The rule is: **a group in the table keeps being aggregated in memory; once the table has reached its budget, a row of a group that is not in the table goes to a temp partition chosen by `hash(key) mod F`.** Here `F` is the number of partitions, each with one output page in memory beside the input page (P.10's bounds assume `F = max(2, B − 2)`). No group is ever split: it is in the table from its first row on, or it never gets in at this level and all its rows go to the same partition. When the input is finished, emit the table, free it, and run the same procedure on each partition, which holds about `1/F` of the spilled groups and is more likely to fit. Each level must hash differently (include the level number), or a partition would be sent whole into one partition forever.
 
 ```
 function hash_aggregate(rows, level):
@@ -201,7 +201,7 @@ function hash_aggregate(rows, level):
 
 (The condition `table is empty` guarantees progress: at least one group is always in memory, even if it alone exceeds the budget; a group key larger than the whole budget is slow but not an error.)
 
-Memory use is `M` for the table plus `F` output pages, one per partition, and the partitions are written once and read once per level. If the states of all groups total `S` pages and the budget is `B`, about `⌈log_F(S / B)⌉` levels are needed, each writing at most the pages of rows that reached it: usually one or two. A row whose group was in memory costs no I/O at all, so the algorithm degrades gracefully: with a table twice the budget, about half the rows are spilled, not all.
+Memory use is `M` for the table plus `F` output pages, one per partition (the allowance P.2.3's `2M` ceiling covers), and the partitions are written once and read once per level. If the states of all groups total `S` pages and the budget is `B`, about `⌈log_F(S / B)⌉` levels are needed, each writing at most the pages of rows that reached it: usually one or two. A row whose group was in memory costs no I/O at all, so the algorithm degrades gracefully: with a table twice the budget, about half the rows are spilled, not all.
 
 Many systems prefer to sort-aggregate under pressure instead, reducing each run to one row per group as it is written; that is an exercise in Going further.
 
@@ -241,13 +241,13 @@ A sort of a table of `P` pages reads the table once (`P` reads, no more) and wri
 | temp pages written | `N × m` (run generation is the first write of `N`; the last merge writes nothing) |
 | temp pages read | `N × m` |
 
-Taking `N = 400` pages and `B = 8`: `R = 50`, fan-in 7, `m = ⌈log₇ 50⌉ = 3`, so 1,200 pages written and 1,200 read, three times the data in each direction. With `B = 16`, `R = 25`, fan-in 15, `m = 2`. With `B = 64`, `R = 7`, `m = 1`: the data is written once. This is why the memory budget is the most valuable setting a database has: doubling `B` shrinks both `R` and the base of the logarithm, and the number of passes falls in steps. The step positions are where `R` crosses a power of `B − 1`.
+Taking `N = 400` pages and `B = 8`: `R = 50`, fan-in 7, `m = ⌈log₇ 50⌉ = 3`, so 1,200 pages written and 1,200 read, three times the data in each direction. With `B = 16`, `R = 25`, fan-in 15, `m = 2`. With `B = 64`, `R = 7`, `m = 1`: the data is written once. This is why the memory budget is the most valuable setting a database has: doubling `B` halves `R` and raises the base of the logarithm (the fan-in `B − 1`), and the number of passes falls in steps. The step positions are where `R` crosses a power of `B − 1`.
 
 Temp I/O is **sequential**: runs are written and read in order, and a merge reads `B − 1` runs in turn, so real systems give each run input a buffer of several pages, trading fan-in for sequentiality. It also competes with the buffer pool and the log for the same device. Real systems therefore try hard to avoid the first spill, and the most effective way is the next section.
 
 ### 2. Top-N and the cost of LIMIT
 
-`ORDER BY ... LIMIT k` costs `P` reads, `O(N log k)` comparisons, memory for `k` rows and no temp I/O when `k` rows fit in the budget; sorting first and limiting after costs the passes of section 1. The heap does not make the scan cheaper (any row might be among the best); it removes everything after it. `OFFSET` counts in `k`: `LIMIT 10 OFFSET 1000000` needs a heap of a million and ten rows, a sort in disguise, which is why paging through large offsets is expensive in every database. Chapter 18 will make the best case free: an index that delivers rows in key order lets `ORDER BY x LIMIT k` read `k` entries and stop.
+`ORDER BY ... LIMIT k` costs `P` reads, `O(N log k)` comparisons, memory for `k` rows and no temp I/O when `k` rows fit in the budget; sorting first and limiting after costs the passes of section 1. The heap does not make the scan cheaper (any row might be among the best); it removes everything after it. `OFFSET` counts in `k`: `LIMIT 10 OFFSET 1000000` needs a heap of a million and ten rows, a sort in disguise, which is why paging through large offsets is expensive in every database. An index that delivers rows in key order would make the best case free, letting `ORDER BY x LIMIT k` read `k` entries and stop; ByoDB's planner does not use it that way (chapter 18), and only chapter 27's ordered cursors do.
 
 ### 3. The cost of grouping
 
@@ -344,7 +344,7 @@ Chapter 15's statements and the clauses `ORDER BY`, `DISTINCT`, `GROUP BY`, `HAV
 1. Stages run in the order of Concepts 11. Rows travel as in chapter 15.
 2. **Complete or nothing**: a statement with an error returns only the `ERR` line, with no row lines, changes nothing and leaves no temp file.
 3. A statement that does not fit its budget must not fail. In particular, a sort, an aggregation or a `DISTINCT` with a **single row (or group) larger than the whole budget** works.
-4. The answer must not depend on `--work-mem`, `--page-size`, `--pool-size` or `.set agg` (except where P.3.4, P.4.1 and P.5.4 leave the order open, and for the order of REAL sums).
+4. The answer must not depend on `--work-mem`, `--page-size`, `--pool-size` or `.set agg` (except where P.5.4 and P.6.2 leave the order open, and for the order of REAL sums).
 
 ### P.8 The meta-command .set agg
 

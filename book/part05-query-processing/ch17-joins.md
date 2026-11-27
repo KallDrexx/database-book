@@ -34,6 +34,8 @@ emp:  id | name | dept        dept:  id | name
        4 | di   | NULL
 ```
 
+(The tables are shown with only the columns this paragraph needs. Examples below that mention `mgr`, `sal` or `boss` use the wider tables of the example session in P.9.)
+
 The **Cartesian product** (or **cross product**) of two tables is every row of one paired with every row of the other: 4 × 3 = 12 combinations, each as wide as both rows together. A join is the product with a filter:
 
 ```
@@ -170,7 +172,7 @@ M + m × (h + 1) + k
 
 *Figure 17.5. One probe per outer row: a descent of `h` pages, then a heap fetch for each RID.*
 
-When does it lose? When `m` is large. Each probe is a *random* access, several pages away from the last, and `m` probes cost `m × (h + 1)`. If the outer has a million rows against a 1,000-page inner table, the million probes read far more pages than 1,000 scans' worth (a hash join reads 1,000). The index join shines when the outer input is **small and selective** (a few rows after a `WHERE`) and the inner table is **large and indexed**: the pattern of "look up this customer's orders".
+When does it lose? When `m` is large. Each probe is a *random* access, several pages away from the last, and `m` probes cost `m × (h + 1)`. If the outer has a million rows against a 1,000-page inner table, the million probes read three or four million pages, where a hash join reads the inner table's 1,000 pages once. The index join shines when the outer input is **small and selective** (a few rows after a `WHERE`) and the inner table is **large and indexed**: the pattern of "look up this customer's orders".
 
 An index is usable for a step when:
 
@@ -214,7 +216,7 @@ The hash join has a start-up cost: the probe cannot start until the whole inner 
 
 The budget `--work-mem` is a limit, not a hint: with 64 pages of 4 KiB, a hash table of a million rows is not allowed. A hash join over a large inner table has to spill, and the classic way is **Grace hash join**, named after the Japanese GRACE database machine (Figure 17.7).
 
-1. **Partition.** Choose a number of partitions `p` (the fan-out; `B − 2` is the largest that leaves two pages for reading input and writing output). Scan the inner table and write each row with a NULL-free key to partition file `h(key) mod p`. Then stream the outer input and write its rows to the matching *probe* files.
+1. **Partition.** Choose a number of partitions `p` (the fan-out; `B − 1` would fit, since the output buffers are the partition pages themselves and one page reads the input, but ByoDB's bounds assume at most `B − 2`, which leaves a spare page). Scan the inner table and write each row with a NULL-free key to partition file `h(key) mod p`. Then stream the outer input and write its rows to the matching *probe* files.
 2. **Join the pairs.** The rows with equal keys have equal hashes, so they are in the *same numbered* pair of files. For each pair, load the build file into a hash table (it is about `1/p` of the build side, so it fits if the whole was at most `p` times the budget), then stream the probe file through it.
 
 ![Grace partitioning of both inputs and the join of each pair](figures/ch17-grace-partitioning.svg)
@@ -263,7 +265,7 @@ Let `M` and `N` be the pages of the outer and inner tables (when the outer is a 
 | Block nested loop | `M + ⌈M / (B − 2)⌉·N` | 0 | `B − 2` pages of outer rows |
 | Index nested loop | `M + m·(h + 1) + k` | 0 | one page per input and index path |
 | Hash join, build side fits | `M + N` | 0 | the inner table |
-| Hash join, one-level spill | `M + N` | about `2 (M + N)` | `B` pages |
+| Hash join, one-level spill | `M + N` | about `M + N` (and as many read back) | `B` pages |
 | Sort-merge (concept) | `M + N` plus sorting | about the sort's | `B` pages |
 
 Figure 17.8 shows the first four for one query. The reads are the `disk_reads` the harness measures after `.pool clear` and `.stats reset`.
@@ -294,7 +296,7 @@ The **pool** is separate. It does not count against `--work-mem`: the work budge
 - **PostgreSQL** has nested loop (with an index on the inner side), hash join and merge join. Its hash join splits into **batches** (a power of two) when the table exceeds `work_mem`, and can grow the number of batches while building: Grace with hybrid keeping of batch 0. The planner picks by cost. Block nested loop does not exist; a plain nested loop reads the inner side through the buffer cache and relies on the planner to avoid it for big inputs.
 - **MySQL/InnoDB** historically had only nested loop variants: the index nested loop, a **block nested loop** with a `join_buffer_size` buffer, and **batched key access** (built on multi-range read), which sorts the RIDs of a batch of probes to read heap pages in order. A **hash join** arrived in 8.0.18 and, from 8.0.20, replaced the block nested loop.
 - **SQLite** has only nested loops. For an inner table with no index it creates a temporary **automatic index** for the duration of the query, which turns a nested loop into an index nested loop at the price of building the index: the same idea as a hash join, using a B-tree.
-- **Oracle, SQL Server and DB2** have all three, plus star-join variants and **adaptive** joins that switch algorithm at run time when the real cardinality differs from the estimate.
+- **Oracle, SQL Server and Db2** have all three, plus star-join variants; Oracle and SQL Server also have **adaptive** joins that switch algorithm at run time when the real cardinality differs from the estimate.
 
 Production hash joins add what the book leaves out: **bloom filters** that discard probe rows early, **skew handling** that keeps the most frequent keys in memory, and **parallel** and **vectorized** probing.
 
@@ -422,7 +424,7 @@ OK
 > SELECT count(*) FROM emp e JOIN dept d ON e.dept = d.id
 | 4
 OK 1 rows
-# an INTEGER key against a REAL key: 1.0 = 1 and 3.0 = 3
+# an INTEGER key against a REAL key: ed's 1.0 equals hr's boss 1; nobody earns 3.0, so eng finds no partner
 > SELECT e.name, d.name FROM emp e JOIN dept d ON e.sal = d.boss
 | ed|hr
 OK 1 rows

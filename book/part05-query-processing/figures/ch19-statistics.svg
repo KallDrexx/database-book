@@ -54,6 +54,7 @@
   <text class="s" x="385" y="316" text-anchor="middle">exact counts, 9,000 rows in all</text>
   <rect x="536" y="56" width="400" height="270" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
   <text class="n" x="736" y="78" text-anchor="middle">equi-depth histogram of the other 11,000 rows</text>
+  <g transform="translate(11.1,0) scale(0.98)">
   <rect x="556" y="120" width="44" height="100" rx="3" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
   <text class="s" x="578.0" y="166.0" text-anchor="middle">1375</text>
   <text class="ms" x="578.0" y="182.0" text-anchor="middle">rows</text>
@@ -87,8 +88,10 @@
   <text class="ms" x="831" y="242" text-anchor="middle">1375</text>
   <text class="ms" x="877" y="242" text-anchor="middle">1440</text>
   <text class="ms" x="923" y="242" text-anchor="middle">1499</text>
+  </g>
   <text class="s" x="736" y="270" text-anchor="middle">8 buckets drawn (a real histogram has dozens):</text>
-  <text class="s" x="736" y="288" text-anchor="middle">each holds the same number of rows; their widths differ</text>
+  <text class="s" x="736" y="288" text-anchor="middle">each holds the same number of rows; here the tail is</text>
+  <text class="s" x="736" y="304" text-anchor="middle">nearly uniform, so the bucket widths are similar</text>
   <text class="s" x="24" y="356" text-anchor="start">Both lists together answer sk = v (exactly for a common value, from the bucket otherwise) and sk &lt; v</text>
   <text class="s" x="24" y="374" text-anchor="start">(common values below v plus the histogram's share). The table-level numbers drive scan costs.</text>
 </svg>

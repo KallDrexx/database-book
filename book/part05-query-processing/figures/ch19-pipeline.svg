@@ -36,7 +36,7 @@
   <text class="m" x="520.0" y="176.0" text-anchor="middle">cardinality</text>
   <text class="ms" x="520.0" y="192.0" text-anchor="middle">rows of each table</text>
   <text class="ms" x="520.0" y="208.0" text-anchor="middle">and of each join</text>
-  <rect x="640" y="150" width="160" height="76" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
+  <rect x="628" y="150" width="184" height="76" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
   <text class="m" x="720.0" y="176.0" text-anchor="middle">cost</text>
   <text class="ms" x="720.0" y="192.0" text-anchor="middle">page reads of each</text>
   <text class="ms" x="720.0" y="208.0" text-anchor="middle">access path, join step</text>
