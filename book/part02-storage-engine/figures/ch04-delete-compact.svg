@@ -20,7 +20,7 @@
   <text class="t" x="24" y="32" text-anchor="start">Delete, then compact: slot numbers never move</text>
   <text class="n" x="24" y="60" text-anchor="start">(a) Four records</text>
   <rect x="24" y="70" width="56" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
-  <text class="n" x="52.0" y="102.0" text-anchor="middle">header</text>
+  <text class="n" x="52.0" y="102.0" text-anchor="middle">hdr</text>
   <rect x="80" y="70" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
   <text class="n" x="110.0" y="94.0" text-anchor="middle">slot 0</text>
   <text class="s" x="110.0" y="110.0" text-anchor="middle">off 3996</text>
@@ -45,7 +45,7 @@
   <text class="n" x="830.25" y="102.0" text-anchor="middle">rec A</text>
   <text class="n" x="24" y="200" text-anchor="start">(b) After delete of slot 1: entry cleared, B's bytes are a hole</text>
   <rect x="24" y="210" width="56" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
-  <text class="n" x="52.0" y="242.0" text-anchor="middle">header</text>
+  <text class="n" x="52.0" y="242.0" text-anchor="middle">hdr</text>
   <rect x="80" y="210" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
   <text class="n" x="110.0" y="234.0" text-anchor="middle">slot 0</text>
   <text class="s" x="110.0" y="250.0" text-anchor="middle">off 3996</text>
@@ -69,9 +69,9 @@
   <text class="s" x="738.75" y="250.0" text-anchor="middle">reclaimable</text>
   <rect x="784.5" y="210" width="91.5" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
   <text class="n" x="830.25" y="242.0" text-anchor="middle">rec A</text>
-  <text class="n" x="24" y="340" text-anchor="start">(c) After compact: records slide to the end; slot numbers and offsets-by-slot preserved</text>
+  <text class="n" x="24" y="340" text-anchor="start">(c) After compact: records slide to the end; slot numbers unchanged, offsets of slots 2 and 3 rewritten</text>
   <rect x="24" y="350" width="56" height="56" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
-  <text class="n" x="52.0" y="382.0" text-anchor="middle">header</text>
+  <text class="n" x="52.0" y="382.0" text-anchor="middle">hdr</text>
   <rect x="80" y="350" width="60" height="56" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
   <text class="n" x="110.0" y="374.0" text-anchor="middle">slot 0</text>
   <text class="s" x="110.0" y="390.0" text-anchor="middle">off 3996</text>

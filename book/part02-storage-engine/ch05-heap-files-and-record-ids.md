@@ -79,7 +79,7 @@ Pick the page with the smallest class that is at least `want` (**best fit**), wh
 
 *Figure 5.3. Choosing a page for an insert. The in-memory map selects page 7 without any I/O; the insert reads and writes that page, and rewrites the directory entry only if the class changed.*
 
-Why classes and not exact byte counts? Because every change to a page would then change its map entry, and each of those is a write. With classes of 128 bytes, a small change (a 20-byte insert, an update that grows a record by a few bytes) usually leaves the class alone; only changes that cross a 128-byte boundary cost a directory write. The lower bound costs a little density: a page whose free space is 110 bytes has class 0 and is treated as full though a 100-byte record would fit. The loss is under one step per page, about 3 percent of a 4 KiB page, and the harness's packing bound (15 percent) leaves room for it.
+Why classes and not exact byte counts? Because every change to a page would then change its map entry, and each of those is a write. With classes of 128 bytes, a small change (a 20-byte insert, an update that grows a record by a few bytes) usually leaves the class alone; only changes that cross a 128-byte boundary cost a directory write. The lower bound costs a little density: a page whose free space is 110 bytes has class 0 and is treated as full though a 100-byte record would fit. The loss is under one step per page, about 3 percent of a 4 KiB page. That is small when a page holds many records, but when only a few fit, it can cost a whole record per page (five records where six would fit), which is why the packing bound in P.4 is looser for large records. The 9-byte minimum stored size of section 4 likewise makes records of 1 to 7 bytes cost more than their share, so P.4 starts at 8 bytes.
 
 **Where the map lives.** Two choices:
 
@@ -115,7 +115,7 @@ The relocated record carries its home RID so that a **scan** can report it under
 
 **Get.** Check that the page is one of the heap's pages (the in-memory map knows), read it, and look at the slot. A deleted or unknown slot is `ERR name`. A normal record: done. A forward stub: read the target page and return the moved record. An overflow stub: walk the chain. The common case costs one read.
 
-A RID that names a *moved* record directly, or a slot that holds one, is not a live RID: only the home slot is. Answer `ERR name` for such a RID; no test relies on it, because a RID that the heap never returned is outside the contract.
+The slot of a moved record, like the slot of any overflow or forward target, was never handed out as a RID, so `.heap get`, `.update` and `.delete` on it are `ERR name` (P.5): only the home slot is live.
 
 **Delete.** Find the home record. If it is a forward stub, delete the moved record too (otherwise it becomes a ghost that a scan reports). If it is an overflow stub, free the chain. Then delete the home slot and update the map. The page's holes are reclaimed by the next insert or update that needs room, as in chapter 4.
 
@@ -170,7 +170,7 @@ A record that has been forwarded stays forwarded even if it later shrinks. Bring
 
 ### 7. Records larger than a page: overflow chains
 
-A slotted page cannot hold a record bigger than itself, and a record of more than about half a page wastes most of the page: after one such record the second does not fit. A record larger than a quarter of a page is therefore moved out of the heap page entirely. The heap page keeps a 9-byte overflow stub with the total length and the first chunk page; the bytes go into a chain of **chunk pages**, each holding an 8-byte header (the next page, 0 at the end, and the chunk length) and up to `P - 8` bytes of the record.
+A slotted page cannot hold a record bigger than itself, and a record of more than about half a page wastes up to half of the page: after one such record the second does not fit. A record larger than a quarter of a page is therefore moved out of the heap page entirely. The heap page keeps a 9-byte overflow stub with the total length and the first chunk page; the bytes go into a chain of **chunk pages**, each holding an 8-byte header (the next page, 0 at the end, and the chunk length) and up to `P - 8` bytes of the record.
 
 ![An overflow stub in a heap page pointing to a chain of chunk pages](figures/ch05-overflow-chain.svg)
 
@@ -182,7 +182,7 @@ The rules:
 - **Get.** Read the stub, then follow the chain. Cost: `1 + ceil(n / (P - 8))` reads.
 - **Delete or shrink.** Walk the chain and return each chunk page with `.page free`. Those pages are the first ones `.page alloc` will hand out again.
 - **Update.** Write the new chain before freeing the old one, so a failure part way never leaves a stub pointing at nothing. The file may grow by one chain for a moment; repeated updates must not keep growing it, and the harness checks exactly that.
-- **Large means more than `P/4`.** That figure is the recommendation of AGENTS.md section 2.2 and comes from the packing argument above. The harness does not check the threshold itself. It checks that records of every size round-trip, and that many large records use close to the minimum number of pages.
+- **Large means more than `P/4`.** That figure is the book's fixed design choice and comes from the packing argument above. The harness does not check the threshold itself. It checks that records of every size round-trip, and that many large records use close to the minimum number of pages.
 
 Chunk pages are not slotted pages and are not part of the directory, so a scan does not visit them directly; it reaches them through their stub.
 
@@ -236,7 +236,7 @@ A heap page spends `16 + 4 × slots` bytes on the slotted layout (chapter 4), pl
 space amplification = pages used / ideal pages,   ideal = ceil(N / floor((P - 64) / (n + 8)))
 ```
 
-must stay within 1.15 for the harness, plus a constant for the file header and bookkeeping pages. Deletes and updates create holes the map must find again; a churn test replaces records at random and requires the page count to stay within 15 percent. The real risk in practice is **uneven shrinkage**: a table where each page lost half its records occupies twice the pages it needs, and only a rewrite (`VACUUM FULL` in PostgreSQL) compacts it. Our heap does not return empty pages to the disk manager; Going further asks you to.
+must stay within 1.15 for the harness (1.3 for records so large that fewer than eight fit in a page, Project P.4), plus a constant for the file header and bookkeeping pages. Deletes and updates create holes the map must find again; a churn test replaces records at random and requires the page count to stay within 15 percent. The real risk in practice is **uneven shrinkage**: a table where each page lost half its records occupies twice the pages it needs, and only a rewrite (`VACUUM FULL` in PostgreSQL) compacts it. Our heap does not return empty pages to the disk manager; Going further asks you to.
 
 ### 4. Scans, forwarding and overflow
 
@@ -248,7 +248,7 @@ Overflow records cost one read per chunk. A scan that touches a table full of th
 
 ### 5. What real systems do
 
-- **PostgreSQL** heaps have 8 KiB pages with line pointers, as in chapter 4, and a TID `(block, offset)` is the RID. Its free-space map is a separate fork with one byte per page arranged as a tree, so that finding a page of at least a given class is logarithmic in the table size, not linear. It is not WAL-logged in the usual sense; after a crash it may be stale, and a vacuum corrects it, which is why the insert path verifies the page, as above. Instead of forwarding stubs, an update creates a new row version at a new TID, and old versions leave redirects (HOT chains) when they share a page.
+- **PostgreSQL** heaps have 8 KiB pages with line pointers, as in chapter 4, and a TID `(block, offset)` is the RID. Its free-space map is a separate fork with one byte per page arranged as a tree, so that finding a page of at least a given class is logarithmic in the table size, not linear. It is not WAL-logged in the usual sense; after a crash it may be stale, and a vacuum corrects it, which is why the insert path verifies the page, as above. Instead of forwarding stubs, an update creates a new row version at a new TID, and the old version leaves a redirect only if the new one lands on the same page and no indexed column changed (a heap-only tuple, HOT chain); otherwise every index is updated too.
 - **SQLite** has no heap file: a table is a B-tree keyed by an internal row ID. Large values spill into chains of overflow pages, as in section 7.
 - **InnoDB** stores rows in the leaves of the clustered primary-key B+tree, so a table is not a heap at all. Large values go to off-page storage with a 20-byte pointer kept in the row.
 - **SQL Server** has both: heaps with 8-byte row locators, and forwarding records, essentially section 6. Its documentation advises against heaps with many updates for the reason given above.
@@ -291,7 +291,7 @@ Arguments are separated by one or more spaces or tabs. A *RID* is `<digits>:<dig
 
 Let `P` be the page size. The harness checks the following bounds on the data file's page count (`.page count`), counting page 0, the heap's bookkeeping, and everything else.
 
-1. **Packing.** After inserting `N` records of `s` bytes each, with `s` up to `P/4`, the page count is at most `1.15 × ideal + 3`, where `ideal = ceil(N / floor((P - 64) / (s + 8)))`. For records of mixed sizes, `ideal` is `ceil(total of (s + 8) / (P - 64))`.
+1. **Packing.** After inserting `N` records of `s` bytes each, with `s` at least 8 and at most `(P - 64) / 8 - 8` (so at least eight records fit per page), the page count is at most `1.15 × ideal + 3`; for `s` above that and up to `P/4`, where whole records are lost to the class quantization, the bound is `1.3 × ideal + 3`. In both, `ideal = ceil(N / floor((P - 64) / (s + 8)))`. For records of mixed sizes, all in the first range, the bound is `1.15 × ideal + 3` with `ideal = ceil(total of (s + 8) / (P - 64))`.
 2. **Large records.** `K` records of `n` bytes, with `n` larger than `P/4`, occupy at most `1.15 × K × ceil(n / (P - 64)) + 3` pages. A chunk page may spend at most 64 bytes on overhead.
 3. **Reuse.** After deleting every record and inserting the same again, the page count is at most 2 more than after the first fill. After deleting a random half and inserting that many records, it is at most 5 more, and a further round of deletes and inserts after a restart at most 8 more. Replacing a random record by a new one of the same size 4000 times in a heap of 800 does not grow the file by more than 15 percent plus 2 pages.
 4. **No leaks.** Deleting a large record, or replacing it by a different one, frees its chain: repeated delete-and-insert of a 300 KiB record keeps the page count within 2 pages, and repeated shrink-and-grow updates within the size of the smaller chain plus 3. Deleting records that were forwarded frees both the stub and the target: a workload of inserts and growing updates, run again after deleting every record, ends with at most 3 more pages than the first run.

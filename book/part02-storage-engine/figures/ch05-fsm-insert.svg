@@ -18,43 +18,44 @@
   </defs>
   <rect width="900" height="470" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
   <text class="t" x="24" y="32" text-anchor="start">Insert: look up a class, read one page, write one page</text>
-  <text class="s" x="24" y="62" text-anchor="start">page size 4096, step = 128 bytes, class = floor(free / 128)</text>
+  <text class="s" x="24" y="62" text-anchor="start">page size 4096, step = 128 bytes, class = floor(free / 128); green = used, white = free</text>
   <rect x="24" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
   <text class="n" x="88" y="100" text-anchor="middle">page 4</text>
   <rect x="44" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
-  <rect x="44" y="146" width="40" height="59" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
+  <rect x="44" y="176" width="40" height="29" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
   <text class="s" x="124" y="150" text-anchor="middle">class</text>
   <text class="m" x="124" y="172" text-anchor="middle">21</text>
   <rect x="168" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#B8860B" stroke-width="3"/>
   <text class="n" x="232" y="100" text-anchor="middle">page 7</text>
   <rect x="188" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
-  <rect x="188" y="197" width="40" height="8" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
+  <rect x="188" y="124" width="40" height="81" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
   <text class="s" x="268" y="150" text-anchor="middle">class</text>
   <text class="m" x="268" y="172" text-anchor="middle">3</text>
   <rect x="312" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
   <text class="n" x="376" y="100" text-anchor="middle">page 9</text>
   <rect x="332" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
+  <rect x="332" y="115" width="40" height="90" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
   <text class="s" x="412" y="150" text-anchor="middle">class</text>
   <text class="m" x="412" y="172" text-anchor="middle">0</text>
   <rect x="456" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
   <text class="n" x="520" y="100" text-anchor="middle">page 12</text>
   <rect x="476" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
-  <rect x="476" y="121" width="40" height="84" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
+  <rect x="476" y="202" width="40" height="3" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
   <text class="s" x="556" y="150" text-anchor="middle">class</text>
   <text class="m" x="556" y="172" text-anchor="middle">30</text>
   <rect x="600" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
   <text class="n" x="664" y="100" text-anchor="middle">page 15</text>
   <rect x="620" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
-  <rect x="620" y="203" width="40" height="2" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
+  <rect x="620" y="118" width="40" height="87" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
   <text class="s" x="700" y="150" text-anchor="middle">class</text>
   <text class="m" x="700" y="172" text-anchor="middle">1</text>
   <rect x="744" y="80" width="128" height="140" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
   <text class="n" x="808" y="100" text-anchor="middle">page 18</text>
   <rect x="764" y="115" width="40" height="90" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="4 3"/>
-  <rect x="764" y="175" width="40" height="30" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
+  <rect x="764" y="147" width="40" height="58" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="0.5"/>
   <text class="s" x="844" y="150" text-anchor="middle">class</text>
   <text class="m" x="844" y="172" text-anchor="middle">11</text>
-  <text class="n" x="24" y="252" text-anchor="start">Need: a 230-byte record + its slot entry = 234 bytes, so class ceil(234 / 128) = 2</text>
+  <text class="n" x="24" y="252" text-anchor="start">Need: a 230-byte record is stored as 231 bytes (kind byte) + 4-byte slot entry = 235, so class ceil(235 / 128) = 2</text>
   <text class="s" x="24" y="276" text-anchor="start">Pages of class 0 and 1 (9 and 15) cannot be sure to fit it. Of the pages with class &gt;= 2, best fit takes the smallest: page 7 (class 3).</text>
   <rect x="24" y="304" width="164" height="64" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
   <text class="n" x="106.0" y="337.0" text-anchor="middle">1. in-memory map</text>

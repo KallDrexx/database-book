@@ -50,9 +50,8 @@
   <text class="s" x="600" y="226" text-anchor="middle">dirty</text>
   <circle cx="644" cy="144" r="9" fill="#B45309"/>
   <text class="w" x="644" y="148" text-anchor="middle">D</text>
-  <rect x="680" y="64" width="120" height="30" rx="6" fill="#FFFFFF" stroke="#7A8794" stroke-width="1.5"/>
+  <rect x="680" y="64" width="120" height="30" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
   <text class="s" x="740" y="84" text-anchor="middle">(no entry)</text>
-  <path class="ar" d="M740,94 L740,128"/>
   <rect x="680" y="130" width="120" height="116" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
   <text class="s" x="740" y="152" text-anchor="middle">frame 3</text>
   <text class="m" x="740" y="180" text-anchor="middle">free</text>

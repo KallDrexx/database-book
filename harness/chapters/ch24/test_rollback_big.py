@@ -76,7 +76,8 @@ def test_rounds_of_transactions_against_a_model(ctx):
             if rng.random() < 0.15:
                 ok(db, "CREATE TABLE tmp%d (a INTEGER PRIMARY KEY, b TEXT)" % rnd)
                 ok(db, "INSERT INTO tmp%d VALUES (1, 'x')" % rnd, "OK 1")
-            if rng.random() < 0.5:
+            # random choice, but force a rollback when too few rounds are left to reach three
+            if rng.random() < 0.5 or rolled + (14 - rnd) <= 3:
                 t.rollback(db)
                 rolled += 1
                 names = [r[2:] for r in ok(db, ".table list", "OK*").rows]

@@ -33,8 +33,8 @@
   <path class="ar" d="M189,242 L189,252"/>
   <rect x="24" y="252" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
   <text class="s" x="36" y="274" text-anchor="start">5  update the in-memory cache</text>
-  <text class="s" x="24" y="322" text-anchor="start">The table row is written last: a crash earlier leaves</text>
-  <text class="s" x="24" y="340" text-anchor="start">an unreferenced page, never a table without pages.</text>
+  <text class="s" x="24" y="322" text-anchor="start">The table row is written last, so a half-executed create is never</text>
+  <text class="s" x="24" y="340" text-anchor="start">visible in the catalog. Crash safety comes with the log (ch 20-21).</text>
   <text class="n" x="470" y="62" text-anchor="start">.table drop t</text>
   <rect x="470" y="76" width="330" height="34" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
   <text class="s" x="482" y="98" text-anchor="start">1  look up t in the cache</text>

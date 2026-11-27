@@ -39,9 +39,9 @@ Later chapters add to it: chapter 10 records indexes and the columns they cover,
 
 You could keep the schemas in a separate file in some format of your own: a text file, a serialized blob. Some small systems do. It has two drawbacks that grow with the system. The file needs its own code for reading, writing and crash-safe replacement. And its changes are not covered by the machinery that protects everything else: the buffer pool, and from chapter 20 the log. A table change and its catalog entry should survive or vanish together.
 
-The standard solution is **self-hosting**: the catalog is a set of ordinary tables stored in ordinary heaps in the database file. PostgreSQL calls them `pg_class` and `pg_attribute`; SQLite has one called `sqlite_master`; InnoDB keeps `SYS_TABLES` and `SYS_COLUMNS`. Whatever can store a table can store the catalog, and the catalog gets caching, space reuse and (later) logging for free.
+The standard solution is **self-hosting**: the catalog is a set of ordinary tables stored in ordinary heaps in the database file. PostgreSQL calls them `pg_class` and `pg_attribute`; SQLite has one called `sqlite_master`; InnoDB kept `SYS_TABLES` and `SYS_COLUMNS` until MySQL 8.0 moved its dictionary into ordinary InnoDB tables of the `mysql` schema. Whatever can store a table can store the catalog, and the catalog gets caching, space reuse and (later) logging for free.
 
-ByoDB uses two catalog tables. Figure 7.2 shows how a table `users(id INTEGER, name TEXT, score REAL)` appears in them.
+ByoDB uses two catalog tables. Figure 7.2 shows how a table `users(id INTEGER, name TEXT, score REAL, ok BOOLEAN)` appears in them.
 
 ![Two catalog tables: sys_tables with one row per table and sys_columns with one row per column, joined by table id](figures/ch07-catalog-rows.svg)
 
@@ -124,7 +124,7 @@ Creating a table is a short sequence, shown on the left of Figure 7.5.
 
 ![Create writes the directory page, the column rows, then the table row; drop deletes the catalog rows first and returns all pages to the free list](figures/ch07-create-drop.svg)
 
-*Figure 7.5. Left, `.table create`; right, `.table drop`. Create writes the table row last, drop deletes it first, so a table in the catalog always has pages and a half-finished operation leaves only unreferenced pages. The freed pages join the free list of chapter 3.*
+*Figure 7.5. Left, `.table create`; right, `.table drop`. Create writes the table row last, drop deletes it first, so a half-finished operation is never visible to readers of the catalog (crash safety itself comes with the log, chapters 20 and 21). The freed pages join the free list of chapter 3.*
 
 ```
 create(name, columns):
@@ -137,7 +137,7 @@ create(name, columns):
     add the table to the in-memory catalog
 ```
 
-The order has a reason. A reader of the catalog finds tables through `sys_tables`, so the row that makes the table visible is written **last**. If the process stops between the steps, which today means a crash with unflushed pages and from chapter 20 on means a crash after a logged but incomplete statement, the catalog describes either a complete table or none. Extra `sys_columns` rows or an allocated page with no table are wasted space, not corruption. Chapter 7 does not promise crash atomicity (there is no log yet), only this ordering discipline, which makes chapter 20's job easier.
+The order has a reason. A reader of the catalog finds tables through `sys_tables`, so the row that makes the table visible is written **last**. In the program's own view, a partially executed create is therefore never visible to readers of the catalog: extra `sys_columns` rows or an allocated page with no table are wasted space, not corruption. The ordering gives no on-disk guarantee yet, though. Today the buffer pool decides when each page reaches the disk, and a crash can leave any mixture (a `sys_tables` row whose column rows were never written, or, after a drop, a catalog row that still points at freed pages). The ordering only pays off once chapter 20 logs the steps in this order. Chapter 7 does not promise crash atomicity.
 
 Dropping reverses it. The rows come out of `sys_tables` first, so the table disappears from view, then out of `sys_columns`. Then the table's pages are **returned to the free list**: every heap page, every overflow chain chunk, every directory page. This last step is the expensive one. A heap's pages are found through its directory, but an overflow chain is found only through the stub in some record, so the code must visit every heap page and look for stubs. The cost is proportional to the size of the table, one pass over each page, as the performance section counts.
 
@@ -180,7 +180,7 @@ pages         = ceil(N / rows_per_page)
 
 The size `s` is the chapter 2 encoding: `ceil(columns / 8)` bytes of null bitmap, then for each non-NULL value 1 to 10 bytes for an INTEGER (a zigzag varint, so small numbers are short), 8 for a REAL, 1 for a BOOLEAN, and the length prefix plus the UTF-8 bytes for TEXT.
 
-A worked example at P = 4096. A table `(id INTEGER, name TEXT, score REAL, ok BOOLEAN)` with ids under 64, names of 10 characters and no NULLs has rows of 1 (bitmap) + 1 + 11 + 8 + 1 = 22 bytes, so `floor(4032 / 30) = 134` rows per page, and a million rows take about 7,500 pages, 30 MB. Changing `score` from REAL to a 20-byte TEXT makes the row 35 bytes, 93 rows per page, and 10,800 pages. Width is a design decision with a measurable price, and a cheap one to analyse by hand.
+A worked example at P = 4096. A table `(id INTEGER, name TEXT, score REAL, ok BOOLEAN)` with names of 10 characters and no NULLs has rows of 1 (bitmap) + 1 + 11 + 8 + 1 = 22 bytes while the ids stay under 64. A million distinct ids need up to 3 bytes each, so take 24 bytes: `floor(4032 / 32) = 126` rows per page, and a million rows take about 8,000 pages, 32 MB. Changing `score` from REAL to a 20-byte TEXT makes the row 37 bytes, 89 rows per page, and about 11,200 pages. Width is a design decision with a measurable price, and a cheap one to analyse by hand.
 
 Three consequences are worth keeping in mind.
 
@@ -190,7 +190,7 @@ Three consequences are worth keeping in mind.
 
 ### 2. Catalog lookups
 
-Without a cache, a lookup scans both catalog heaps: `C` pages, with `C` growing in proportion to the number of tables and columns. A catalog row is some 25 bytes with its slot, so 100 tables of 5 columns need about seven catalog pages, and a command on a table with a hot data page would cost eight reads instead of one. With a cache, a lookup is `O(1)` memory work (a hash lookup) and no page I/O; the catalog is `O(tables × columns)` in memory, a few hundred bytes per table.
+Without a cache, a lookup scans both catalog heaps: `C` pages, with `C` growing in proportion to the number of tables and columns. A catalog row is some 25 bytes with its slot, so 100 tables of 5 columns need about seven catalog pages, and a command whose data page is cold would cost eight reads instead of one. With a cache, a lookup is `O(1)` memory work (a hash lookup) and no page I/O; the catalog is `O(tables × columns)` in memory, a few hundred bytes per table.
 
 The cache is cheap to the point that no real system does without one. PostgreSQL has a `relcache` (parsed table descriptors) and a `syscache` (catalog rows by key), invalidated by messages when another session changes the catalog. SQLite parses the schema once per connection and re-parses it only if a schema cookie in the file header changes, which is how it notices that another process altered the schema. InnoDB keeps a dictionary cache. Each has an invalidation story because each has more than one process; ByoDB's single process does not, until replicas appear.
 
@@ -204,7 +204,7 @@ Changing a table after the fact, `ALTER TABLE`, which ByoDB does not build, show
 
 ### 4. Space amplification of small tables
 
-A table with one row owns at least two pages in this design: the directory and one data page. Empty, it owns the directory page. At 4 KiB that is 8 KiB for a table that could hold 20 bytes. A hundred small tables are 200 pages, 800 KiB, plus the catalog's own four pages; the harness's test with 100 tables does not bound this, but you will notice it. It is a price of the heap design (a directory page per heap), and a reason some systems share one file page between several tiny tables or store a tiny table's rows directly in the catalog page.
+A table with one row owns at least two pages in this design: the directory and one data page. Empty, it owns the directory page. At 4 KiB that is 8 KiB for a table that could hold 20 bytes. A hundred small tables are 200 pages, 800 KiB, plus the catalog's own pages (about seven, as computed above); the harness's test with 100 tables does not bound this, but you will notice it. It is a price of the heap design (a directory page per heap), and a reason some systems share one file page between several tiny tables or store a tiny table's rows directly in the catalog page.
 
 ### 5. What the harness measures
 

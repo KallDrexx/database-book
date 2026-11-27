@@ -36,16 +36,17 @@
   <text class="ms" x="520.0" y="116.0" text-anchor="middle">next 42, len 4088</text>
   <rect x="450" y="130" width="140" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
   <text class="s" x="520.0" y="154.0" text-anchor="middle">record bytes</text>
-  <rect x="610" y="70" width="160" height="110" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
-  <text class="n" x="690" y="90" text-anchor="middle">page 296</text>
-  <rect x="620" y="100" width="140" height="24" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
-  <text class="ms" x="690.0" y="116.0" text-anchor="middle">next 0, len 2048</text>
-  <rect x="620" y="130" width="140" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
-  <text class="s" x="690.0" y="154.0" text-anchor="middle">record bytes</text>
-  <text class="t" x="790" y="130" text-anchor="middle">...</text>
+  <rect x="650" y="70" width="160" height="110" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
+  <text class="n" x="730" y="90" text-anchor="middle">page 296</text>
+  <rect x="660" y="100" width="140" height="24" rx="6" fill="#E7DFF3" stroke="#7B5EA7" stroke-width="1"/>
+  <text class="ms" x="730.0" y="116.0" text-anchor="middle">next 0, len 2048</text>
+  <rect x="660" y="130" width="140" height="40" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1"/>
+  <text class="s" x="730.0" y="154.0" text-anchor="middle">record bytes</text>
+  <text class="t" x="625" y="140" text-anchor="middle">...</text>
   <path d="M204,134 L270,134" class="ar"/>
   <path d="M430,134 L440,134" class="ar"/>
-  <path d="M600,134 L610,134" class="ar"/>
+  <path d="M600,134 L610,134" class="ln"/>
+  <path d="M640,134 L650,134" class="ar"/>
   <text class="n" x="24" y="250" text-anchor="start">Cost model (page size P, chunk overhead 8 bytes):</text>
   <text class="m" x="24" y="274" text-anchor="start">chunks(n) = ceil(n / (P - 8));   read = 1 + chunks(n) reads;   write = chunks(n) + 1 page writes plus allocation.</text>
   <text class="s" x="24" y="308" text-anchor="start">Why not keep medium records inline? A record just under a quarter of a page still packs 3 to a page;</text>

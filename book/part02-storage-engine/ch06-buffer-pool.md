@@ -152,7 +152,7 @@ The remedies, in rough order of complexity:
 - **Count references.** **LRU-K** (O'Neil et al., 1993) evicts the page whose K-th most recent reference is oldest, so a page seen once ranks below a page seen twice. **2Q** (Johnson and Shasha, 1994) keeps pages seen once in a FIFO and promotes them to the main LRU only on a second reference. ARC adapts between recency and frequency automatically.
 - **Use hints.** A scan operator can tell the pool "I will not need this page again", for example by unpinning without updating recency. Chapter 16's sorts and chapter 17's joins will benefit.
 
-Clock, with its reference bit, is a little less vulnerable than strict LRU because a page must be touched between two sweeps to earn its second chance. It is not scan-resistant: a scan sets every bit. The ring buffer and midpoint ideas apply to it too, and PostgreSQL's clock sweep with a small usage counter (0 to 5, incremented on use, decremented by the sweep) is a blend of Clock and frequency counting.
+Clock floods the same way: every scanned page arrives with its bit set and survives one sweep, so a scan longer than the pool still displaces every hot page that is not re-pinned within one revolution. The ring buffer and midpoint ideas apply to it too, and PostgreSQL's clock sweep with a small usage counter (0 to 5, incremented on use, decremented by the sweep) is a blend of Clock and frequency counting.
 
 Your pool does not have to resist flooding; Going further asks you to add one defence and measure it. What you must do is understand it: the harness includes a test that demonstrates the flood on LRU and expects you to see the hit ratio fall to zero.
 
@@ -239,7 +239,7 @@ Real workloads are skewed: a small fraction of pages gets most of the accesses (
 
 ### 3. What a scan costs, and what it does to others
 
-A full scan of `N` pages costs `N` reads however big the pool is: it touches each page once, so none is a hit. Its second cost is **cache pollution**: when `N > B` under LRU, the scan flushes the hot set, and the workload that was running pays up to `H` extra misses (the hot-set size) to refill it. A scan whose total cost is `N` reads therefore costs `N + H` for the system. Ring buffers and midpoint insertion cap the second term.
+A first (cold) full scan of `N` pages costs `N` reads however big the pool is: it touches each page once, so none is a hit. Its second cost is **cache pollution**: when `N > B` under LRU, the scan flushes the hot set, and the workload that was running pays up to `H` extra misses (the hot-set size) to refill it. A scan whose total cost is `N` reads therefore costs `N + H` for the system. Ring buffers and midpoint insertion cap the second term.
 
 If `N ≤ B`, a *repeated* scan is free after the first pass; this is what the harness checks with a 256-frame pool and a heap of several dozen pages.
 
@@ -260,7 +260,7 @@ The harness's write-back test runs 300 inserts into a heap of a few pages and al
 | Work per eviction | `O(1)` with a list; `O(frames)` with a scan | amortized `O(1)`: the hand moves a few steps |
 | Hit ratio | the best simple recency policy | usually within a few percent of LRU |
 | Concurrency | the list is a contention point | bit sets need no lock |
-| Weakness | sequential flooding | same, and every page gets a free sweep |
+| Weakness | sequential flooding | same: every scanned page survives one sweep |
 
 For one thread the difference is academic. With dozens of threads, LRU's list must be locked on every hit and Clock's bit can be set without a lock; this is why PostgreSQL, Linux's page cache and most production pools use some Clock variant. The book's single-process database does not hit that problem, but chapter 25 has sessions, and the lesson carries.
 
@@ -369,7 +369,7 @@ For LRU the harness predicts **every counter** of a scripted or random sequence 
 
 - `pool_hits + pool_misses` equals the number of pins;
 - `disk_reads` equals `pool_misses`, `disk_writes` equals `dirty_writes`;
-- `evictions` equals `pool_misses` minus the number of frames ever filled (`min(P, distinct pages)`), that is, **nothing is evicted while a frame is free**;
+- `evictions` equals `pool_misses` minus the number of frames ever filled (`min(B, distinct pages)`), that is, **nothing is evicted while a frame is free**;
 - `pool_hits` is no more than the best any policy could achieve on the sequence;
 - `dirty_writes` is at most the number of evictions and at most the number of dirty unpins;
 - a working set no larger than the pool is read once and then always hit; a pinned page is never evicted.

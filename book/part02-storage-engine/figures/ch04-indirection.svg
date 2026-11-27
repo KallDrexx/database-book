@@ -40,17 +40,17 @@
   <text class="n" x="476" y="66" text-anchor="start">(b) Address = page + slot number (RID 7:1)</text>
   <rect x="476" y="80" width="400" height="56" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
   <rect x="630" y="92" width="80" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
-  <text class="n" x="670.0" y="112.0" text-anchor="middle">rec A</text>
+  <text class="n" x="670.0" y="112.0" text-anchor="middle">rec B</text>
   <rect x="716" y="92" width="70" height="32" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
   <text class="n" x="751.0" y="112.0" text-anchor="middle">freed</text>
   <rect x="792" y="92" width="76" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
-  <text class="n" x="830.0" y="112.0" text-anchor="middle">rec B</text>
+  <text class="n" x="830.0" y="112.0" text-anchor="middle">rec A</text>
   <rect x="488" y="92" width="56" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
   <text class="n" x="516.0" y="112.0" text-anchor="middle">slot 0</text>
   <rect x="550" y="92" width="56" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
   <text class="n" x="578.0" y="112.0" text-anchor="middle">slot 1</text>
-  <text class="m" x="476" y="160" text-anchor="start">reference: 7:1 -> slot 1 -> offset 792</text>
-  <text class="s" x="476" y="190" text-anchor="start">After compaction only slot 1's offset changes:</text>
+  <text class="m" x="476" y="160" text-anchor="start">reference: 7:1 -> slot 1 -> offset 3700</text>
+  <text class="s" x="476" y="190" text-anchor="start">After compaction only slot 1's offset changes (3700 -> 3800):</text>
   <rect x="476" y="204" width="400" height="56" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
   <rect x="488" y="216" width="56" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
   <text class="n" x="516.0" y="236.0" text-anchor="middle">slot 0</text>
@@ -59,9 +59,9 @@
   <rect x="640" y="216" width="80" height="32" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
   <text class="n" x="680.0" y="236.0" text-anchor="middle">free</text>
   <rect x="726" y="216" width="70" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
-  <text class="n" x="761.0" y="236.0" text-anchor="middle">rec A</text>
+  <text class="n" x="761.0" y="236.0" text-anchor="middle">rec B</text>
   <rect x="802" y="216" width="66" height="32" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
-  <text class="n" x="835.0" y="236.0" text-anchor="middle">rec B</text>
+  <text class="n" x="835.0" y="236.0" text-anchor="middle">rec A</text>
   <text class="n" x="476" y="284" text-anchor="start">7:1 still names rec B. Nothing outside changes.</text>
   <text class="s" x="476" y="304" text-anchor="start">The slot entry is the only thing that knows where B lives.</text>
   <text class="s" x="24" y="360" text-anchor="start">The cost of the indirection is one slot entry per record (4 bytes here) and one extra memory hop per access.</text>

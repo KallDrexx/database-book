@@ -14,7 +14,7 @@ def _ideal_pages(ps, size, n):
 
 
 def test_packing_stays_within_15_percent(ctx):
-    """N records of s bytes need at most 1.15 x ideal pages (ideal from the chapter 4 budget) plus slack."""
+    """N records of s bytes need at most 1.15 x ideal pages (1.3 for large s; ideal from the chapter 4 budget) plus slack."""
     rng = ctx.rng
     cases = [(4096, 20), (4096, 100), (4096, 300), (4096, 1000), (1024, 50), (1024, 200), (16384, 100)]
     for ps, size in cases:
@@ -25,7 +25,8 @@ def test_packing_stays_within_15_percent(ctx):
             data = rand_bytes(rng, size)
             m.recs[h.insert(data)] = data
         ideal = _ideal_pages(ps, size, n)
-        bound = int(ideal * 1.15) + SLACK
+        factor = 1.15 if size <= (ps - HEADER_BUDGET) // 8 - 8 else 1.3   # P.4 rule 1: looser when < 8 fit
+        bound = int(ideal * factor) + SLACK
         got = h.page_count()
         expect(got <= bound, "%d records of %d bytes at page size %d (ideal %d data pages)" % (n, size, ps, ideal),
                "page count <= %d" % bound, got)

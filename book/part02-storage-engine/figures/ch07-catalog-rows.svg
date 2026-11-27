@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 448" role="img" aria-labelledby="t d">
   <title id="t">The catalog as two ordinary tables</title>
-  <desc id="d">The table users(id INTEGER, name TEXT, score REAL) is described by one row in sys_tables and three rows in sys_columns, joined by the table id. Rows are written in the same row encoding as user data.</desc>
+  <desc id="d">The table users(id INTEGER, name TEXT, score REAL, ok BOOLEAN) is described by one row in sys_tables and four rows in sys_columns, joined by the table id. Rows are written in the same row encoding as user data.</desc>
   <style>
     text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1F2933; font-size: 13px; }
     .t { font-size: 16px; font-weight: 700; }
@@ -16,8 +16,8 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#52606D"/>
     </marker>
   </defs>
-  <rect width="920" height="420" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
-  <text class="t" x="24" y="32" text-anchor="start">users (id INTEGER, name TEXT, score REAL) as catalog rows</text>
+  <rect width="920" height="448" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+  <text class="t" x="24" y="32" text-anchor="start">users (id INTEGER, name TEXT, score REAL, ok BOOLEAN) as catalog rows</text>
   <text class="n" x="24" y="62" text-anchor="start">sys_tables</text>
   <rect x="24" y="72" width="120" height="28" rx="6" fill="#EEF2F6" stroke="#7A8794" stroke-width="1.5"/>
   <text class="s" x="84.0" y="90.0" text-anchor="middle">id INTEGER</text>
@@ -70,14 +70,22 @@
   <text class="m" x="399.0" y="300.0" text-anchor="middle">score</text>
   <rect x="464" y="282" width="130" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="3"/>
   <text class="m" x="529.0" y="300.0" text-anchor="middle">REAL</text>
-  <rect x="24" y="310" width="160" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
-  <text class="m" x="104.0" y="328.0" text-anchor="middle">2</text>
-  <rect x="184" y="310" width="150" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
-  <text class="m" x="259.0" y="328.0" text-anchor="middle">0</text>
-  <rect x="334" y="310" width="130" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
-  <text class="m" x="399.0" y="328.0" text-anchor="middle">oid</text>
-  <rect x="464" y="310" width="130" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
-  <text class="m" x="529.0" y="328.0" text-anchor="middle">INTEGER</text>
+  <rect x="24" y="310" width="160" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="3"/>
+  <text class="m" x="104.0" y="328.0" text-anchor="middle">1</text>
+  <rect x="184" y="310" width="150" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="3"/>
+  <text class="m" x="259.0" y="328.0" text-anchor="middle">3</text>
+  <rect x="334" y="310" width="130" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="3"/>
+  <text class="m" x="399.0" y="328.0" text-anchor="middle">ok</text>
+  <rect x="464" y="310" width="130" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="3"/>
+  <text class="m" x="529.0" y="328.0" text-anchor="middle">BOOLEAN</text>
+  <rect x="24" y="338" width="160" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="104.0" y="356.0" text-anchor="middle">2</text>
+  <rect x="184" y="338" width="150" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="259.0" y="356.0" text-anchor="middle">0</text>
+  <rect x="334" y="338" width="130" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="399.0" y="356.0" text-anchor="middle">oid</text>
+  <rect x="464" y="338" width="130" height="28" rx="6" fill="#E1F0D6" stroke="#5B9A3C" stroke-width="1.5"/>
+  <text class="m" x="529.0" y="356.0" text-anchor="middle">INTEGER</text>
   <text class="n" x="640" y="100" text-anchor="start">Reading it back</text>
   <text class="s" x="640" y="124" text-anchor="start">describe users:</text>
   <text class="s" x="640" y="142" text-anchor="start">1. find the sys_tables row named users</text>
@@ -86,6 +94,6 @@
   <text class="s" x="640" y="196" text-anchor="start">    table_id = 1, ordered by ordinal</text>
   <text class="s" x="640" y="220" text-anchor="start">A column's position in a row is its</text>
   <text class="s" x="640" y="238" text-anchor="start">ordinal; a row has no column names.</text>
-  <text class="s" x="24" y="366" text-anchor="start">Both tables live in heaps (chapter 5). Their rows use the chapter 2 row encoding, so the catalog needs no code of its own to store itself.</text>
-  <text class="s" x="24" y="386" text-anchor="start">The thick outlines mark the four rows that describe users: table_id in sys_columns matches id in sys_tables.</text>
+  <text class="s" x="24" y="394" text-anchor="start">Both tables live in heaps (chapter 5). Their rows use the chapter 2 row encoding, so the catalog needs no code of its own to store itself.</text>
+  <text class="s" x="24" y="414" text-anchor="start">The thick outlines mark the five rows that describe users: table_id in sys_columns matches id in sys_tables.</text>
 </svg>

@@ -40,5 +40,5 @@
   <path d="M130,92 L168,92" stroke="#2A9D8F" stroke-width="2.5"/>
   <text class="s" x="176" y="97" text-anchor="start">free-space map: one page read, constant</text>
   <text class="s" x="796" y="316" text-anchor="start">1</text>
-  <text class="s" x="24" y="408" text-anchor="start">Illustrative shape, not measured data. The harness measures the right-hand claim: average reads per insert stay flat as the table grows.</text>
+  <text class="s" x="24" y="408" text-anchor="start">Illustrative shape, not measured data. The harness checks the flat line: average reads per insert do not grow with the table.</text>
 </svg>

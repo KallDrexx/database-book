@@ -31,7 +31,7 @@ A table row, once encoded with the chapter 2 codec, is a byte string whose lengt
 
 Consider the simple designs first.
 
-- **Fixed-size slots.** Cut the page into equal cells, one record per cell, and name a record by its cell number. Lookup is trivial, but every record occupies the size of the largest one. For records between 20 and 200 bytes it wastes more than half the page, and a record bigger than the cell does not fit at all. It works only when records really are the same size, as in the fixed-width columns of some analytic systems.
+- **Fixed-size slots.** Cut the page into equal cells, one record per cell, and name a record by its cell number. Lookup is trivial, but every record occupies the size of the largest one. For records between 20 and 200 bytes it wastes close to half the page (more if most records are short), and a record bigger than the cell does not fit at all. It works only when records really are the same size, as in the fixed-width columns of some analytic systems.
 - **Packed back to back.** Write each record right after the previous one and name it by its byte offset. There is no waste, but deleting a record leaves a hole, and closing the hole moves every later record, so every stored address becomes wrong. Any layer holding a reference, such as an index entry, would have to be told.
 
 Fixed-size cells give stable names but waste space; packing saves space but makes names unstable. The slotted page gets both by adding one level of indirection: a small table, inside the page, that maps a stable number to a movable location.
@@ -84,7 +84,7 @@ That is a header of 16 bytes. A **slot entry** is 4 bytes:
 | 0 | 2 | offset | where the record starts; **0 means the slot is a tombstone** |
 | 2 | 2 | length | record length in bytes |
 
-Two details of this layout are worth explaining, because they recur in every implementation. First, a record never starts at offset 0, since the header lives there, so 0 can serve as the tombstone marker without costing a flag byte. Second, `data_start` is 4 bytes because the empty page's value is the page size, and 65536 does not fit in 16 bits, whereas offsets and lengths of actual records are always below 65536 and fit in the 2-byte slot fields even on the largest page. Different choices are fine: a 2-byte offset can count in units of 4 or 8 bytes, entries can be 8 bytes, and the header may hold a checksum. What matters is that your overhead stays within the budget in Performance section 1 and in the Project (64 bytes per page, 8 per slot), because later chapters add to the header: chapter 21 puts a 12-byte page-LSN and checksum prefix on every page.
+Two details of this layout are worth explaining, because they recur in every implementation. First, a record never starts at offset 0, since the header lives there, so 0 can serve as the tombstone marker without costing a flag byte. Second, `data_start` is 4 bytes because the empty page's value is the page size, and 65536 does not fit in 16 bits, whereas offsets and lengths of actual records are always below 65536 and fit in the 2-byte slot fields even on the largest page. Different choices are fine: entries can be 8 bytes, and the header may hold a checksum. Do not pad records to 4- or 8-byte units, though: the update rule in the Project (rule 3) is exact in both directions, so `.slot free` must be byte-exact. What matters is that your overhead stays within the budget in Performance section 1 and in the Project (64 bytes per page, 8 per slot), because later chapters add to the header: chapter 21 puts a 12-byte page-LSN and checksum prefix on every page.
 
 The **free space** is derived from two numbers in the header:
 
@@ -137,7 +137,7 @@ Second, the freed bytes are not made available at once. Leaving them as a hole i
 
 *Figure 4.5. Four records of 100 bytes. Deleting slot 1 leaves a tombstone and a hole. Compaction moves C and D toward the end, rewrites the offsets of slots 2 and 3, and merges the hole into the gap. Slot numbers do not change.*
 
-**Updating** replaces the bytes of an existing record and keeps its slot number. There are three cases, shown in Figure 4.6.
+**Updating** replaces the bytes of an existing record and keeps its slot number. There are three cases (the third either succeeds or fails), shown as panels (a) to (d) of Figure 4.6.
 
 ![Four update outcomes: shrink in place, grow into the gap, grow after compaction, fail](figures/ch04-update-cases.svg)
 
@@ -172,7 +172,7 @@ compact(page):
 
 In the example of Figure 4.5, deleting B (slot 1) and compacting processes A at 3996, which stays; C at 3796, which moves to 3896; and D at 3696, which moves to 3796. The new `data_start` is 3796, and the free space is `3796 - 32 = 3764` (the directory now has four entries: 16 + 16 bytes), exactly 100 bytes more than before, which is B's length.
 
-Compaction is cheap in the context of a page. It moves at most one page of bytes in memory, in time proportional to the live bytes plus the number of slots, and needs no I/O of its own because the page is already in memory and will be written once at the end of the command anyway. It is also idempotent: compacting a compacted page changes nothing.
+Compaction is cheap in the context of a page. It moves at most one page of bytes in memory, in time proportional to the live bytes plus sorting the slot entries by offset, and needs no I/O of its own because the page is already in memory and will be written once at the end of the command anyway. It is also idempotent: compacting a compacted page changes nothing.
 
 When should a page compact? There are three common policies, which trade a little CPU against simplicity.
 
@@ -249,7 +249,7 @@ Without a buffer pool (chapter 6), a slotted-page command reads the page, change
 
 The harness checks these as bounds (at most one read and one write per command, and no write for a read-only or failing command), on pages with 3, 80 and 300 records, because the cost must not depend on the number of records. A design that scanned every record for an insert, or wrote one range per changed field, would show up here.
 
-Two lessons follow. First, **an insert costs two page I/Os whatever its size.** Inserting a 100-byte record rewrites 4096 bytes, a write amplification of about 40. The next chapters reduce it in two ways. The buffer pool (chapter 6) holds the page in memory, so a thousand inserts into one page cost one read and one write when it is evicted, not a thousand. The write-ahead log (chapter 20) lets the page itself be written lazily, and records only the small change durably. Second, **the slot directory makes the update cost independent of the record's position**: the cost is the same whether the record is first or last in the page.
+Two lessons follow. First, **an insert costs two page I/Os whatever its size.** Inserting a 100-byte record rewrites 4096 bytes, a write amplification of about 40. The next chapters reduce it in two ways. The buffer pool (chapter 6) holds the page in memory, so thirty inserts into one page cost one read and one write when it is evicted, not thirty of each. The write-ahead log (chapter 20) lets the page itself be written lazily, and records only the small change durably. Second, **the slot directory makes the update cost independent of the record's position**: the cost is the same whether the record is first or last in the page.
 
 ### 4. Slot lookup and sorted slots
 
