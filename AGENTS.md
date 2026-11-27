@@ -550,6 +550,8 @@ book/
     d-explain-and-stats.md         # EXPLAIN operator names, .stats keys
     e-harness-protocol.md          # full §4 contract for readers
 harness/                            # built later, see §5
+tools/build_ebook.py                # builds output/*.epub and output/*.pdf: python3 tools/build_ebook.py REVISION
+output/                             # committed EPUB and PDF editions (title page, TOC, chapter order from book/README.md)
 ```
 
 File names use two-digit chapter numbers and kebab-case slugs.
