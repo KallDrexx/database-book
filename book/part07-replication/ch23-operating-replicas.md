@@ -70,7 +70,7 @@ Three consequences:
 
 **Waiting does not undo anything.** By the time the primary waits, the commit is already in its own log and its data file, exactly as in chapter 20. If the primary is killed while waiting, the client gets no reply, and the commit may be on the secondary (if the record was sent) or not. The rule for a client is the one from chapter 21: *no reply means unknown*. What a synchronous primary adds is the converse. **A reply that arrived means the commit is on at least two machines**, and so a failover to the secondary that acknowledged it loses nothing the client was told about.
 
-One property is hidden by the single-threaded design. While the primary waits, only the primary has seen the commit, so a reader on the primary could see a row that a failover would still lose (PostgreSQL allows this). ByoDB reads no other command while it waits; chapter 25's concurrent sessions will have to decide.
+One property is hidden by the single-threaded design. While the primary waits, only the primary has seen the commit, so a reader on the primary could see a row that a failover would still lose (MySQL's `AFTER_COMMIT` semi-sync allows this; PostgreSQL and MySQL's `AFTER_SYNC` keep the commit invisible to other sessions until the standby has answered). ByoDB reads no other command while it waits; chapter 25's concurrent sessions will have to decide.
 
 ### 2. Reading from a secondary
 
@@ -105,7 +105,7 @@ Reads are never refused: a secondary that refused them would be useless.
 
 ### 3. Failover
 
-*Failover* is moving the role of primary from one process to another because the first has stopped or is unreachable. It has five steps, and only the middle one is a mechanism in this book; figure 23.4 shows the first four. The others are policy that an operator, or a tool such as Patroni or a cloud's control plane, performs.
+*Failover* is moving the role of primary from one process to another because the first has stopped or is unreachable. It has five steps, and only the middle one is a mechanism in this book; figure 23.4 shows the sequence up to the repoint, and the old primary's return. The others are policy that an operator, or a tool such as Patroni or a cloud's control plane, performs.
 
 ![Four panels: steady state, the primary killed, a secondary promoted, the other secondary repointed](figures/ch23-failover.svg)
 
@@ -117,7 +117,7 @@ Reads are never refused: a secondary that refused them would be useless.
 4. **Repoint.** Tell the other secondaries to follow the new primary. In ByoDB that is a restart with a different `--replicate-from`, because the flag is read at start. Real systems change the source of a running standby.
 5. **Fence.** Make sure the old primary cannot go on accepting writes (section 6).
 
-**Promotion** is four things in order:
+**Promotion**, in order:
 
 ```
 promote():
@@ -125,6 +125,7 @@ promote():
     if a listening port was given: bind it now   (if that fails, nothing has changed: report and stay a secondary)
     stop receiving: close the connection to the old primary, never reconnect
     cut the log after the last record that ends a batch       (the statement that was in progress was never applied)
+    apply every complete batch still waiting, so applied_lsn = received_lsn
     append a TIMELINE record with the next timeline number; flush it
     record the new timeline in the history
     from now on: accept writes; accept secondaries on the port
@@ -169,7 +170,9 @@ The decision as a table:
 
 The second row is chapter 22's silent overwrite, kept as it was; timelines distinguish failover from it, and nothing distinguishes it from a restore. Row 3 and row 4 are new. They are what an old primary with unshipped writes runs into, and what a secondary that received *more* than the promoted one did (it is "ahead" of the new primary on the old timeline).
 
-**What diverged means for the process** (figure 23.7). The primary sends a refusal, a different one from the page-size refusal because this one is permanent: retrying will not change either history. The secondary goes into a state of its own. It does not connect, it does not retry, and it writes nothing: its data file, its log and its history stay exactly as they were, because they are the only copy of what the old primary acknowledged and the operator may want them. It answers `.ping`, `.echo`, `.exit`, `.replication`, `.wal` and `.recovery`, which tell the operator what happened, and every other command with `ERR replication: diverged`. A diverged process is not a half-working replica: reading from it would show a history that the rest of the cluster has abandoned. The operator then chooses:
+An old primary killed in the middle of a statement belongs here too, even if that statement was never acknowledged. Chapter 22's cut at start is safe only for a process that never applied the unfinished statement; a primary may already have written its pages to the data file (steal), so cutting the records would leave their bytes behind. A directory last run as a primary is therefore recovered in full when it starts as a secondary (P.5.6): the undo appends `CLR`s and an `ABORT` past the fork, and the primary calls it diverged, which is conservative and correct.
+
+**What diverged means for the process** (figure 23.7). The primary sends a refusal, a different one from the page-size refusal because this one is permanent: retrying will not change either history. The secondary goes into a state of its own. It does not connect, it does not retry, and it writes nothing: its data file, its log and its history stay exactly as they were, even across a graceful stop (which does not retire the log of a diverged process), because they are the only copy of what the old primary acknowledged and the operator may want them. It answers `.ping`, `.echo`, `.exit`, `.replication`, `.wal` and `.recovery`, which tell the operator what happened, and every other command with `ERR replication: diverged`. A diverged process is not a half-working replica: reading from it would show a history that the rest of the cluster has abandoned. The operator then chooses:
 
 - **Discard it.** Delete its data directory and start it again. It joins as a new secondary and is sent the log or a snapshot. The writes it alone had are gone.
 - **Rewind it.** Find the fork point from the histories, undo what the node did after it, and let it follow. PostgreSQL's `pg_rewind` does this, copying only the pages that changed since the fork. ByoDB's records carry the before-images it needs; *Going further* sketches it.
@@ -231,7 +234,7 @@ synchronous (remote apply):  t_f + t_n  +  t_f + t_r  +  t_n       (steps 2 to 7
                            = 2·t_f + t_r + 2·t_n
 ```
 
-On a LAN with fast SSDs the synchronous commit costs a little over twice the asynchronous one. Across regions `t_n` dominates and a commit costs a round trip, which is why geographic synchronous replication is rarely used for the primary workload, and why systems that need it (consensus-based databases such as CockroachDB or Spanner) batch hard and use many concurrent transactions to hide the latency.
+The synchronous commit costs at least twice the asynchronous one, and a little over twice only when the flush dominates the network (`t_f` much larger than `t_n`). With `t_f` = 1 ms and `t_n` = `t_r` = 0.1 ms it is 1 ms against 2.3 ms; with a fast SSD (`t_f` = `t_r` = 0.1 ms) and `t_n` = 0.1 to 0.5 ms it is five to thirteen times. Across regions `t_n` dominates and a commit costs a round trip, which is why geographic synchronous replication is rarely used for the primary workload, and why systems that need it (consensus-based databases such as CockroachDB or Spanner) batch hard and use many concurrent transactions to hide the latency.
 
 Three optimisations bring the cost down, and a real engine has all of them. It sends the record to the secondary **while it flushes locally**, so the local flush and the trip overlap. It acknowledges at `remote_write` or `on` instead of `remote_apply` (the secondary replies after it has flushed, before it has redone: the cost drops `t_r`, but a read on the secondary may not see the row yet). And it lets many clients' commits share one round trip: **group commit**, already in chapter 20, helps twice here, because a batch of commits is one flush on each side and one acknowledgement. The throughput of a synchronous primary with `c` concurrent committers is `c` commits per (`2·t_f + t_r + 2·t_n`) as long as `c` is small, and flattens when the secondary's applier saturates.
 
@@ -253,13 +256,13 @@ The time to recover service is the **recovery time objective**, RTO: detection (
 
 ### 3. Reading from a secondary: what lag does to read scaling
 
-Chapter 22's lag formula applies to reads: a read is as stale as the backlog. The new quantity in this chapter is how much a client has to wait to get fresh data from a secondary: the *position wait*, until the secondary's `applied_lsn` reaches the LSN of the client's last write. In the steady state it is the time of steps 2 to 6 of figure 23.2 plus queueing, so a few milliseconds; under a write burst it is the drain time of the backlog, `backlog / (r - a0)` in chapter 22's notation. Past some lag the primary is the cheaper place for a read that must be fresh, and a router should switch.
+Chapter 22's lag formula applies to reads: a read is as stale as the backlog. The new quantity in this chapter is how much a client has to wait to get fresh data from a secondary: the *position wait*, until the secondary's `applied_lsn` reaches the LSN of the client's last write. In the steady state it is the time of steps 3 to 5 of figure 23.2 (send, append and flush, redo) plus queueing, so a few milliseconds; under a write burst it is the drain time of the backlog, `backlog / (apply rate - arrival rate)` (chapter 22, Performance section 2). Past some lag the primary is the cheaper place for a read that must be fresh, and a router should switch.
 
 ### 4. What real systems do
 
-- **PostgreSQL** has all five `synchronous_commit` positions, named standbys (`synchronous_standby_names`, including `FIRST k (...)` and `ANY k (...)` quorums), `pg_promote()` and the `promote` trigger, timelines recorded in `<id>.history` files exactly as here, and `pg_rewind` to repair a diverged old primary. `hot_standby_feedback` and recovery conflicts let a standby serve long queries while it replays.
+- **PostgreSQL** has all five `synchronous_commit` positions, named standbys (`synchronous_standby_names`, including `FIRST k (...)` and `ANY k (...)` quorums), `pg_promote()` and `pg_ctl promote`, timelines recorded in `<id>.history` files exactly as here, and `pg_rewind` to repair a diverged old primary. `hot_standby_feedback` and recovery conflicts let a standby serve long queries while it replays.
 - **MySQL** replicates a logical binary log. Its semi-synchronous replication has two modes (`AFTER_COMMIT`, where the primary commits locally before it waits, and `AFTER_SYNC`, "lossless", where it waits before the commit is visible) and a timeout that falls back to asynchronous. Group Replication and InnoDB Cluster add consensus.
-- **Raft and Paxos systems** (etcd, Consul, CockroachDB, TiDB, Spanner) replace "one primary, promoted by a human" with an elected leader and a majority commit. Their *term* is our timeline; their *log matching* property is the check of figure 23.6 done on every append; their commit needs `k = ⌊N/2⌋ + 1`.
+- **Raft and Paxos systems** (etcd, Consul, CockroachDB, TiDB, Spanner) replace "one primary, promoted by a human" with an elected leader and a majority commit. Their *term* is our timeline; their *log matching* property is the check of figure 23.6 done on every append; their commit needs a majority of all `N + 1` nodes, that is the leader plus `k = ⌈N/2⌉` of its `N` followers.
 - **Redis** replicates asynchronously, with a `WAIT n timeout` command that blocks until `n` replicas have acknowledged the write, which is a per-command synchronous commit with a timeout and no promise on failure.
 
 ## Project
@@ -288,7 +291,7 @@ A process started with `--replicate-from` is a **secondary** until it is promote
 | Pages and heaps, from chapters 3 to 5 | `.heap insert`, `.heap update`, `.heap delete`, `.page alloc`, `.page free`, `.page write`, `.slot init`, `.slot insert`, `.slot update`, `.slot delete`, `.slot compact` |
 | Durability, from chapter 21 | `.checkpoint` |
 
-Everything else works on a secondary exactly as on a primary: `SELECT`, `EXPLAIN`, `.scan`, `.lookup`, `.table list`, `.table describe`, `.stats`, `.stats table`, `.wal`, `.page count|lsn|read`, `.pool`, `.replication`, `.recovery` and the pure commands of chapters 1, 2 and 12 to 14. They see what the applied batches changed (chapter 22, P.3.4).
+Everything else works on a secondary exactly as on a primary: `SELECT`, `EXPLAIN`, `.scan`, `.lookup`, `.table list`, `.table describe`, `.stats`, `.stats table`, `.wal`, `.page count|lsn|read`, `.pool` (`.pool unpin <id> dirty` is accepted, and the identical page may be rewritten by a later flush or eviction; that is not a change), `.replication`, `.recovery` and the pure commands of chapters 1, 2 and 12 to 14. They see what the applied batches changed (chapter 22, P.3.4).
 
 The refusal comes **before** names and types are looked at: a well-formed write naming a table that does not exist is `ERR readonly`, not `ERR name`. (A statement that does not parse is `ERR syntax`; how a malformed meta-command is classified is yours.) A refused command prints no rows.
 
@@ -310,11 +313,12 @@ A client that wants to know whether a reply is being held reads the socket with 
 1. **On a secondary that is not diverged**, in this order:
    1. If the process was started with `--listen PORT` (1 to 65535), bind that port. If it cannot, the answer is `ERR replication: <message>`, and the process is still a secondary and has changed nothing.
    2. Stop following: close the connection to the primary and do not reconnect.
-   3. Cut the log after the last record that ends a batch (`COMMIT`, `ABORT`, `CKPT_BEGIN`, `CKPT_END` or `TIMELINE`), exactly as chapter 22's start does (P.3.5 there). The old primary's unfinished statement is gone from the log and was never applied; `received_lsn = applied_lsn`.
-   4. Append one `TIMELINE` record with the next timeline number (P.5.2) as the next LSN, and flush it. It ends a batch.
-   5. Become a primary: accept writes and, if it is listening, secondaries.
-   6. Answer a bare `OK`.
-2. **After it**, `.replication status` reports `role=primary`, `connected=false` until a secondary connects, `timeline` one higher than before, and `primary_lsn = received_lsn = applied_lsn` equal to the LSN of the `TIMELINE` record, which is the old `applied_lsn + 1`. Every table, index and page is what the secondary had applied; the only change to the log is the new record.
+   3. Cut the log after the last record that ends a batch (`COMMIT`, `ABORT`, `CKPT_BEGIN`, `CKPT_END` or `TIMELINE`), exactly as chapter 22's start does (P.3.5 there). The old primary's unfinished statement is gone from the log and was never applied.
+   4. Apply every complete batch that is received but not yet applied, so that `received_lsn = applied_lsn` before any write is accepted.
+   5. Append one `TIMELINE` record with the next timeline number (P.5.2) as the next LSN, and flush it. It ends a batch.
+   6. Become a primary: accept writes and, if it is listening, secondaries.
+   7. Answer a bare `OK`.
+2. **After it**, `.replication status` reports `role=primary`, `connected=false` until a secondary connects, `timeline` one higher than before, and `primary_lsn = received_lsn = applied_lsn` equal to the LSN of the `TIMELINE` record, which is the LSN after the last batch-ending record the secondary had received (its `applied_lsn + 1` once any complete batch still waiting has been applied). Every table, index and page is what the secondary had applied; the only change to the log is the new record.
 3. **Errors, all `ERR replication`**: a process that is not a secondary (a primary of any kind, including a promoted one); a diverged secondary (P.5.5).
 4. **Memory.** The new role and timeline survive a graceful restart and a crash of the promoted process. Restarted **without** `--replicate-from` it is a primary, on the timeline it had, with every row it had. (A restart *with* `--replicate-from` makes it a secondary again, of whichever primary the flag names: P.5.)
 5. **Flags after a promotion.** `--sync-commit` takes effect as P.3.5 says. `--listen PORT` is bound as P.4.1.1 says; a process started without `--listen` never accepts secondaries.
@@ -330,13 +334,15 @@ A client that wants to know whether a reply is being held reads the socket with 
    - `have` at or below the primary's last LSN: if the HELLO's timeline does not equal the timeline the primary's history puts `have` on, **diverged**; otherwise stream or snapshot exactly as chapter 22 says.
 5. **Diverged.** When the primary decides *diverged*, it sends no record and no snapshot and keeps no state for that connection; its `secondaries` and its counters do not change. The secondary:
    - reports `diverged=true`, `connected=false`, `role=secondary` in `.replication status`, and keeps doing so;
-   - writes nothing while it runs diverged: no page, no log record, no history entry (what it holds is the only copy of what the old primary acknowledged; its graceful shutdown is still chapter 21's);
+   - writes nothing while it runs diverged: no page, no log record, no history entry (what it holds is the only copy of what the old primary acknowledged). Its graceful shutdown is therefore not chapter 21's: it flushes nothing, writes no floor and does **not** retire the log, so `wal/` and the data file stay as they were when it was refused, and the records after the fork survive a `.exit`;
    - does not connect again until it is restarted (a restart with the same data directory and the same flag makes the same decision);
    - answers `.ping`, `.echo`, `.exit`, `.replication` and `.wal` and `.recovery` as usual, and **every other command** with `ERR replication: diverged`, reads and writes alike, including `.promote`;
    - says why on stderr.
 
    A diverged process started again on an **empty data directory** is a new secondary and follows (chapter 22).
 6. **Followers.** A secondary whose history is a prefix of the new primary's, restarted with `--replicate-from` pointing at it, is not diverged and installs no snapshot if the log serves it: it receives the `TIMELINE` record and reports the new timeline. An old primary that comes back as a secondary with nothing the new primary lacks is such a follower.
+
+   **A directory last run as a primary is recovered, not cut** (Concepts section 4 says why). A process that runs as a primary (started without `--replicate-from`, or promoted) keeps a mark of its own: a small file in the data directory, written when it starts or becomes a primary. A start with `--replicate-from` on a directory carrying the mark runs chapter 21's **full recovery** (analysis, redo, undo with `CLR`s and `ABORT`) instead of the cut, then removes the mark. If an unfinished statement was undone, the new records put its last LSN past the fork and it is reported *diverged*; otherwise its tip is unchanged and it follows as above.
 
 ### P.6 `.replication status` and `.replication stats`, extended
 
@@ -421,6 +427,7 @@ R1 > .replication status                           # the connection closed; R1 g
 | connected=false
 ...
 | timeline=1
+...
 OK
 R1 > .promote
 OK
@@ -480,7 +487,7 @@ Use `--through 23` to include chapters 1 to 22. The tests are in `harness/chapte
 | `readonly_without_primary` | A script on a secondary whose primary is not there: writes of every kind are `ERR readonly` (before `ERR name`), reads work, `.wal stats` shows no log; `.promote` answers `OK`, the status says `role=primary`, `timeline=2`, `primary_lsn=1`, and the same statements now work. |
 | `test_readonly` (3 tests) | Every write of P.2's table, SQL (`VACUUM` included) and meta, is `ERR readonly` on a secondary with data, and afterwards its log, page count, page-LSNs and tables are untouched and it keeps following; every read of P.2 works; a refused write does not depend on the operands. |
 | `test_sync` (6 tests) | With `--sync-commit` and one secondary, a read on the secondary right after every `OK` of a random workload shows the state just acknowledged, and `sync_waits` counts the waits; without the flag a paused secondary delays nothing and `sync_waits` is 0; with the only secondary killed a write is not answered within 1.5 s, is answered once the secondary is back and has the row, while reads and `.replication status` still answer; with one of two secondaries paused, commits are answered; `--sync-commit` without `--listen` is ignored; after 40 acknowledged writes the primary is killed, the most advanced secondary promoted, and every acknowledged row is there. |
-| `test_failover` (10 tests) | `.promote` after the primary's death: `role=primary`, `timeline=2`, exactly one `TIMELINE` record at `applied_lsn + 1`, the old table, writes accepted, a second `.promote` is `ERR replication`; with its `--listen` port taken, `.promote` is `ERR replication` and changes nothing, and succeeds once the port is free; timeline and rows survive a graceful restart and a crash; the other secondary, restarted at the new primary, follows with no snapshot and equal rows, pages and log; an old primary with nothing unshipped follows too; the **divergence test**: an old primary with writes that never left it, and a secondary ahead of the promoted one, are refused (`diverged=true`, `ERR replication`, their logs unchanged, nothing sent, the new primary untouched), still refused after a restart, and follow from an emptied directory; timeline numbers across three promotions, a log retirement and a snapshot joiner (promoted to timeline 3, not 2); a promoted `--sync-commit` process waits for a secondary; a stopped secondary makes the primary's `lag` grow and it is 0 after it resumes; promotion drops a half-finished statement and its follower is not called diverged. |
+| `test_failover` (10 tests) | `.promote` after the primary's death: `role=primary`, `timeline=2`, exactly one `TIMELINE` record at `applied_lsn + 1`, the old table, writes accepted, a second `.promote` is `ERR replication`; with its `--listen` port taken, `.promote` is `ERR replication` and changes nothing, and succeeds once the port is free; timeline and rows survive a graceful restart and a crash; the other secondary, restarted at the new primary, follows with no snapshot and equal rows, pages and log; an old primary with nothing unshipped follows too; the **divergence test**: an old primary with writes that never left it, and a secondary ahead of the promoted one, are refused (`diverged=true`, `ERR replication`, their logs unchanged, nothing sent, the new primary untouched), still refused after a restart (a graceful stop left the log as it was), and follow from an emptied directory; timeline numbers across three promotions, a log retirement and a snapshot joiner (promoted to timeline 3, not 2); a promoted `--sync-commit` process waits for a secondary; a stopped secondary makes the primary's `lag` grow and it is 0 after it resumes; promotion drops a half-finished statement and its follower is not called diverged. |
 
 If a test fails:
 
@@ -498,7 +505,7 @@ If a test fails:
 
 These are optional and untested.
 
-- **Quorum synchronous commit.** Let `--sync-commit K` wait for `K` secondaries. What happens to availability with `K = 2` and two secondaries? Show with the formulas of Performance section 2 when `K = ⌊N/2⌋ + 1` is the right choice.
+- **Quorum synchronous commit.** Let `--sync-commit K` wait for `K` secondaries. What happens to availability with `K = 2` and two secondaries? Show with the formulas of Performance section 2 when `K = ⌈N/2⌉` (a majority of the `N + 1` nodes, leader included) is the right choice.
 - **A timeout.** Add `--sync-timeout-ms N` that makes a waiting commit answer anyway, and count it. What guarantee have you given up, and who should be told?
 - **Wait for a position.** Add `.wait_lsn <n> [ms]` that blocks until the process's `applied_lsn` reaches `n`. Use it from a client to make reads on any secondary read-your-writes, and measure the price.
 - **Rewind.** Implement `pg_rewind` for ByoDB: from two histories find the fork point; for every record the old primary wrote after it, restore the before-image on the old primary (a log you already know how to undo, in chapter 21), and let it follow. Which pages must it re-fetch because their before-images are not in the log?

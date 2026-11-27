@@ -4,7 +4,7 @@ import time
 
 from dbtest.cluster import free_port
 from dbtest.heapmodel import expect, trunc
-from dbtest.replmodel import status, sync, wait_for
+from dbtest.replmodel import STATS_KEYS, repl_stats, status, sync, wait_for
 from dbtest.walmodel import Log, Table, run_batch
 
 
@@ -33,6 +33,24 @@ def test_a_port_that_is_taken_is_refused_at_start(ctx):
         _refused(ctx, ["--listen", str(s.getsockname()[1])], "--listen on a port that is in use")
     finally:
         s.close()
+
+
+def test_a_database_with_neither_flag_reports_itself(ctx):
+    """P.6, P.7: neither flag: role=primary, connected=false, LSNs 0 on an empty database and its own LSN after writes,
+    counters 0 throughout. Rows after the first five and counters after the first six (chapter 23's) are accepted."""
+    db = ctx.new_db([], data_dir=ctx.tmpdir())
+    for empty, when in ((True, "on an empty database"), (False, "after writes")):
+        st = status(db)
+        lsn = Log(db).stats()["lsn"]
+        expect(st["role"] == "primary" and not st["connected"], "%s: role=primary, connected=false" % when, "primary, false", st)
+        expect(st["primary_lsn"] == st["received_lsn"] == st["applied_lsn"] == lsn and (lsn == 0) == empty,
+               "%s: the three LSNs are the process's own LSN (0 on an empty database)" % when, lsn, st)
+        counters = repl_stats(db)
+        expect(all(counters[k] == 0 for k in STATS_KEYS), "%s: the six counters are 0" % when, 0, counters)
+        if empty:
+            db.send("CREATE TABLE t (id INTEGER PRIMARY KEY)")
+            db.send("INSERT INTO t VALUES (1)")
+    db.stop()
 
 
 def test_a_database_that_listens_is_an_ordinary_primary(ctx):

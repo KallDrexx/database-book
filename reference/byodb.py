@@ -1281,14 +1281,22 @@ def main():
         wal = walmod.Wal(data_dir, fsync)
         records = wal.load()
         timelines = tlmod.Timelines(data_dir)
-        if source:
+        role_file = os.path.join(data_dir, "role")  # chapter 23: present while the directory's last run was a primary's
+        was_primary = os.path.exists(role_file)
+        if source and not was_primary:
             records = wal.cut_unfinished(records)   # chapter 22: a statement of the primary that never finished was never applied
+        # a directory last run as a primary may hold half a statement in its pages: chapter 21's full recovery (undo, CLRs) handles it
+        if not source:
+            with open(role_file, "w") as fh:
+                fh.write("primary\n")
         if not records:
             wal.lsn = wal.flushed = max(wal.lsn, disk.lsn_floor())     # numbering never goes back, whatever happened to wal/
         timelines.reconcile(records, walmod.T_TIMELINE)
         wal.fault = fault
         rec = recmod.Recovery(disk, wal)
         recovery_stats = rec.run(records)   # chapter 21: analysis, redo, undo
+        if source and was_primary:
+            os.unlink(role_file)            # recovered in full: from here on this directory is a secondary's
         open_xids = rec.open_xids if concurrency == "mvcc" else []
         wal.flushes = 0
         disk.wal = wal
@@ -1335,15 +1343,18 @@ def main():
         srv.run(sys.stdin.fileno())
     finally:
         try:
-            srv.abort_all()                  # chapter 24: work that was never committed is not committed by leaving
-            srv.close_group()
-            if srv.repl is not None:
-                srv.repl.shutdown()
-            pool.flush()
-            wal.flush()
-            disk.set_lsn_floor(wal.lsn)
-            disk.close()
-            wal.retire()                     # every page is in the data file: the log is no longer needed
+            if srv.repl is not None and srv.repl.diverged:
+                disk.close()                 # chapter 23: a diverged process writes nothing and leaves wal/ as it found it
+            else:
+                srv.abort_all()              # chapter 24: work that was never committed is not committed by leaving
+                srv.close_group()
+                if srv.repl is not None:
+                    srv.repl.shutdown()
+                pool.flush()
+                wal.flush()
+                disk.set_lsn_floor(wal.lsn)
+                disk.close()
+                wal.retire()                 # every page is in the data file: the log is no longer needed
         finally:
             if srv.repl is not None:
                 srv.repl.close()

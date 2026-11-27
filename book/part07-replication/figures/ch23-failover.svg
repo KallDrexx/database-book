@@ -46,7 +46,7 @@
 <text x="596" y="302" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">R2</text>
 <text x="596" y="318" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">secondary</text>
 <text x="596" y="334" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">applied 100</text>
-<text x="596" y="350" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">still down</text>
+<text x="596" y="350" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">connected=false</text>
 <path d="M705 210 L719 210" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <text x="828" y="62" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">4  repoint R2</text>
 <rect x="720" y="80" width="216" height="84" rx="6" fill="#F6D9D5" stroke="#C0392B" stroke-width="1.5"/>

@@ -16,8 +16,8 @@
 <path d="M604 102 L644 102" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <rect x="644" y="64" width="270" height="76" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
 <text x="779" y="90" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">3  boundary?</text>
-<text x="779" y="106" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">COMMIT or ABORT</text>
-<text x="779" y="122" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">ends a statement</text>
+<text x="779" y="106" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">COMMIT, ABORT or CKPT_*</text>
+<text x="779" y="122" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">ends a batch</text>
 <path d="M714 140 L714 174 L159 174 L159 214" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <text x="704" y="168" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">yes: the statement is whole</text>
 <path d="M864 140 L864 214" fill="none" stroke="#52606D" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
@@ -34,7 +34,7 @@
 <path d="M604 252 L644 252" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <rect x="644" y="214" width="270" height="76" rx="6" fill="#DDE1F5" stroke="#3F51B5" stroke-width="1.5"/>
 <text x="779" y="240" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">6  acknowledge</text>
-<text x="779" y="256" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">applied_lsn = the COMMIT's LSN</text>
+<text x="779" y="256" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">applied_lsn moves only after 4;</text>
 <text x="779" y="272" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">ACK(received, applied)</text>
 <text x="24" y="330" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">Steps 4 and 5 run between the secondary's own commands, so a read sees either the state before the statement or the state after it.</text>
 <text x="24" y="350" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">A restartpoint follows a CKPT_END: older log segments are deleted, as the primary's checkpoint deleted its own.</text>

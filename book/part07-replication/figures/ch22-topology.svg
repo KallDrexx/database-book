@@ -42,7 +42,7 @@
 <text x="778" y="348" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">receive, append, apply</text>
 <text x="778" y="364" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">serves reads on its own stdin</text>
 <path d="M144 116 L200 116" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
-<text x="168" y="104" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">stdin/out</text>
+<text x="184" y="104" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">stdin/out</text>
 <path d="M470 150 L640 128" fill="none" stroke="#3F51B5" stroke-width="2" marker-end="url(#arrow)"/>
 <text x="560" y="124" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#3F51B5">WAL stream</text>
 <path d="M640 182 L470 186" fill="none" stroke="#3F51B5" stroke-width="1.5" marker-end="url(#arrow)"/>
@@ -50,5 +50,6 @@
 <path d="M470 206 L640 306" fill="none" stroke="#3F51B5" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M640 358 L470 228" fill="none" stroke="#3F51B5" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M335 242 C335 390 520 395 640 392" fill="none" stroke="#3F51B5" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<text x="400" y="372" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">base snapshot: a copy of the data file</text>
+<text x="330" y="352" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">base snapshot: a copy of the data file</text>
+<text x="330" y="368" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">(only when the log cannot serve)</text>
 </svg>

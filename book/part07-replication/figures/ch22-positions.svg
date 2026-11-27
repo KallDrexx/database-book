@@ -41,7 +41,7 @@
 <text x="895" y="147" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">COMMIT</text>
 <text x="895" y="110" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#C2185B">52</text>
 <text x="24" y="62" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">the primary's log</text>
-<text x="24" y="80" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">solid: in the secondary's log     dashed: not yet received</text>
+<text x="24" y="80" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">solid: in the secondary's log   |   dashed: not yet received</text>
 <path d="M404 176 L702 176" fill="none" stroke="#3F51B5" stroke-width="2.5"/>
 <text x="540" y="196" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#3F51B5">statement in progress</text>
 <text x="540" y="212" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#3F51B5">received, not applied</text>

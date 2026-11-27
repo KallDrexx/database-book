@@ -415,7 +415,7 @@ Measured with `.replication stats` and `.wal dump` (chapter 22, Performance): a 
 
 `.replication stats` prints seven counters, the six of chapter 22 and then `sync_waits`: the number of commands whose reply had to wait for a secondary (once per command however long it waits; 0 on a process that never waited; over a run of commands on a synchronous primary it grows by at least the number that changed a row, table or index and at most the number that appended log records).
 
-`.promote` answers `OK` on a secondary that is not diverged, `ERR replication` on anything else, `ERR syntax` with any argument. After it, `role=primary`, `timeline` is one more than the greatest timeline known, and `primary_lsn = received_lsn = applied_lsn` is the LSN of the `TIMELINE` record, the old `applied_lsn + 1`. The record is listed by `.wal dump` as `<lsn>|TIMELINE|-|<size>`.
+`.promote` answers `OK` on a secondary that is not diverged, `ERR replication` on anything else, `ERR syntax` with any argument. After it, `role=primary`, `timeline` is one more than the greatest timeline known, and `primary_lsn = received_lsn = applied_lsn` is the LSN of the `TIMELINE` record, the LSN after the last batch-ending record the secondary had received (its `applied_lsn + 1` once complete batches still waiting are applied). The record is listed by `.wal dump` as `<lsn>|TIMELINE|-|<size>`.
 
 A diverged process answers `.ping`, `.echo`, `.exit`, `.replication`, `.wal` and `.recovery` normally and every other command with `ERR replication: diverged`.
 

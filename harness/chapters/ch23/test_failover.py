@@ -199,6 +199,8 @@ def test_divergent_histories_are_refused_not_overwritten(ctx):
     old.stop()
     cl.reconfigure("primary", follow="s1")
     wait_for(lambda: status(old)["diverged"], "the old primary to be refused again", 20)
+    expect(Log(old).dump() == old_log, "stopping a diverged node gracefully did not retire its log: the records after the fork are still there",
+           "unchanged", "changed")
     # repair: a diverged node starts again from an empty data directory and is fed like any new secondary
     old.stop()
     d = old.data_dir

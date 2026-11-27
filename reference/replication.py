@@ -88,10 +88,10 @@ class Replication:
         self.sync_mark = 0                                        # the last LSN a reply waited for
         self.sync_waits = 0
         self.diverged = False
-        self.listen_port_cfg = listen_port
+        self.listen_port_cfg = listen_port or None              # chapter 22, P.2: --listen 0 means "do not listen"
         self.role = "secondary" if source else "primary"
         self.source = source
-        self.listen_port = None if source else listen_port
+        self.listen_port = None if source else self.listen_port_cfg
         # counters (.replication stats)
         self.records_sent = self.bytes_sent = self.snapshots_sent = self.snapshot_pages_sent = 0
         self.records_applied = self.snapshots_installed = 0
@@ -593,6 +593,8 @@ class Replication:
         if w.lsn > self.applied:                             # the statement that never finished was never applied
             w.cut_after(self.applied)
         self.pending = []
+        with open(os.path.join(os.path.dirname(srv.disk.path), "role"), "w") as fh:
+            fh.write("primary\n")                           # from now on a restart as a secondary needs full recovery
         tl = self.hist.next_id()
         lsn = w.log_timeline(tl)
         w.flush()

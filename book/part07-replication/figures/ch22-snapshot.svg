@@ -23,7 +23,7 @@
 <rect x="536" y="92" width="380" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>
 <text x="726" y="114" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">a  receive the image into a temporary file</text>
 <rect x="536" y="138" width="380" height="36" rx="6" fill="#F6DCE9" stroke="#C2185B" stroke-width="1.5"/>
-<text x="726" y="160" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">b  set the numbering floor in page 0 to L</text>
+<text x="726" y="160" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">b  set the floor to L in the temporary file's page 0</text>
 <rect x="536" y="184" width="380" height="36" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
 <text x="726" y="206" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">c  delete the old log (it describes another file)</text>
 <rect x="536" y="230" width="380" height="36" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="1.5"/>

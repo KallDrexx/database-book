@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-labelledby="t d">
 <title id="t">Where the time goes between a COMMIT and a visible row</title>
-<desc id="d">A timeline of one commit on the primary and its effect on a secondary: the commit record is flushed on the primary, sent over the network, received and flushed in the secondary's log, applied to its pages, and only then visible to a read on the secondary. Each stage has its own cost; the sum is the replication lag. An asynchronous commit replies to the client after the first stage; chapter 23's synchronous commit replies after the redo stage.</desc>
+<desc id="d">A timeline of one commit on the primary and its effect on a secondary: the commit record is flushed on the primary, sent over the network, received and flushed in the secondary's log, applied to its pages, and only then visible to a read on the secondary. Each stage has its own cost; the last three are the replication lag. An asynchronous commit replies to the client after the first stage; chapter 23's synchronous commit replies after the redo stage.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
 <rect x="0.75" y="0.75" width="958.5" height="328.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
-<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Replication lag is four delays in a row</text>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">Four delays from a commit to a read on the secondary; the last three are the lag</text>
 <rect x="24" y="70" width="200" height="72" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
 <text x="124" y="94" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">1  flush</text>
 <text x="124" y="110" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">primary log, fsync</text>

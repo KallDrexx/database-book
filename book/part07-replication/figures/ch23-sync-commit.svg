@@ -37,5 +37,5 @@
 <text x="708" y="118" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">OK (synchronous)</text>
 <path d="M262 340 L700 340" fill="none" stroke="#3F51B5" stroke-width="2.5"/>
 <text x="481" y="362" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#3F51B5">what --sync-commit adds: a round trip, a flush and a redo at the secondary</text>
-<text x="481" y="382" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">(an asynchronous commit replies at the first arrow and does not wait for any of it)</text>
+<text x="481" y="382" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">(an asynchronous commit replies at the dashed arrow, right after step 2, and does not wait for any of it)</text>
 </svg>
