@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 380" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 392" role="img" aria-labelledby="t d">
 <title id="t">Where the fault flags stop a statement</title>
 <desc id="d">The life of a big statement with a small buffer pool: page changes are logged, the WAL rule forces log flushes and lets dirty pages be written early, the COMMIT is appended and flushed, then the reply is printed. Markers show where each fault flag can fire. A crash before the commit flush leaves the statement absent after recovery; a crash after it leaves the statement present.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52606D"/></marker></defs>
-<rect x="0.75" y="0.75" width="918.5" height="378.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
+<rect x="0.75" y="0.75" width="918.5" height="390.5" rx="8" fill="#FAFAF7" stroke="#D0D5DA"/>
 <text x="24" y="28" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1F2933">The three fault flags, along one statement</text>
 <rect x="24" y="100" width="92" height="46" rx="6" fill="#EBE0DA" stroke="#8D6E63" stroke-width="1.5"/>
 <text x="70" y="127.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">log changes</text>
@@ -24,19 +24,20 @@
 <text x="870" y="127.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">OK printed</text>
 <text x="24" y="84" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">time</text>
 <path d="M24 160 L900 160" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
-<path d="M170 148 L170 190" fill="none" stroke="#C0392B" stroke-width="2" stroke-dasharray="4 3"/>
-<text x="170" y="206" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C0392B">after wal-flushes 1</text>
-<path d="M470 148 L470 190" fill="none" stroke="#C0392B" stroke-width="2" stroke-dasharray="4 3"/>
-<text x="470" y="206" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C0392B">after wal-flushes 2</text>
-<path d="M770 148 L770 190" fill="none" stroke="#C0392B" stroke-width="2" stroke-dasharray="4 3"/>
-<text x="770" y="206" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C0392B">after wal-flushes 3</text>
-<path d="M270 148 L270 240" fill="none" stroke="#4A7FB5" stroke-width="2" stroke-dasharray="4 3"/>
-<text x="270" y="256" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#4A7FB5">after page write 1</text>
-<path d="M570 148 L570 240" fill="none" stroke="#4A7FB5" stroke-width="2" stroke-dasharray="4 3"/>
-<text x="570" y="256" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#4A7FB5">after page write 2</text>
-<text x="290" y="272" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">--crash-after-page-writes 1</text>
-<text x="290" y="288" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">--torn-write-at 1: half the page, then death</text>
-<text x="24" y="322" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">Dying at any of the first four markers: the COMMIT is not on disk. Recovery finds records with no COMMIT after them</text>
-<text x="24" y="340" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">(some pages may already be in the file) and undoes them: the statement is absent.</text>
-<text x="24" y="362" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">Dying after flush 3: the COMMIT is durable. The reply was never printed, but the statement is present.</text>
+<path d="M216 148 L216 190" fill="none" stroke="#C0392B" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="216" y="206" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C0392B">--crash-after-wal-flushes 1</text>
+<path d="M516 148 L516 190" fill="none" stroke="#C0392B" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="516" y="206" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C0392B">--crash-after-wal-flushes 2</text>
+<path d="M816 148 L816 190" fill="none" stroke="#C0392B" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="816" y="206" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#C0392B">--crash-after-wal-flushes 3</text>
+<path d="M316 148 L316 240" fill="none" stroke="#4A7FB5" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="324" y="256" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#4A7FB5">after page write 1</text>
+<path d="M616 148 L616 240" fill="none" stroke="#4A7FB5" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="624" y="256" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#4A7FB5">after page write 2</text>
+<text x="324" y="272" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">--crash-after-page-writes 1</text>
+<path d="M270 148 L270 288" fill="none" stroke="#4A7FB5" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="270" y="302" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">--torn-write-at 1: half of write 1, then death</text>
+<text x="24" y="334" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">Dying at any marker before flush 3: the COMMIT is not on disk. Recovery finds records with no COMMIT after them</text>
+<text x="24" y="352" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">(some pages may already be in the file) and undoes them: the statement is absent.</text>
+<text x="24" y="374" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">Dying after flush 3: the COMMIT is durable. The reply was never printed, but the statement is present.</text>
 </svg>

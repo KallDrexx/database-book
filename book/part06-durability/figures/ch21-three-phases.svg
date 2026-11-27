@@ -42,5 +42,5 @@
 <text x="124" y="302" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">the unfinished statement's included</text>
 <text x="24" y="328" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#1F2933">3  Undo</text>
 <path d="M816 342 L624 342" fill="none" stroke="#C0392B" stroke-width="3" marker-end="url(#arrow)"/>
-<text x="24" y="364" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">walk 206, 205 backward: revert each with its before-image, log a CLR first, end with ABORT</text>
+<text x="124" y="364" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">walk 206, 205 backward: revert each with its before-image, log a CLR first, end with ABORT</text>
 </svg>

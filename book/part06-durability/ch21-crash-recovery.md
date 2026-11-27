@@ -29,7 +29,7 @@ By the end of this chapter you will be able to:
 
 ### 1. What the file can look like after a crash
 
-Chapter 20 listed what a crash can leave in the data file for one statement: nothing of it, all of it, or part of it. With a log and the WAL rule the first and last cases are covered by redo, *provided the statement committed*. Three cases remain, and each is the subject of a section below.
+Chapter 20 listed what a crash can leave in the data file for one statement: nothing of it, all of it, or part of it. With a log, what matters is no longer how much of a statement reached the file but what the log says about it. Recovery faces three situations, and each is the subject of a section below.
 
 | After the crash, the log has... | and the data file has... | so recovery must... |
 |---|---|---|
@@ -77,7 +77,7 @@ For each record, redo decides with the page-LSN:
 *Figure 21.4. What redo does with one record that names page p. The page-LSN test is what makes redo idempotent.*
 
 1. Read the page named by the record from the data file.
-2. If its checksum fails, the page is torn. Only a full-page image (section 7) can repair it; any other record cannot be applied to a page of unknown content, and recovery stops with an error.
+2. If its checksum fails, the page is torn. A full-page image (section 7), or a record that sets the whole payload (`ALLOC`, `FREE`, and the `CLR`s that revert them), rebuilds it; any other record cannot be applied to a page of unknown content, and recovery stops with an error.
 3. If the page-LSN is at least the record's LSN, the page already has the change: **skip**.
 4. Otherwise **apply** the record (write its after-bytes) and set the page-LSN to the record's LSN.
 
@@ -93,7 +93,7 @@ The unfinished statement is the sequence of page-changing records after the last
 
 A `FREE` hides the chapter's subtlest bug. A statement can free a page and, later in the same statement, allocate it again (a long value moves; a chain is freed and rebuilt). The `ALLOC` zeroes the page. If the `FREE` had logged only the pointer it overwrote, undoing the two in reverse would restore a pointer onto a zeroed page and the old contents would be gone. So a `FREE` record carries **the page's whole payload as it was**: a page of log per page freed, and the reason the free is undoable whatever happened in between. (The old bytes come from the frame if the page is in the pool; they may be newer than the page on disk.)
 
-Undo itself changes pages, and it can be interrupted. A crash during undo must not lose track of what was already reverted, and the next recovery must not revert a change twice: writing a before-image again is harmless when nothing else has touched the page, and wrong when something has (chapter 24's concurrent transactions will). The fix is to log the undo:
+Undo itself changes pages, and it can be interrupted. A crash during undo must not lose track of what was already reverted, and the next recovery must not revert a change twice: writing a before-image again is harmless when nothing else has touched the page, and wrong when something has (chapter 25's concurrent transactions will). The fix is to log the undo:
 
 ![Records 100 to 103 are the unfinished statement; CLRs 104 and 105 revert 103 and 102; a crash; restart resumes at 101](figures/ch21-undo-clr.svg)
 
@@ -125,7 +125,7 @@ Recovery as described is ARIES with things removed, because ByoDB runs one state
 
 Redo from the start of the log is correct and unbounded. A **checkpoint** bounds it: a point in the log such that every change before it is already in the data file, so recovery can begin there. The difficulty is making that true while the database keeps working.
 
-The simple way is a **sharp checkpoint**: stop everything, write every dirty page, note the log position, resume. It is easy to get right and stalls the database for as long as the writes take. ARIES uses a **fuzzy checkpoint**: it logs a `begin` record, saves the dirty page table and the active transactions in an `end` record, and lets work continue. What it promises is only that *every page that was dirty at the `begin` is written by the `end`*. Redo then starts at the `begin`, since only pages dirtied after it can be behind, and their changes are all later in the log. A crash in the middle leaves a `begin` with no `end`, and the previous checkpoint is still the one to use.
+The simple way is a **sharp checkpoint**: stop everything, write every dirty page, note the log position, resume. It is easy to get right and stalls the database for as long as the writes take. ARIES uses a **fuzzy checkpoint**: it writes no pages, only a `begin` record and an `end` record holding the dirty page table and the active transactions, and lets work continue; redo then starts at the oldest first-dirtied LSN in that table, which can lie well before the `begin`. PostgreSQL and ByoDB use a simpler fuzzy variant: it logs a `begin`, lets work continue, and promises that *every page that was dirty at the `begin` is written by the `end`*. Redo can then start at the `begin`, since only pages dirtied after it can be behind, and their changes are all later in the log. A crash in the middle leaves a `begin` with no `end`, and the previous checkpoint is still the one to use.
 
 ![Segments of the log; CKPT_BEGIN and CKPT_END; dirty frames written to the data file; the first change after the begin preceded by an image](figures/ch21-checkpoint.svg)
 
@@ -147,7 +147,7 @@ Deleting the old segments only *after* `CKPT_END` is durable makes a crash anywh
 
 ### 7. Torn pages
 
-The disk writes in units of a sector (512 bytes or 4 KiB), and a database page is often larger: 8 KiB for PostgreSQL, 16 KiB for InnoDB, 4 KiB to 64 KiB for ByoDB. An operating system may split one `write` into several, and a power cut or a crash can interrupt it between. A page that was half written is a **torn page**: some sectors new, some old.
+The disk writes in units of a sector (512 bytes or 4 KiB), and a database page is often larger: 8 KiB for PostgreSQL, 16 KiB for InnoDB, 1 KiB to 64 KiB for ByoDB (4 KiB by default). An operating system may split one `write` into several, and a power cut or a crash can interrupt it between. A page that was half written is a **torn page**: some sectors new, some old.
 
 ![A torn page in the data file, and the log that repairs it](figures/ch21-torn-page.svg)
 
@@ -192,7 +192,7 @@ The number of *records* examined is at most the LSNs written since the checkpoin
 
 ### 2. The price of a checkpoint, and of not taking one
 
-A checkpoint writes every dirty page. These are pages the pool would have written eventually, but a page changed twenty times between checkpoints is written once per checkpoint, not once per eviction.
+A checkpoint writes every dirty page. Most of these the pool would have written anyway at eviction. The extra cost is the hot pages: a page that stays in the pool and would never be evicted is now written once per checkpoint, so halving the interval doubles those writes.
 
 ```
 retained log      <=  S + C + s     (S = 1 MiB segment, C = interval, s = one statement)
@@ -259,7 +259,7 @@ These flags take non-negative decimal integers; anything else (a negative number
 
 1. **Layout** (Appendix C.3, byte-exact). On every page other than page 0, bytes 0 to 7 are the **page-LSN** (unsigned 64-bit little endian) and bytes 8 to 11 the **checksum** (unsigned 32-bit little endian). On page 0 the same two fields are at bytes 20 to 27 and 28 to 31, after the 20-byte file header. The **checksum** is the CRC-32 (IEEE 802.3, as in zlib) of the whole page, computed with the four checksum bytes treated as zero.
 2. **All-zero pages are valid.** A page whose every byte is zero has no checksum to verify. (A page a database has just allocated has the page-LSN of its `ALLOC` record in its prefix and zeros after it; it has a checksum like any written page.)
-3. **When they are written.** The page-LSN is the LSN of the last `PAGE`, `ALLOC`, `FREE` or `CLR` record that changed the page. The checksum is computed when the page image is written to the data file. After a graceful shutdown, every page in the file is intact (zero, or with a correct checksum) and the harness verifies it by reading `db.byo` directly.
+3. **When they are written.** The page-LSN is the LSN of the last `PAGE`, `ALLOC`, `FREE` or `CLR` record that changed the page. An `ALLOC` or `FREE` sets the page-LSN of the page it names only; page 0's page-LSN is advanced only by `PAGE` records (and `CLR`s) for page 0, although its header fields change. The checksum is computed when the page image is written to the data file. After a graceful shutdown, every page in the file is intact (zero, or with a correct checksum) and the harness verifies it by reading `db.byo` directly.
 4. **Verification on read.** A page read from the data file into the buffer pool whose checksum fails is `ERR io` (the message should say a checksum failed); the page is not cached, the process keeps running. The raw `.page read` does not verify; it shows the bytes that are there.
 5. **`.page read <id> <off> <len>`** addresses the whole page, physical offsets as in chapter 3, and returns the prefix as part of the page: the first 8 bytes are the page-LSN, and the checksum bytes are **consistent with the page as read**, even when the page is in a dirty frame whose checksum has not been computed yet. (A read of a cached page may have to compute it.)
 6. **`.page write <id> <off> <hex>`** is refused with `ERR io` if the range includes any of bytes 0 to 11 of the page. Any other write works as in chapter 3 (one `disk_write`, no `disk_read`: the disk manager's own read of the page it rewrites, for the before-bytes and the checksum, is not counted), is logged as in chapter 20, and leaves the page with the record's LSN as page-LSN and a correct checksum.
@@ -296,14 +296,14 @@ Appendix C.11 gives the recommended layouts. Redo of every type must be repeatab
 3. **Truncation.** The deletion rule: let `B` be the LSN of the `CKPT_BEGIN` just logged. Delete every segment file whose *successor* starts at an LSN at most `B`; the newest segment is never deleted. `.wal stats` then counts only what is retained (`records`, `bytes`), as before, and `lsn` keeps counting. After a checkpoint the files in `wal/` add up to at most one segment plus the records since.
 4. **Automatic checkpoints.** When a command has finished and its reply has been printed (and, with group commit, released), if the log bytes appended since the last `CKPT_BEGIN` (or since the start of the retained log, if there is none) have reached `--checkpoint-bytes`, take a checkpoint as `.checkpoint` does. Never during a command. The retained log of a long run then stays below `S + N` plus one statement (`S` = 1 MiB segment, `N` = the flag).
 5. **Full-page images.** After `CKPT_BEGIN` is logged, and after a start, **the first change to a page** is preceded by an `FPI` record of that page, logged before the change's own record. Later changes to the same page in the same cycle log none; the next `CKPT_BEGIN` starts the cycle over. The changes meant are those that rewrite part of an existing page: `PAGE` records (from the pool or the disk manager), and the header of page 0, which `ALLOC` and `FREE` change. A `FREE` carries the old payload itself and an `ALLOC` rebuilds its page from zeros, so neither needs an image of that page. The harness checks that a page it sees changed after a checkpoint shows an `FPI` with its id before its first `PAGE`.
-6. **Graceful shutdown** (`.exit`, end of input) flushes the log, writes every dirty frame and retires the log as chapter 20 says, and still keeps the LSN numbering: the next start continues at `lsn + 1` **even if `wal/` is deleted in between** (chapter 20's harness does that). The book's design keeps the last LSN in page 0 (suggested: 8 bytes at offset 64) for that case.
+6. **Graceful shutdown** (`.exit`, end of input) flushes the log, writes every dirty frame and retires the log as chapter 20 says, and still keeps the LSN numbering: the next start continues at `lsn + 1` **even if `wal/` is deleted in between** (chapter 20's harness does that). The book's design keeps the last LSN in page 0 (suggested: 8 bytes at offset 64) for that case, written to page 0 at graceful shutdown after the dirty frames and the log are flushed; that write is not logged. This matters for correctness, not only for the harness: page-LSNs are stored in the pages, and a log that restarted its numbering below them would have its records skipped by redo.
 
 ### P.5 Recovery at start
 
 Before the first request, with the log in `DATA_DIR/wal/` and the file `db.byo`, in this order:
 
 1. **Analysis.** Read the records in order and stop at the first damaged one (chapter 20, P.9: cut garbage, as before, and remove it from the files). Find the last `CKPT_END` that is in the log: `start_lsn` is the LSN of its `CKPT_BEGIN`. With no `CKPT_END`, `start_lsn` is the LSN of the first record retained; with no records, 0. The **unfinished statement** is the `PAGE`, `ALLOC`, `FREE`, `FPI` and `CLR` records after the last `COMMIT` or `ABORT`; it may be empty.
-2. **Redo.** For every record from `start_lsn` to the end of the log (the unfinished statement's included): read the page it names and apply the rule of Figure 21.4: a page whose checksum fails is repaired by an `FPI` record for it (and counted as torn); a page whose page-LSN is at least the record's LSN keeps its bytes (the record is skipped); otherwise apply the record and set the page-LSN. `ALLOC`, `FREE` and `CLR` records that set a page's payload outright apply on a torn page too. The header's page count and free-list head are set from `ALLOC`, `FREE` and `CLR` records in order. A page that fails its checksum and has no image to repair it stops the start with a message on stderr and a non-zero exit.
+2. **Redo.** For every record from `start_lsn` to the end of the log (the unfinished statement's included): read the page it names (a page at or beyond the end of the file is read as all zeros with page-LSN 0; the file is extended as records are applied, and its final size is set in step 4) and apply the rule of Figure 21.4: a page whose checksum fails is repaired by an `FPI` record for it (and counted as torn); an `FPI` for a page whose checksum is valid is never applied and counts as skipped; a page whose page-LSN is at least the record's LSN keeps its bytes (the record is skipped); otherwise apply the record and set the page-LSN. `ALLOC`, `FREE` and `CLR` records that set a page's payload outright apply on a torn page too. The header's page count and free-list head are set from `ALLOC`, `FREE` and `CLR` records in order. A page that fails its checksum and has no image to repair it stops the start with a message on stderr and a non-zero exit.
 3. **Undo.** If the unfinished statement has any page-changing record other than `FPI`, undo it (P.6).
 4. **Finish.** Write the repaired pages to the data file (logging rule: the log is flushed through a page's page-LSN first), set the page count and the free-list head in the header, make the file exactly `page count x page size` bytes, make it durable. Recovery **does not take a checkpoint** and appends nothing but what undo needs: after a crash between commands, `lsn`, `records` and `bytes` of `.wal stats` are what they were before the crash (the chapter 20 test); `flushes` starts at 0.
 

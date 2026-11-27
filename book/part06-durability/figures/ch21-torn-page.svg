@@ -26,14 +26,14 @@
 <text x="711" y="122" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">change 2</text>
 <rect x="768" y="74" width="98" height="70" rx="6" fill="#E1E6EA" stroke="#5D6D7E" stroke-width="1.5"/>
 <text x="817" y="113.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">COMMIT</text>
-<text x="450" y="168" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">redo: checksum fails, r is the FPI</text>
+<text x="450" y="168" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">redo: checksum fails, r rebuilds the page (here, the FPI)</text>
 <text x="450" y="186" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">restore the old page, page-LSN := LSN of the FPI;</text>
 <text x="450" y="204" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#1F2933">then apply change 1 and change 2 (their LSNs are higher)</text>
 <path d="M214 222 L214 262" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M500 222 L500 262" fill="none" stroke="#52606D" stroke-width="1.5" marker-end="url(#arrow)"/>
 <rect x="24" y="262" width="400" height="56" rx="6" fill="#FFFFFF" stroke="#9AA5B1" stroke-width="1.5" stroke-dasharray="4 3"/>
-<text x="224" y="288" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">what the data file had</text>
-<text x="224" y="303" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">half of one version, half of another</text>
+<text x="224" y="288" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">without an image: no repair</text>
+<text x="224" y="303" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">the file holds half of one version, half of another</text>
 <rect x="450" y="262" width="426" height="56" rx="6" fill="#DCE9F5" stroke="#4A7FB5" stroke-width="2.5"/>
 <text x="663" y="288" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1F2933">page 7 after redo</text>
 <text x="663" y="303" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="400" fill="#52606D">new bytes, valid checksum, page-LSN = last change</text>

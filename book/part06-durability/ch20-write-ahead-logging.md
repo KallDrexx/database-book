@@ -31,7 +31,7 @@ Take one `INSERT INTO t VALUES (...)` on a table with a primary key. It changes 
 
 Now stop the process at an arbitrary moment. What can the file contain?
 
-- **Nothing of the statement.** All three frames were still dirty. The statement was acknowledged, but it is gone. This is a **lost update**, a violation of durability.
+- **Nothing of the statement.** All three frames were still dirty. The statement was acknowledged, but it is gone. This is a **lost write**, a violation of durability.
 - **All of it.** Fine, but nothing forced that.
 - **Part of it.** The heap page was evicted and written; the leaf was not. The file now holds a row that no index knows, or, after a split, an index that points to a page nobody wrote. This is a **partial update**, a violation of atomicity, and worse than a loss, because the file looks plausible and is wrong.
 
@@ -42,7 +42,7 @@ Both failures come from the same two choices of the buffer pool, and database te
 | Policy | The pool may... | If it does not, the cost is... | If it does, the risk is... |
 |---|---|---|---|
 | **steal** | write a dirty page *before* the transaction that changed it has committed | the pool cannot evict a dirty page of a running statement: a big statement needs a big pool | an uncommitted change can reach the file (partial update) |
-| **no-force** | leave a committed page dirty in memory after the commit | every commit must write all its pages to the file (and flush them): random writes, many of them, at every commit | a committed change may exist only in memory (lost update) |
+| **no-force** | leave a committed page dirty in memory after the commit | every commit must write all its pages to the file (and flush them): random writes, many of them, at every commit | a committed change may exist only in memory (lost write) |
 
 The cheap choice for the runtime is steal and no-force, and chapter 6 already made it: a frame is written when the pool needs the space, and never because a statement ended. This chapter keeps both choices and pays for their risks with a log. (The other quadrants exist. **No-steal/force** needs no redo, because every committed page is already in the file, and no undo, because no uncommitted page ever is; it pays by writing every page of every commit synchronously. Even then a commit that forces several pages can be interrupted halfway, so it still needs some atomic switch, such as the shadow paging below.)
 
@@ -143,7 +143,7 @@ An `fsync` takes from tens of microseconds to ten milliseconds, and it covers *e
 
 In a multi-threaded server this is natural: the first committer becomes the *leader*, sleeps for the window, flushes, and wakes the others. ByoDB has one thread and one input stream, so the same effect comes from a different angle. A client that sends a batch of commands without waiting for each reply (a **pipelined** client; the harness does it) leaves the next commands already waiting in the input. The rule is:
 
-- With `--group-commit-us N` (N > 0), when a command's `COMMIT` has been appended, do not flush yet and **do not print its reply**. Hold every reply (of this command and the following ones) in an output buffer, and keep reading and executing commands.
+- With `--group-commit-us N` (N > 0), when a command's `COMMIT` has been appended, do not flush yet and **do not print its reply**. Hold every reply (of this command and the following ones) in an output buffer, and keep reading and executing commands. This needs a read of the input that can time out: poll or select on stdin with the remaining window, a non-blocking read, or a reader thread feeding a queue. A blocking read would hold the replies until the next command arrived.
 - Flush once, then release every held reply in order, when the window has expired (N microseconds after the first held commit), or the input is exhausted (end of file).
 - If no further command arrives, the window runs out and the one commit is flushed alone: a lone client pays up to N microseconds of extra latency.
 
@@ -210,11 +210,11 @@ A `PAGE` record costs a constant overhead plus, per byte run, 12 bytes of run he
 8 (frame) + 9 (lsn, type) + 6 (page, run count) + 12 R + 2 b   bytes
 ```
 
-and a `COMMIT` record is 17 bytes. An insert of a 50-byte row into an indexed table changes, in the heap, the record, the slot entry and the page header; in the free-space directory, one byte or four; in the B+tree leaf, the new entry, the shifted entries, and the count. Everything above shifts by little. With byte runs, one such insert logs roughly 280 to 450 bytes, more on small pages (where entries shift further relative to the page and allocations are more frequent) than on large ones. **The harness requires at most 1,024 bytes per single-row insert at page sizes 4,096 and 16,384.** Page images would cost `2 x P` for each page touched, many times that.
+and a `COMMIT` record is 17 bytes. An insert of a 50-byte row into an indexed table changes, in the heap, the record, the slot entry and the page header; in the free-space directory, one byte or four; in the B+tree leaf, the new entry, the shifted entries, and the count. These figures assume ascending keys (the harness's workload), where the new entry is appended to the leaf and nothing shifts. With byte runs, one such insert then logs roughly 280 to 450 bytes. A key that lands mid-leaf in a sorted array of entries is much worse: on average half the leaf's entries shift, and a byte-run record logs the shifted bytes twice (after and before). On a half-full 4 KiB leaf that is about 1 KB shifted and 2 KB of log, and four times that at 16 KiB. That growth with page size is the main reason real engines log the slot-level operation (insert this entry at this position), or keep a slot directory in index nodes so that an insert shifts only 2-byte slot pointers, not entries. **The harness requires at most 1,024 bytes per single-row insert at page sizes 4,096 and 16,384, measured with ascending primary keys.** Page images would cost `2 x P` for each page touched, many times that.
 
 | Logging style | Bytes for one 50-byte insert (3 pages touched), P = 4096 |
 |---|---|
-| Whole-page before and after images | about 24,000 (3 pages x 2 x 4,096) |
+| Whole-page before and after images | about 25,000 (3 pages x 2 x 4,096 = 24,576) |
 | Byte runs (this chapter) | about 350 |
 | Physiological, slot-level (PostgreSQL, InnoDB) | about 100 to 150 |
 | Logical, statement-level | about 60 |
@@ -299,7 +299,7 @@ A change that does not alter any byte (a write of the bytes already there) need 
 ### P.3 Autocommit
 
 1. **What is logged.** Every change to the data file `db.byo` made while a command runs, except the **file header's** own fields, which `ALLOC` and `FREE` carry. This covers SQL statements, `.table`, `.insert`, `.delete`, `.update`, `.index`, `.heap`, `.slot`, `.btree`, `.hash`, `.page alloc`, `.page free`, `.page write` and the catalog's first creation. Temporary files in `tmp/` are not logged. Neither are `.pool pin` and `.pool unpin ... dirty`, which change no byte.
-2. **The unit of commit is one request line.** A command that logged at least one change ends with one `COMMIT` record; a command that logged nothing writes no record, flushes nothing, and its reply is not delayed by anything in this chapter. This holds whether the reply is `OK` or `ERR`. (Chapter 24 changes the `ERR` case: a command that fails after logging is reverted and ends with `ABORT`, not `COMMIT`.)
+2. **The unit of commit is one request line.** A command that logged at least one change ends with one `COMMIT` record; a command that logged nothing writes no record, flushes nothing, and its reply is not delayed by anything in this chapter, except that under group commit it waits behind an earlier held reply so that replies stay in order (P.10). This holds whether the reply is `OK` or `ERR`. (Chapter 24 changes the `ERR` case: a command that fails after logging is reverted and ends with `ABORT`, not `COMMIT`.)
 3. **The commit rule.** Flush the log through the `COMMIT` before printing the command's reply (with group commit, before printing any held reply: P.10). `flushed_lsn >= ` the `COMMIT`'s LSN when a client reads the reply.
 4. **Write ahead for the disk manager.** Before the disk manager changes `db.byo` directly (allocation, free, a write to page 0, a raw `.page write`), the record describing the change is appended and the log flushed through it. A raw `.page write` therefore logs `PAGE` then `COMMIT`; its flush may serve both. Its `PAGE` record may leave out the before-bytes, since reading them would cost a `disk_read` (P.11).
 5. **Start-up and refused commands log nothing.** Opening a database writes no record (on a new database `.wal stats` is all zeros); the catalog is created inside the first command that needs it (chapter 7) and logged with it. A command refused by the checks of chapters 14 and 15 (`ERR syntax`, `name`, `type`, `constraint`, including a division by zero) changes no page (chapter 15, P.2), so it writes no record.
@@ -343,7 +343,7 @@ Before a dirty frame is written to the data file (eviction, `.pool flush`, `.poo
 
 ### P.6 Compact records
 
-The log of one single-row `INSERT` into a table with a primary key and a 40-byte text column, at page sizes 4,096 and 16,384, averaged over 300 inserts, is **at least 40 and at most 1,024 bytes**, and costs **at least 1.0 and at most 1.25 flushes** per insert on average. (Log a byte run, or a slot operation, not a page.)
+The log of one single-row `INSERT` into a table with a primary key and a 40-byte text column, at page sizes 4,096 and 16,384, averaged over 300 inserts, is **at least 40 and at most 1,024 bytes** (ascending primary keys), and costs **at least 1.0 and at most 1.25 flushes** per insert on average. (Log a byte run, or a slot operation, not a page.)
 
 ### P.7 Recovery at start
 
@@ -355,7 +355,7 @@ Every start, before the first request, performs the three steps of Concept 8 on 
 
 After recovery, the database state is the state after the last acknowledged command, `.wal stats` shows the retained log (after a crash between commands, `records`, `bytes`, `lsn` and `flushed_lsn` are all what they were at the crash, since every record was committed and flushed), and the log is **kept**: a crash right after recovery, repeated any number of times, must give the same state and the same `.wal stats` (`records`, `bytes`, `lsn`). The file is exactly `page count x page size` bytes afterwards (Appendix C.2).
 
-The database must also start when the log directory is missing or empty, and when `db.byo` is newer than the log, or older: replay is correct for all of them.
+The database must also start when the log directory is missing or empty, and whether `db.byo` already contains some of the retained log's changes, all of them, or none: replay is correct for all three, because the file is never older than the first retained record (Concept 7).
 
 ### P.8 Graceful shutdown retires the log
 
