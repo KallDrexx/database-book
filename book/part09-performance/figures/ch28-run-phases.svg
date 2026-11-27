@@ -27,7 +27,7 @@
 <text x="24" y="160" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">and page size, copied per run</text>
 <text x="348" y="144" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">same operations in every</text>
 <text x="348" y="160" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">configuration (same seed)</text>
-<text x="686" y="144" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">then .stats: counters / operations</text>
+<text x="686" y="144" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">then .stats / operations</text>
 <line x1="60" y1="350" x2="860" y2="350" stroke="#52606D" stroke-width="1.5"/>
 <line x1="60" y1="350" x2="60" y2="180" stroke="#52606D" stroke-width="1.5"/>
 <text x="460" y="384" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" fill="#52606D">operations since the process started</text>

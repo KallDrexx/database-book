@@ -44,7 +44,7 @@ A benchmark has four parts, and a result is meaningful only together with all fo
 
 Change exactly one of them between two runs when you compare. Two numbers measured with different data sets or mixes cannot be compared, however similar the headings look.
 
-**Closed loop and open loop.** The harness is a *closed-loop* client: it sends one operation, waits for the answer, then sends the next. The rate of operations is therefore set by the database's own speed, and a slow database is offered less work. An *open-loop* client sends operations at a fixed rate regardless of the answers, so a slow database builds a queue and latency grows without bound. Real users are closer to open loop. A closed-loop benchmark understates tail latency under overload because the client slows down together with the server (this is called *coordinated omission*). For this chapter that is acceptable, because the question is "how fast can it go" and "which setting is better", not "what do users see at 80 percent load".
+**Closed loop and open loop.** The harness is a *closed-loop* client: it sends one operation, waits for the answer, then sends the next. The rate of operations is therefore set by the database's own speed, and a slow database is offered less work. An *open-loop* client sends operations at a fixed rate regardless of the answers, so a database that cannot keep up with that rate builds a queue, and latency grows for as long as the overload lasts. Real users are closer to open loop. A closed-loop benchmark understates tail latency under overload because the client slows down together with the server (this is called *coordinated omission*). For this chapter that is acceptable, because the question is "how fast can it go" and "which setting is better", not "what do users see at 80 percent load".
 
 ### 3. The phases of a run
 
@@ -75,7 +75,7 @@ The harness has three families. Each stresses a different part of the system, an
 | `ycsb-c` | 100% point read | the pool and the index; no writes at all |
 | `ycsb-e` | 95% short range scan (1 to 20 rows), 5% insert | scan cost, leaf chains, planning of `ORDER BY ... LIMIT` |
 
-**Transactions (TPC-C-lite).** Five tables (`district`, `customer`, `orders`, `order_line`, `history`) and three kinds of transaction: *new-order* (read and bump a counter, insert an order and several lines), *payment* (two updates and an insert) and *order-status* (a read-only join of an order with its lines). The mix is 45, 43 and 12 percent. Every one is wrapped in `BEGIN` and `COMMIT`, so this workload stresses chapters 24 to 26: commit cost, locking, index maintenance on several tables, and the join algorithms.
+**Transactions (TPC-C-lite).** Five tables (`district`, `customer`, `orders`, `order_line`, `history`) and three kinds of transaction: *new-order* (read and bump a counter, insert an order and several lines), *payment* (two updates and an insert) and *order-status* (a read-only join of an order with its lines). The mix is 45, 43 and 12 percent. Every one is wrapped in `BEGIN` and `COMMIT`, so this workload stresses chapters 24 to 26: commit cost, lock acquisition overhead, index maintenance on several tables, and the join algorithms.
 
 **Reporting queries.** Two tables, a large `facts` table and a small `dim` table, and three read-only queries run in turn: a join with `GROUP BY`, a `GROUP BY` with `ORDER BY ... LIMIT`, and a sort of a range. They stress the executor, work-mem and the planner's choice of join and aggregate. A report query does a lot of work per operation, so a benchmark of it runs few operations.
 
@@ -125,7 +125,7 @@ Before changing a setting, find out what the slow operation is waiting for. Figu
 - **`disk_reads` per operation is high.** The pool misses. Split by hit ratio. A low hit ratio with plenty of operations means the working set does not fit in the pool (grow it, shrink the working set with a narrower row or a better index, or accept it). A high hit ratio with high reads per operation means each operation touches many pages even when they are cached: a scan, a join without an index. `EXPLAIN` shows the plan behind it.
 - **`flushes` per operation is close to 1 for writing operations.** Each commit waits for the log to reach the disk. Batch statements into one transaction (chapter 24), or let commits share a flush with group commit (chapter 20), or, for an experiment, turn the flush off to see how much of the latency it is. `--fsync off` changes durability, so it is a measurement tool, not a tuning choice.
 - **`temp_pages_written` is above 0.** A sort, a hash aggregate or a join spilled (chapter 16 and 17). Give work-mem more pages, add an index that makes the sort unnecessary, or add a `LIMIT` that lets a top-N sort run in memory.
-- **`lock_waits` is above 0.** Operations wait for each other (chapter 25). Shorten the transactions, touch rows in a consistent order, or try `--concurrency mvcc`, where readers do not wait.
+- **`lock_waits` is above 0.** Operations wait for each other (chapter 25). The harness's benchmark drives one session, so `lock_waits` stays 0 in its runs; this branch matters once several sessions run (Going further). Shorten the transactions, touch rows in a consistent order, or try `--concurrency mvcc`, where readers do not wait.
 - **No counter is high, and the operation is still slow.** The time is spent in your own code: the parser, the planner, row encoding and decoding, a copy in a hot loop, a lock that is held too long inside the process, or the language runtime's memory management. No database counter sees this, and the next tool is a profiler (section 9).
 
 The chart gives a suspect, not a verdict. The test of a suspicion is to change the one setting it points at and see whether the numbers move as predicted.
@@ -134,16 +134,16 @@ The chart gives a suspect, not a verdict. The test of a suspicion is to change t
 
 Every knob moves a cost from one place to another. The table gives the direction and the counter that shows it; the sections after it say why.
 
-| Knob | A larger value helps | and hurts | Counter that shows it |
+| Knob (direction) | What it buys | What it costs | Counter that shows it |
 |---|---|---|---|
-| `--pool-size` | hit ratio; fewer reads; fewer write-backs of hot dirty pages | memory; slower start of a cold cache; longer checkpoint | `disk_reads`, `pool_misses`, `evictions` |
-| `--page-size` | fanout (lower trees), fewer I/Os for scans; fewer pages to track | bytes moved per point access; write amplification; fewer frames for the same memory; bigger full-page images in the log | `disk_reads` and `disk_writes` per operation |
-| `--eviction clock` or `lru` | scan resistance (clock approximates it), cheaper bookkeeping | exactness: neither policy is the best for every pattern | `evictions`, hit ratio under a mixed scan and lookup workload |
-| `--work-mem` | sorts and aggregates stay in memory; hash joins fit | memory per concurrent statement | `temp_pages_written` |
-| `--group-commit-us` | commits per second at the same `fsync` cost | latency of each commit by up to the window | `flushes` per commit; `p50` of writes |
-| `--fsync` | durability (`on`) | nothing but latency | `flushes`, throughput of writers |
-| `--checkpoint-bytes` | shorter recovery after a crash | more write traffic during normal work | `disk_writes`, `p99` (a checkpoint is a spike) |
-| `--concurrency mvcc` | readers never wait | version bloat, vacuum work, a larger row | `lock_waits`, `dead_versions`, page count |
+| `--pool-size` (larger) | hit ratio; fewer reads; fewer write-backs of hot dirty pages | memory; slower start of a cold cache; longer checkpoint | `disk_reads`, `pool_misses`, `evictions` |
+| `--page-size` (larger) | fanout (lower trees), fewer I/Os for scans; fewer pages to track | bytes moved per point access; write amplification; fewer frames for the same memory; bigger full-page images in the log | `disk_reads` and `disk_writes` per operation |
+| `--eviction clock` or `lru` (choice of policy) | clock: cheaper bookkeeping, slightly less vulnerable to a one-pass scan; lru: exact recency | neither is scan-resistant (chapter 6), and neither is best for every pattern | `evictions`, hit ratio under a mixed scan and lookup workload |
+| `--work-mem` (larger) | sorts and aggregates stay in memory; hash joins fit | memory per concurrent statement | `temp_pages_written` |
+| `--group-commit-us` (larger window) | commits per second at the same `fsync` cost | latency of each commit by up to the window | `flushes` per commit; `p50` of writes |
+| `--fsync on` (instead of off) | durability of every acknowledged commit | commit latency and writer throughput | throughput and `p50` of writers (`flushes` counts the same either way) |
+| `--checkpoint-bytes` (larger) | less checkpoint write traffic, fewer full-page images, fewer `p99` spikes | longer recovery after a crash, more retained log | `disk_writes`, `p99` (a checkpoint is a spike) |
+| `--concurrency mvcc` (instead of locking) | readers never wait (visible only with several sessions) | version bloat, vacuum work, a larger row | `lock_waits`, `dead_versions`, page count |
 
 **Pool size** is the knob that matters most, and Figure 28.5 shows its typical shape. With a pool far smaller than the working set, almost every access misses and every miss throws out a page needed soon. As the pool grows, reads per operation fall steeply, then bend at a **knee**, where the pool holds the hot part of the data, and beyond it more frames buy nothing. Find the knee with two or three measurements, then stop. Memory past the knee is memory the rest of the system could use, including the OS page cache and the other processes on the machine.
 
@@ -151,7 +151,7 @@ Every knob moves a cost from one place to another. The table gives the direction
 
 *Figure 28.5. Sweeping the pool size. The knee is where the working set fits; the flat part after it is wasted memory.*
 
-**Page size** trades the fanout of chapter 8 against the cost of moving a page. A large page gives a shallower B+tree and reads more rows per I/O, which suits scans. For a point lookup it reads and caches 8 KiB to use 100 bytes, and for an update it writes the whole page back and puts more bytes in a full-page image. With a fixed amount of memory for the pool, larger pages mean fewer frames, so fewer *distinct* pages are cached, which hurts a skewed workload whose hot rows are scattered. Small pages do the opposite. There is no best page size; the right one depends on whether the workload is dominated by scans or by scattered point accesses, and the default of 4 KiB is a compromise most systems share.
+**Page size** trades the fanout of chapter 8 against the cost of moving a page. A large page gives a shallower B+tree and reads more rows per I/O, which suits scans. For a point lookup it reads and caches 8 KiB to use 100 bytes, and for an update it writes the whole page back and puts more bytes in a full-page image. With a fixed amount of memory for the pool, larger pages mean fewer frames, so fewer *distinct* pages are cached, which hurts a skewed workload whose hot rows are scattered. Small pages do the opposite. There is no best page size; the right one depends on whether the workload is dominated by scans or by scattered point accesses, and the default of 4 KiB matches the OS page and the common device block size. SQLite uses it too; PostgreSQL uses 8 KiB and InnoDB 16 KiB, the same compromise struck a little further toward scans.
 
 **Eviction policy** matters when the access pattern has two components with different reuse: hot pages that are touched again and again, and a scan that touches many pages once. LRU lets the scan wash the hot pages out of the pool; a Clock approximation with a reference bit does somewhat better, and the scan-resistant policies of chapter 6 better still. On a skewed point workload alone the two policies behave almost identically, and a benchmark that reports a difference between them there is reporting noise. Use a mix that has both (run a report query beside the key-value workload) to see the effect.
 
@@ -189,7 +189,7 @@ Counters measure what the database *does*; they cannot measure what your program
 3. Look for the usual suspects in a database.
    - **Parsing and planning on every statement.** A key-value operation should spend most of its time on the page, not on tokenizing. Chapter 13 explained why parsing is rarely the bottleneck in a large system; in a small, fast one that does no I/O it may be the largest cost. A cache of plans keyed by statement text, even without prepared statements, removes it.
    - **Encoding and decoding rows.** Decoding every column of a row to read one (chapter 2) shows up as time in the decoder.
-   - **Copying pages.** Copying a 4 KiB page to a new buffer on every access, or converting a page to an object tree and back, turns a pool hit into a megabyte-per-second problem.
+   - **Copying pages.** Copying a 4 KiB page to a new buffer on every access, or converting a page to an object tree and back, turns a pool hit into an allocation: at three page accesses per operation and 3,000 operations a second, that is about 35 MiB copied and allocated every second, nearly all of it garbage at once. Converting each page to an object tree costs far more.
    - **Allocation and garbage collection.** Many short-lived objects per row make the language runtime's memory management a visible fraction of the time, and show up as the occasional large value of `max`.
    - **Needless I/O calls.** A system call per page when the pool misses is expected; a system call per *access* is not. Check that a pool hit makes no system call at all.
    - **Output.** Formatting rows into text and writing to a pipe a line at a time; buffer the output of one response and flush it once (the protocol only needs a flush after each response).
@@ -205,7 +205,7 @@ For the key-value workloads, the formulas of earlier chapters combine into a few
 
 - **A pool larger than the file reads each page at most once.** With `F > P`, and the process started cold, `disk_reads` over the whole run (warm-up and measured window together) is at most `P`, and nothing is ever evicted. After a long enough warm-up reads are close to 0 in the measured window. The harness checks the measured-window form of this bound: `disk_reads <= P` and `evictions = 0`. When the pool is large enough, the only costs are CPU and the log.
 - **A point read through the primary key** costs at most `h + 1` page reads when the cache is cold (chapter 10's bound). With the upper index levels always resident, a warm read costs about 1 (the leaf) plus 1 (the heap page) times the miss ratio of those pages.
-- **Hit ratio under a skewed workload** is at least the fraction of accesses that land on pages in the pool. A pool holding the hottest fraction `x` of the *pages* catches at least the share of accesses those pages receive; with the zipfian distribution above, a pool that holds the pages of the hottest 10 percent of keys serves about 74 percent of accesses from memory, which is why even a pool a tenth of the table gives a useful hit ratio. The scatter of hot keys over pages makes the figure for pages lower than that for keys; measure it.
+- **Hit ratio under a skewed workload** is the share of accesses that land on pages in the pool, and the skew of keys does not carry over to pages. A page's share is the sum of the shares of the keys on it, and because the harness scatters hot keys over the key space (section 4), the hottest 10 percent of keys (about 74 percent of accesses) sit on most of the pages. The page distribution is therefore much flatter than the key distribution, and a pool holding a tenth of the heap pages catches less than 74 percent of the row accesses; the upper index levels, which every lookup touches and which stay resident, add to the ratio. Measure it rather than infer it: in P.5, `pool-small` (32 frames for a table of a few hundred pages) hits 78 percent.
 - **Write-back.** An update dirties a page, and the page is written back when it is evicted or at a checkpoint. A page updated `u` times while it is resident costs one write, not `u`. So `disk_writes` per update is rarely more than 1 (a split or a checkpoint adds a few) and usually far less on a skewed workload, where the same hot pages are dirtied again and again. This is the buffer pool's gift to write-heavy workloads.
 - **Log flushes.** With one-at-a-time autocommit statements and `--fsync on`, each writing statement flushes at least once: `flushes >= updates`. Read-only operations flush nothing and, on data that was flushed before the start, write no page: `flushes = 0` and `disk_writes = 0` in `ycsb-c`. In `oltp` each writing transaction flushes at `COMMIT`: `flushes >= new-orders + payments`. The flush counter counts log flushes whether or not `--fsync` is on (chapter 20), so these bounds hold under the harness's default `--fsync off` too.
 
@@ -221,7 +221,7 @@ fsync-on      3609.3    4.389 ...      0.09      0.00  98.4     0.477
 group-commit  3664.4    4.355 ...      0.09      0.00  98.4     0.062
 ```
 
-Flushes per operation fall from 0.477 (one for each update, about half the operations) to 0.062, one per pipelined batch of 16. Throughput barely changes, because on this machine an `fsync` costs little next to the implementation's own work per statement; where `fsync` is slow, the same drop in flushes is a drop in latency. The counter shows that group commit worked; the time shows whether it mattered on this machine.
+Flushes per operation fall from 0.477 (one for each update, about half the operations) to 0.062, exactly one per pipelined batch of 16. That is a detail of this implementation: once the window has expired it still executes the commands already waiting in its input before it flushes, so a whole batch shares one flush. An implementation that flushes as soon as the window expires (chapter 20, P.10) flushes two or three times per batch, because a batch takes about 4.4 ms, twice the window, and the count falls by less (still by more than half). Throughput barely changes, because on this machine an `fsync` costs little next to the implementation's own work per statement; where `fsync` is slow, the same drop in flushes is a drop in latency. The counter shows that group commit worked; the time shows whether it mattered on this machine.
 
 ### 3. Page size and pool memory
 
@@ -243,9 +243,9 @@ A benchmark is also a program, and it adds its own cost to every number it repor
 
 ### 6. What real systems do
 
-- **PostgreSQL** ships `pgbench`, a TPC-B-like transaction mix with scripts you can modify, and reports transactions per second and latency average (with percentiles under `--log`). `EXPLAIN (ANALYZE, BUFFERS)` reports the pages hit and read per plan node, the per-statement counterpart of `.stats`. The extension `pg_stat_statements` aggregates time and I/O per statement text over a whole workload, which is the profile of a database rather than of a program.
-- **InnoDB** (MySQL) exposes the buffer pool hit ratio, pages read and written, and a setting, `innodb_flush_log_at_trx_commit`, whose three values are exactly the flush-per-commit, flush-per-second and never-flush choices of `--fsync` and group commit. A common first tuning step on a MySQL server is to size `innodb_buffer_pool_size` to hold the working set, the knee of Figure 28.5.
-- **SQLite** has `PRAGMA cache_size`, `PRAGMA page_size` and `PRAGMA synchronous`, the same three knobs. Its documentation gives the same advice that this chapter gives: measure with your own workload, and change one pragma at a time.
+- **PostgreSQL** ships `pgbench`, a TPC-B-like transaction mix with scripts you can modify, and reports transactions per second and latency average; `--log` writes per-transaction times from which percentiles can be computed. `EXPLAIN (ANALYZE, BUFFERS)` reports the pages hit and read per plan node, the per-statement counterpart of `.stats`. The extension `pg_stat_statements` aggregates time and I/O per statement text over a whole workload, which is the profile of a database rather than of a program.
+- **InnoDB** (MySQL) exposes the buffer pool hit ratio, pages read and written, and a setting, `innodb_flush_log_at_trx_commit`, whose values choose between an fsync at every commit (1), a write at every commit with an fsync about once a second (2), and both about once a second (0), the same durability-for-latency trade as `--fsync`. A common first tuning step on a MySQL server is to size `innodb_buffer_pool_size` to hold the working set, the knee of Figure 28.5.
+- **SQLite** has `PRAGMA cache_size`, `PRAGMA page_size` and `PRAGMA synchronous`, the same three knobs. The same rule applies: measure with your own workload, and change one pragma at a time.
 - **Benchmark suites**: YCSB for key-value stores, TPC-C and TPC-E for transactions, TPC-H for analytic queries, `sysbench` for quick OLTP measurements. The official ones have rules for generating data, run length and reporting, because the numbers compare products. The usual cheats are a data set that fits in memory, a warm-up of the wrong length, and a mean that hides the tail.
 
 ## Project
@@ -338,7 +338,7 @@ A **configuration** is a name and extra launch flags, appended after `--data-dir
 | `group-commit` | `--fsync on --group-commit-us 2000` |
 | `mvcc` | `--concurrency mvcc` |
 
-With no `--bench-config`, the run uses `baseline`, `pool-small`, `pool-large`, `lru` and `page-large`. A configuration can also be written `NAME=FLAGS` (for example `--bench-config "mine=--pool-size 64 --eviction lru"`): the text after `=` is split at spaces. Names must be distinct. This is how you measure your own tuning change.
+With no `--bench-config`, the run uses `baseline`, `pool-small`, `pool-large`, `lru` and `page-large`. The `mvcc` configuration runs the one-session benchmark, so it shows the cost of versions, not the benefit of readers that never wait. No built-in configuration varies `--checkpoint-bytes`; to see its effect, run `ycsb-a` with `--bench-config "ckpt=--checkpoint-bytes 262144"`, since under the default no automatic checkpoint happens in a short run. A configuration can also be written `NAME=FLAGS` (for example `--bench-config "mine=--pool-size 64 --eviction lru"`): the text after `=` is split at spaces. Names must be distinct. This is how you measure your own tuning change.
 
 ### P.4 Measurement protocol
 
@@ -433,11 +433,12 @@ best throughput: bigpool (1.04x baseline); fewest reads per op: baseline
 config                ops/s   p50 ms   p95 ms   p99 ms    max ms |  reads/op writes/op   hit% flush/op errors
 baseline              246.2    2.776   17.018   20.748    22.773 |      0.14      0.16   99.7    0.980      0
 bigpool               237.1    2.785   17.439   20.222    27.386 |      0.14      0.16   99.7    0.980      0
+best throughput: baseline (1.00x baseline); fewest reads per op: baseline
 
 bench: 4 runs, 0 incomplete (seed 1)
 ```
 
-(The numbers are from one run of a Python implementation on a laptop; yours will differ.) Reading the `oltp` rows: `p50` is 2.8 ms and `p95` 17 ms, the two humps of Figure 28.3. Candidates for the slow ones are the transactions that wait for the log at `COMMIT` and the order-status join; the next step is to test each with `EXPLAIN` and `.stats`, not to assume. `flush/op` is close to 1, since almost every transaction writes. The data fits in the pool here, so the larger pool changes no counter, and the 4 percent "win" of `bigpool` on `ycsb-b` is noise: run the same configuration twice and see.
+(The numbers are from one run of a Python implementation on a laptop; yours will differ.) Reading the `oltp` rows: `p50` is 2.8 ms and `p95` 17 ms, the two humps of Figure 28.3. Candidates for the slow ones are the transactions that wait for the log at `COMMIT` and the order-status join; the next step is to test each with `EXPLAIN` and `.stats`, not to assume. In this run 90 of the 100 transactions write (45 new-orders and 45 payments, as the JSON's `kinds` field shows; the long-run mix is 88 percent), and each flushes once at `COMMIT`, while order-status logs nothing and does not flush. That is 0.90 of the 0.980; the rest are the extra flushes of page allocations (chapter 24's `1 + A + W`). The data fits in the pool here, so the larger pool changes no counter, and the 4 percent "win" of `bigpool` on `ycsb-b` is noise: run the same configuration twice and see.
 
 ## Validation
 
